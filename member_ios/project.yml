@@ -19,6 +19,8 @@ targets:
         # 기존 Flutter 회원 앱과 같은 번들 ID: 스토어에서 같은 앱의 새 버전으로 교체한다.
         PRODUCT_BUNDLE_IDENTIFIER: kr.co.dfet.coach
         PRODUCT_NAME: D-FET
+        # 이름에 "-"가 있어 모듈 이름을 따로 정한다(테스트의 @testable import DFET).
+        PRODUCT_MODULE_NAME: DFET
         INFOPLIST_FILE: DFET/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

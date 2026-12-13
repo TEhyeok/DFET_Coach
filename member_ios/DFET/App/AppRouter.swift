@@ -13,12 +13,16 @@ final class AppRouter {
     var player: PlayerRequest?
     /// 플레이어가 닫힐 때마다 1씩 오른다. 오늘·기록 화면이 보고 다시 불러온다.
     var playerClosed = 0
+    var alarmSettingsOpen = false
+    /// 알림 설정이 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다.
+    var alarmSettingsClosed = 0
 
     func open(_ url: URL) {
         guard let link = DeepLink(url: url) else { return }
         switch link {
         case let .player(date, slot):
             selectedTab = .today
+            alarmSettingsOpen = false
             player = PlayerRequest(date: date, target: .slot(slot), source: .notification)
         }
     }

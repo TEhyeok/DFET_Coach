@@ -24,11 +24,15 @@ data class PlayerRequest(val date: String, val target: Target, val source: Snack
     }
 }
 
-/** [playerClosed]는 플레이어가 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다. */
+/**
+ * [playerClosed]·[alarmSettingsClosed]는 그 화면이 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다.
+ */
 data class RouterState(
     val tab: AppTab = AppTab.TODAY,
     val player: PlayerRequest? = null,
     val playerClosed: Int = 0,
+    val alarmSettingsOpen: Boolean = false,
+    val alarmSettingsClosed: Int = 0,
 )
 
 /** 탭 선택과 플레이어 열기를 한곳에서 다룬다. 알림·딥링크·버튼이 모두 여기로 들어온다. iOS `AppRouter`와 같다. */
@@ -41,6 +45,7 @@ class AppRouter : ViewModel() {
             is DeepLink.Player -> _state.update {
                 it.copy(
                     tab = AppTab.TODAY,
+                    alarmSettingsOpen = false,
                     player = PlayerRequest(link.date, PlayerRequest.Target.Slot(link.slot), SnackLog.Source.NOTIFICATION),
                 )
             }
@@ -58,5 +63,11 @@ class AppRouter : ViewModel() {
 
     fun closePlayer(goTo: AppTab? = null) = _state.update {
         it.copy(player = null, playerClosed = it.playerClosed + 1, tab = goTo ?: it.tab)
+    }
+
+    fun openAlarmSettings() = _state.update { it.copy(alarmSettingsOpen = true) }
+
+    fun closeAlarmSettings() = _state.update {
+        it.copy(alarmSettingsOpen = false, alarmSettingsClosed = it.alarmSettingsClosed + 1)
     }
 }

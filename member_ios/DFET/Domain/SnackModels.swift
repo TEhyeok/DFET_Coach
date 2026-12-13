@@ -1,7 +1,7 @@
 import Foundation
 
 /// 하루 세 번의 스낵 운동 시간대. 저장 값(rawValue)은 Android·Firestore와 같다.
-enum SnackSlot: String, CaseIterable, Codable, Sendable, Identifiable {
+enum SnackSlot: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable, Identifiable {
     case morning
     case lunch
     case afternoon

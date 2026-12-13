@@ -25,7 +25,7 @@ final class LibraryModel {
         let key = dateKey
         do {
             async let exercises = repository.exercises()
-            async let plans = repository.todayPlans(dateKey: key)
+            async let plans = repository.plans(dateKey: key)
             async let favs = repository.favoriteIDs()
             all = try await exercises
             thisWeek = try await plans

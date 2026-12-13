@@ -9,14 +9,17 @@ final class TodayModel {
     private(set) var dateTitle: String = ""
     private(set) var now = ClockTime(hour: 0, minute: 0)
     private(set) var loadError: String?
-    /// PR 3에서 알림 설정과 연결한다. 지금은 와이어프레임 기본 상태(켜짐)를 보여 준다.
-    var alarmsOn = true
+    /// 운동 알림을 켰는지. 꺼져 있으면 시간대 목록 대신 '알림 켜기' 안내를 보여 준다.
+    private(set) var alarmsOn = false
 
     private let repository: any SnackRepository
+    private let alarmSettings: any AlarmSettingsStore
     private let clock: @Sendable () -> Date
 
-    init(repository: any SnackRepository, clock: @escaping @Sendable () -> Date = { Date() }) {
+    init(repository: any SnackRepository, alarmSettings: any AlarmSettingsStore,
+         clock: @escaping @Sendable () -> Date = { Date() }) {
         self.repository = repository
+        self.alarmSettings = alarmSettings
         self.clock = clock
     }
 
@@ -32,9 +35,10 @@ final class TodayModel {
         now = ClockTime(hour: c.hour ?? 0, minute: c.minute ?? 0)
         let key = DayKey.string(from: date)
         dateKey = key
+        alarmsOn = alarmSettings.load().enabled
         dateTitle = Self.titleFormatter.string(from: date)
         do {
-            async let plans = repository.todayPlans(dateKey: key)
+            async let plans = repository.plans(dateKey: key)
             async let logs = repository.logs(dateKey: key)
             states = TodayPlanner.states(plans: try await plans, logs: try await logs, now: now)
             loadError = nil

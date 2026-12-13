@@ -4,10 +4,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** 하루 세 번의 스낵 운동 시간대. [key]는 iOS·Firestore와 같은 저장 값이다. */
+@Serializable
 enum class SnackSlot(val key: String, val label: String) {
-    MORNING("morning", "아침"),
-    LUNCH("lunch", "점심"),
-    AFTERNOON("afternoon", "오후");
+    @SerialName("morning") MORNING("morning", "아침"),
+    @SerialName("lunch") LUNCH("lunch", "점심"),
+    @SerialName("afternoon") AFTERNOON("afternoon", "오후");
 
     companion object {
         fun fromKey(key: String?): SnackSlot? = entries.firstOrNull { it.key == key }
@@ -74,6 +75,7 @@ enum class Feeling(val key: String, val label: String) {
 }
 
 /** 하루 중 시각(시·분). */
+@Serializable
 data class ClockTime(val hour: Int, val minute: Int) : Comparable<ClockTime> {
     val minutesOfDay: Int get() = hour * 60 + minute
 

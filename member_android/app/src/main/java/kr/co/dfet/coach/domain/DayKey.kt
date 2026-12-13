@@ -1,6 +1,7 @@
 package kr.co.dfet.coach.domain
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -23,4 +24,16 @@ object DayKey {
     }
 
     fun isValid(text: String): Boolean = pattern.matches(text)
+
+    fun plusDays(key: String, days: Long): String = LocalDate.parse(key).plusDays(days).format(keyFormat)
+
+    /** 두 날짜 키 사이의 일수(to − from). */
+    fun daysBetween(from: String, to: String): Long = LocalDate.parse(to).toEpochDay() - LocalDate.parse(from).toEpochDay()
+
+    /** 1(월) ~ 7(일). */
+    fun isoWeekday(key: String): Int = LocalDate.parse(key).dayOfWeek.value
+
+    /** 그날 그 시각(서울)의 순간. */
+    fun instant(key: String, time: ClockTime): Instant =
+        LocalDate.parse(key).atTime(time.hour, time.minute).atZone(zone).toInstant()
 }

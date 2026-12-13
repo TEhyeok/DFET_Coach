@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kr.co.dfet.coach.app.AppContainer
+import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.SlotPlan
@@ -26,8 +27,8 @@ data class TodayUiState(
     val dateTitle: String = "",
     val now: ClockTime = ClockTime(0, 0),
     val states: List<SlotState> = emptyList(),
-    /** PR 3에서 알림 설정과 연결한다. 지금은 와이어프레임 기본 상태(켜짐)를 보여 준다. */
-    val alarmsOn: Boolean = true,
+    /** 운동 알림을 켰는지. 꺼져 있으면 시간대 목록 대신 '알림 켜기' 안내를 보여 준다. */
+    val alarmsOn: Boolean = false,
     val loadError: String? = null,
 ) {
     val hero: SlotState? get() = TodayPlanner.hero(states)
@@ -37,6 +38,7 @@ data class TodayUiState(
 
 class TodayViewModel(
     private val repository: SnackRepository,
+    private val alarmSettings: AlarmSettingsStore,
     private val clock: () -> Instant,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TodayUiState())
@@ -51,9 +53,10 @@ class TodayViewModel(
             val at = clock()
             val now = DayKey.clock(at)
             val key = DayKey.of(at)
-            _state.update { it.copy(dateKey = key, dateTitle = DayKey.title(at), now = now) }
+            val alarmsOn = alarmSettings.load().enabled
+            _state.update { it.copy(dateKey = key, dateTitle = DayKey.title(at), now = now, alarmsOn = alarmsOn) }
             runCatching {
-                val plans = async { repository.todayPlans(key) }
+                val plans = async { repository.plans(key) }
                 val logs = async { repository.logs(key) }
                 TodayPlanner.states(plans.await(), logs.await(), now)
             }.onSuccess { states ->
@@ -64,11 +67,9 @@ class TodayViewModel(
         }
     }
 
-    fun turnOnAlarms() = _state.update { it.copy(alarmsOn = true) }
-
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TodayViewModel(container.snackRepository, container.clock) }
+            initializer { TodayViewModel(container.snackRepository, container.alarmSettings, container.clock) }
         }
     }
 }

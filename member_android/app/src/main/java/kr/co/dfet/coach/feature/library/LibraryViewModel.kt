@@ -41,7 +41,7 @@ class LibraryViewModel(
     init {
         viewModelScope.launch {
             runCatching {
-                Triple(repository.exercises(), repository.todayPlans(dateKey), repository.favoriteIds())
+                Triple(repository.exercises(), repository.plans(dateKey), repository.favoriteIds())
             }.onSuccess { (all, plans, favs) ->
                 _state.update { it.copy(all = all, thisWeek = plans, favorites = favs, loadError = null) }
             }.onFailure {

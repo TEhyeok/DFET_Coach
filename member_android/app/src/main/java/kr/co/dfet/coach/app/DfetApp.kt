@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kr.co.dfet.coach.feature.me.MeScreen
+import kr.co.dfet.coach.feature.alarm.AlarmSettingsScreen
+import kr.co.dfet.coach.feature.alarm.AlarmSettingsViewModel
 import kr.co.dfet.coach.feature.library.LibraryScreen
 import kr.co.dfet.coach.feature.library.LibraryViewModel
 import kr.co.dfet.coach.feature.player.PlayerScreen
@@ -32,6 +34,8 @@ import kr.co.dfet.coach.ui.theme.DfColor
 @Composable
 fun DfetApp(router: AppRouter, container: AppContainer) {
     val state by router.state.collectAsStateWithLifecycle()
+    // 운동을 마치거나 건너뛰면 그 시간대 알림을 지운다.
+    LaunchedEffect(state.playerClosed) { if (state.playerClosed > 0) container.alarmSync.resync() }
 
     state.player?.let { request ->
         // 요청마다 새 플레이어 상태를 만든다(같은 운동을 다시 열어도 처음부터).
@@ -44,6 +48,15 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
             onClose = { router.closePlayer() },
             onRecords = { router.closePlayer(goTo = AppTab.RECORDS) },
         )
+        return
+    }
+
+    if (state.alarmSettingsOpen) {
+        val alarm: AlarmSettingsViewModel = viewModel(
+            key = "alarm-${state.alarmSettingsClosed}",
+            factory = AlarmSettingsViewModel.factory(container),
+        )
+        AlarmSettingsScreen(viewModel = alarm, onBack = router::closeAlarmSettings)
         return
     }
 
@@ -73,12 +86,14 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
         when (state.tab) {
             AppTab.TODAY -> {
                 val today: TodayViewModel = viewModel(factory = TodayViewModel.factory(container))
-                // 플레이어가 닫히면 완료 상태를 다시 읽는다.
-                LaunchedEffect(state.playerClosed) { if (state.playerClosed > 0) today.load() }
+                // 플레이어·알림 설정이 닫히면 다시 읽는다.
+                LaunchedEffect(state.playerClosed, state.alarmSettingsClosed) {
+                    if (state.playerClosed + state.alarmSettingsClosed > 0) today.load()
+                }
                 TodayScreen(
                     viewModel = today,
                     onStart = router::startPlayer,
-                    onAlarmSettings = { router.select(AppTab.ME) }, // 알림 설정 화면은 PR 3에서 붙인다.
+                    onAlarmSettings = router::openAlarmSettings,
                     modifier = modifier,
                 )
             }
@@ -87,7 +102,7 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
                 LibraryScreen(viewModel = library, onStart = router::startPlayer, modifier = modifier)
             }
             AppTab.RECORDS -> RecordsScreen(modifier)
-            AppTab.ME -> MeScreen(modifier)
+            AppTab.ME -> MeScreen(onAlarmSettings = router::openAlarmSettings, modifier = modifier)
         }
     }
 }

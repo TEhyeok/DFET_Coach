@@ -30,7 +30,7 @@ class PlayerViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun repo(vararg done: SnackSlot) = PreviewSnackRepository(Fixtures.exercises, done.toSet())
+    private fun repo(vararg done: SnackSlot) = PreviewSnackRepository(Fixtures.exercises, Fixtures.program, seedCompleted = done.toSet())
 
     private fun slot(s: SnackSlot, source: SnackLog.Source) = PlayerRequest(date, PlayerRequest.Target.Slot(s), source)
 

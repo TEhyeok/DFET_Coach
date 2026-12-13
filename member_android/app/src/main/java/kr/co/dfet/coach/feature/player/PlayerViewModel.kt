@@ -61,7 +61,7 @@ class PlayerViewModel(
         runCatching {
             when (val target = request.target) {
                 is PlayerRequest.Target.Slot -> {
-                    val plan = repository.todayPlans(request.date).firstOrNull { it.slot == target.slot }
+                    val plan = repository.plans(request.date).firstOrNull { it.slot == target.slot }
                     plan to plan?.exercise
                 }
                 is PlayerRequest.Target.Exercise ->
@@ -115,7 +115,7 @@ class PlayerViewModel(
         .isSuccess
 
     private suspend fun loadDoneSummary() {
-        runCatching { repository.logs(request.date) to repository.todayPlans(request.date) }
+        runCatching { repository.logs(request.date) to repository.plans(request.date) }
             .onSuccess { (logs, plans) ->
                 val now = DayKey.clock(clock())
                 val states = TodayPlanner.states(plans, logs, now)

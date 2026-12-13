@@ -20,7 +20,7 @@ struct TodayView: View {
             }
             .background(DFColor.background)
             .toolbar(.hidden, for: .navigationBar)
-            .task(id: router.playerClosed) { await model.load() }
+            .task(id: [router.playerClosed, router.alarmSettingsClosed]) { await model.load() }
             .refreshable { await model.load() }
         }
     }
@@ -34,7 +34,7 @@ struct TodayView: View {
             }
             Spacer()
             Button {
-                router.selectedTab = .me // 알림 설정 화면은 PR 3에서 붙인다.
+                router.alarmSettingsOpen = true
             } label: {
                 Image(systemName: "bell")
                     .font(.system(size: 18))
@@ -126,7 +126,7 @@ struct TodayView: View {
                 Text("운동 알림이 꺼져 있어요").font(.headline)
                 Text("정한 시간에 짧은 운동을 알려 드려요. 하루 최대 3번이고, 언제든 끌 수 있어요.")
                     .font(.subheadline).foregroundStyle(DFColor.textSecondary)
-                Button("알림 켜기") { model.alarmsOn = true }
+                Button("알림 켜기") { router.alarmSettingsOpen = true }
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(.white)
@@ -138,6 +138,7 @@ struct TodayView: View {
 }
 
 #Preview {
-    TodayView(model: TodayModel(repository: PreviewSnackRepository()))
+    TodayView(model: TodayModel(repository: PreviewSnackRepository(),
+                                alarmSettings: InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))))
         .environment(AppRouter())
 }

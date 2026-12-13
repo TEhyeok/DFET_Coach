@@ -7,4 +7,7 @@ object Fixtures {
     val exercises: List<Exercise> by lazy {
         ExerciseCatalog.decode(File("../../contracts/snack/fixtures/exercises.json").readText())
     }
+    val program: SnackProgram by lazy {
+        SnackProgram.decode(File("../../contracts/snack/fixtures/program.json").readText())
+    }
 }

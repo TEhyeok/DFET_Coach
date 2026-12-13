@@ -47,7 +47,7 @@ final class PlayerModel {
         do {
             switch request.target {
             case let .slot(slot):
-                let plans = try await repository.todayPlans(dateKey: date)
+                let plans = try await repository.plans(dateKey: date)
                 slotPlan = plans.first { $0.slot == slot }
                 exercise = slotPlan?.exercise
             case let .exercise(id):
@@ -103,7 +103,7 @@ final class PlayerModel {
     private func loadDoneSummary() async {
         let date = request.date
         guard let logs = try? await repository.logs(dateKey: date),
-              let plans = try? await repository.todayPlans(dateKey: date) else { return }
+              let plans = try? await repository.plans(dateKey: date) else { return }
         completedToday = logs.filter(\.completed).count
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = DayKey.timeZone

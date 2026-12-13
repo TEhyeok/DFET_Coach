@@ -63,7 +63,7 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TodayContent(state, onStart, onAlarmSettings, viewModel::turnOnAlarms, modifier)
+    TodayContent(state, onStart, onAlarmSettings, onAlarmSettings, modifier)
 }
 
 @Composable
@@ -255,6 +255,7 @@ private fun TodayPreview() {
                 dateTitle = "3월 18일 목요일",
                 now = now,
                 states = TodayPlanner.states(plans, logs, now),
+                alarmsOn = true,
             ),
             onStart = { _, _ -> },
             onAlarmSettings = {},

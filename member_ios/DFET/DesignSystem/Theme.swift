@@ -85,3 +85,67 @@ struct StatusChip: View {
         }
     }
 }
+
+/// 정보 칩(부위·준비물·표시). `strong`은 난이도처럼 강조할 때.
+struct InfoChip: View {
+    let text: String
+    var strong = false
+
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(strong ? .semibold : .regular))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .foregroundStyle(strong ? .white : DFColor.chipMutedText)
+            .background(strong ? DFColor.navy : DFColor.chipMuted, in: Capsule())
+    }
+}
+
+/// 영상 자리. 주소가 없으면 '영상 준비 중'을 보여 준다.
+struct VideoPlaceholder: View {
+    var height: CGFloat = 220
+
+    var body: some View {
+        Rectangle()
+            .fill(Color(hex: 0x2A2F3A))
+            .frame(height: height)
+            .overlay {
+                VStack(spacing: 8) {
+                    Image(systemName: "play.rectangle").font(.system(size: 36))
+                    Text("운동 영상 준비 중").font(.footnote)
+                }
+                .foregroundStyle(Color(hex: 0xC9CED8))
+            }
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// 동작 순서(1, 2, 3)와 주의사항.
+struct ExerciseInstructions: View {
+    let exercise: Exercise
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("이렇게 해요").font(.headline)
+                ForEach(Array(exercise.steps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .top, spacing: 10) {
+                        Text("\(index + 1)")
+                            .font(.caption.bold())
+                            .frame(width: 24, height: 24)
+                            .background(DFColor.chipMuted, in: Circle())
+                        Text(step).font(.subheadline)
+                    }
+                }
+            }
+            if let caution = exercise.caution {
+                Label(caution, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(hex: 0x7A3B00))
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(hex: 0xFFF1E5), in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+}

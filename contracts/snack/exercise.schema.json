@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/snack/exercise.schema.json",
+  "title": "SnackExercise",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "durationSeconds", "bodyPart", "difficulty", "tags", "steps"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{2,64}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "durationSeconds": { "type": "integer", "minimum": 30, "maximum": 600 },
+    "bodyPart": { "enum": ["neckShoulder", "back", "lowerBody", "upperBody", "fullBody"] },
+    "difficulty": { "enum": ["easy", "normal", "hard"] },
+    "equipment": { "type": ["string", "null"], "maxLength": 20 },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["atDesk", "quiet", "noEquipment"] }
+    },
+    "steps": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "string", "maxLength": 80 } },
+    "caution": { "type": ["string", "null"], "maxLength": 80 },
+    "videoUrl": { "type": ["string", "null"], "format": "uri" },
+    "thumbnailUrl": { "type": ["string", "null"], "format": "uri" }
+  }
+}

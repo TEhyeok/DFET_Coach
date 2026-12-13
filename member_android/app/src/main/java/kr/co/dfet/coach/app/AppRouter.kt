@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kr.co.dfet.coach.domain.DeepLink
+import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 
 enum class AppTab(val route: String, val label: String) {
@@ -15,11 +16,20 @@ enum class AppTab(val route: String, val label: String) {
     ME("me", "내 정보"),
 }
 
-data class PlayerRequest(val date: String, val slot: SnackSlot, val source: Source) {
-    enum class Source { NOTIFICATION, TODAY, LIBRARY }
+/** 플레이어를 여는 요청. 알림·오늘은 '그날 그 시간대', 운동 목록은 '운동 하나'를 연다. */
+data class PlayerRequest(val date: String, val target: Target, val source: SnackLog.Source) {
+    sealed interface Target {
+        data class Slot(val slot: SnackSlot) : Target
+        data class Exercise(val exerciseId: String) : Target
+    }
 }
 
-data class RouterState(val tab: AppTab = AppTab.TODAY, val player: PlayerRequest? = null)
+/** [playerClosed]는 플레이어가 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다. */
+data class RouterState(
+    val tab: AppTab = AppTab.TODAY,
+    val player: PlayerRequest? = null,
+    val playerClosed: Int = 0,
+)
 
 /** 탭 선택과 플레이어 열기를 한곳에서 다룬다. 알림·딥링크·버튼이 모두 여기로 들어온다. iOS `AppRouter`와 같다. */
 class AppRouter : ViewModel() {
@@ -29,7 +39,10 @@ class AppRouter : ViewModel() {
     fun open(link: DeepLink) {
         when (link) {
             is DeepLink.Player -> _state.update {
-                it.copy(tab = AppTab.TODAY, player = PlayerRequest(link.date, link.slot, PlayerRequest.Source.NOTIFICATION))
+                it.copy(
+                    tab = AppTab.TODAY,
+                    player = PlayerRequest(link.date, PlayerRequest.Target.Slot(link.slot), SnackLog.Source.NOTIFICATION),
+                )
             }
         }
     }
@@ -37,7 +50,13 @@ class AppRouter : ViewModel() {
     fun select(tab: AppTab) = _state.update { it.copy(tab = tab) }
 
     fun startPlayer(date: String, slot: SnackSlot) =
-        _state.update { it.copy(player = PlayerRequest(date, slot, PlayerRequest.Source.TODAY)) }
+        _state.update { it.copy(player = PlayerRequest(date, PlayerRequest.Target.Slot(slot), SnackLog.Source.TODAY)) }
 
-    fun closePlayer() = _state.update { it.copy(player = null) }
+    fun startPlayer(date: String, exerciseId: String) = _state.update {
+        it.copy(player = PlayerRequest(date, PlayerRequest.Target.Exercise(exerciseId), SnackLog.Source.LIBRARY))
+    }
+
+    fun closePlayer(goTo: AppTab? = null) = _state.update {
+        it.copy(player = null, playerClosed = it.playerClosed + 1, tab = goTo ?: it.tab)
+    }
 }

@@ -1,5 +1,8 @@
 package kr.co.dfet.coach.domain
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
 /** 하루 세 번의 스낵 운동 시간대. [key]는 iOS·Firestore와 같은 저장 값이다. */
 enum class SnackSlot(val key: String, val label: String) {
     MORNING("morning", "아침"),
@@ -11,27 +14,63 @@ enum class SnackSlot(val key: String, val label: String) {
     }
 }
 
+@Serializable
 enum class Difficulty(val key: String, val label: String) {
-    EASY("easy", "쉬움"),
-    NORMAL("normal", "보통"),
-    HARD("hard", "어려움"),
+    @SerialName("easy") EASY("easy", "쉬움"),
+    @SerialName("normal") NORMAL("normal", "보통"),
+    @SerialName("hard") HARD("hard", "어려움"),
 }
 
-/** 운동 하나. 영상은 아직 없어서 [videoUrl]이 비어 있을 수 있다(자리 표시 화면을 보여 준다). */
+@Serializable
+enum class BodyPart(val label: String) {
+    @SerialName("neckShoulder") NECK_SHOULDER("목·어깨"),
+    @SerialName("back") BACK("허리"),
+    @SerialName("lowerBody") LOWER_BODY("하체"),
+    @SerialName("upperBody") UPPER_BODY("상체"),
+    @SerialName("fullBody") FULL_BODY("전신"),
+}
+
+/** 학교에서 하기 좋은지 알려 주는 표시. */
+@Serializable
+enum class ExerciseTag(val label: String) {
+    @SerialName("atDesk") AT_DESK("자리에서"),
+    @SerialName("quiet") QUIET("조용히"),
+    @SerialName("noEquipment") NO_EQUIPMENT("준비물 없음"),
+}
+
+/**
+ * 운동 하나. 형식은 `contracts/snack/exercise.schema.json`.
+ * 영상은 아직 없어서 [videoUrl]이 비어 있을 수 있다(자리 표시 화면을 보여 준다).
+ */
+@Serializable
 data class Exercise(
     val id: String,
     val title: String,
     val durationSeconds: Int,
-    val bodyPart: String,
+    val bodyPart: BodyPart,
     val difficulty: Difficulty,
     val equipment: String? = null,
+    val tags: List<ExerciseTag> = emptyList(),
+    val steps: List<String> = emptyList(),
+    val caution: String? = null,
     val videoUrl: String? = null,
+    val thumbnailUrl: String? = null,
 ) {
     val durationMinutes: Int get() = maxOf(1, Math.round(durationSeconds / 60.0).toInt())
 
     /** "3분 · 하체 · 보통 · 의자 필요" */
     val summary: String
-        get() = listOfNotNull("${durationMinutes}분", bodyPart, difficulty.label, equipment).joinToString(" · ")
+        get() = listOfNotNull("${durationMinutes}분", bodyPart.label, difficulty.label, equipment).joinToString(" · ")
+
+    /** 상세·플레이어의 칩: 부위, 준비물, 표시. */
+    val chips: List<String> get() = listOf(bodyPart.label) + listOfNotNull(equipment) + tags.map { it.label }
+}
+
+/** 운동을 마친 뒤 고르는 느낌. 안 골라도 된다. */
+enum class Feeling(val key: String, val label: String) {
+    EASY("easy", "쉬웠어요"),
+    OKAY("okay", "적당해요"),
+    HARD("hard", "어려워요"),
 }
 
 /** 하루 중 시각(시·분). */
@@ -47,5 +86,17 @@ data class ClockTime(val hour: Int, val minute: Int) : Comparable<ClockTime> {
 /** 오늘 한 시간대의 편성: 언제, 어떤 운동. */
 data class SlotPlan(val slot: SnackSlot, val time: ClockTime, val exercise: Exercise)
 
-/** 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록. */
-data class SnackLog(val date: String, val slot: SnackSlot, val exerciseId: String, val completed: Boolean)
+/**
+ * 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록. Firestore `users/{uid}/snackLogs/{date}_{slot}`.
+ * 운동 목록에서 따로 한 운동은 시간대가 없어 [slot]이 null이다.
+ */
+data class SnackLog(
+    val date: String,
+    val slot: SnackSlot?,
+    val exerciseId: String,
+    val completed: Boolean,
+    val feeling: Feeling? = null,
+    val source: Source = Source.TODAY,
+) {
+    enum class Source { NOTIFICATION, TODAY, LIBRARY }
+}

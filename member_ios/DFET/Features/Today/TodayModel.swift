@@ -30,11 +30,12 @@ final class TodayModel {
         calendar.timeZone = DayKey.timeZone
         let c = calendar.dateComponents([.hour, .minute], from: date)
         now = ClockTime(hour: c.hour ?? 0, minute: c.minute ?? 0)
-        dateKey = DayKey.string(from: date)
+        let key = DayKey.string(from: date)
+        dateKey = key
         dateTitle = Self.titleFormatter.string(from: date)
         do {
-            async let plans = repository.todayPlans(date: date)
-            async let logs = repository.logs(date: date)
+            async let plans = repository.todayPlans(dateKey: key)
+            async let logs = repository.logs(dateKey: key)
             states = TodayPlanner.states(plans: try await plans, logs: try await logs, now: now)
             loadError = nil
         } catch {

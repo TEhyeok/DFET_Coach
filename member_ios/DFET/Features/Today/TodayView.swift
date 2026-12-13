@@ -20,7 +20,7 @@ struct TodayView: View {
             }
             .background(DFColor.background)
             .toolbar(.hidden, for: .navigationBar)
-            .task { await model.load() }
+            .task(id: router.playerClosed) { await model.load() }
             .refreshable { await model.load() }
         }
     }

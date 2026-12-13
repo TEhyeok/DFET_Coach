@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             DfetTheme {
-                DfetApp(router = router, container = AppContainer.preview)
+                DfetApp(router = router, container = AppContainer.get(this))
             }
         }
     }

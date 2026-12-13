@@ -91,3 +91,17 @@ fun StatusChip(status: SlotStatus) {
         modifier = modifier.padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
+
+/** 정보 칩(부위·준비물·표시). [strong]은 난이도처럼 강조할 때. */
+@Composable
+fun InfoChip(text: String, strong: Boolean = false) {
+    Text(
+        text = text,
+        color = if (strong) Color.White else DfColor.ChipMutedText,
+        fontSize = 12.sp,
+        fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier
+            .background(if (strong) DfColor.Navy else DfColor.ChipMuted, RoundedCornerShape(999.dp))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+    )
+}

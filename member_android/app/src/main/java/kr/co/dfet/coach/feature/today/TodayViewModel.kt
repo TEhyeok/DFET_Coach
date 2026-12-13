@@ -50,10 +50,11 @@ class TodayViewModel(
         viewModelScope.launch {
             val at = clock()
             val now = DayKey.clock(at)
-            _state.update { it.copy(dateKey = DayKey.of(at), dateTitle = DayKey.title(at), now = now) }
+            val key = DayKey.of(at)
+            _state.update { it.copy(dateKey = key, dateTitle = DayKey.title(at), now = now) }
             runCatching {
-                val plans = async { repository.todayPlans(at) }
-                val logs = async { repository.logs(at) }
+                val plans = async { repository.todayPlans(key) }
+                val logs = async { repository.logs(key) }
                 TodayPlanner.states(plans.await(), logs.await(), now)
             }.onSuccess { states ->
                 _state.update { it.copy(states = states, loadError = null) }

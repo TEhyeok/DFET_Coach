@@ -10,7 +10,7 @@ struct RootView: View {
             TodayView(model: TodayModel(repository: repository))
                 .tabItem { Label("오늘", systemImage: "house") }
                 .tag(AppTab.today)
-            LibraryView()
+            LibraryView(model: LibraryModel(repository: repository))
                 .tabItem { Label("운동", systemImage: "play.circle") }
                 .tag(AppTab.library)
             RecordsView()
@@ -21,8 +21,8 @@ struct RootView: View {
                 .tag(AppTab.me)
         }
         .tint(DFColor.navy)
-        .fullScreenCover(item: $router.player) { request in
-            PlayerPlaceholderView(request: request)
+        .fullScreenCover(item: $router.player, onDismiss: { router.playerClosed += 1 }) { request in
+            PlayerView(model: PlayerModel(request: request, repository: repository))
         }
     }
 }

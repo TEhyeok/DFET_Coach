@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kr.co.dfet.coach.domain.ClockTime
-import kr.co.dfet.coach.domain.PreviewSnackRepository
+import kr.co.dfet.coach.domain.BodyPart
+import kr.co.dfet.coach.domain.Difficulty
+import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.SlotPlan
 import kr.co.dfet.coach.domain.SlotState
 import kr.co.dfet.coach.domain.SlotStatus
@@ -236,13 +238,16 @@ private fun AlarmsOffCard(onTurnOn: () -> Unit) {
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
 private fun TodayPreview() {
+    val ex = { id: String, title: String, sec: Int, part: BodyPart, d: Difficulty ->
+        Exercise(id, title, sec, part, d)
+    }
     val plans = listOf(
-        SlotPlan(SnackSlot.MORNING, ClockTime(9, 0), PreviewSnackRepository.SAMPLE_EXERCISES[0]),
-        SlotPlan(SnackSlot.LUNCH, ClockTime(12, 30), PreviewSnackRepository.SAMPLE_EXERCISES[1]),
-        SlotPlan(SnackSlot.AFTERNOON, ClockTime(16, 0), PreviewSnackRepository.SAMPLE_EXERCISES[2]),
+        SlotPlan(SnackSlot.MORNING, ClockTime(9, 0), ex("a", "목·어깨 스트레칭", 180, BodyPart.NECK_SHOULDER, Difficulty.EASY)),
+        SlotPlan(SnackSlot.LUNCH, ClockTime(12, 30), ex("b", "의자 스쿼트", 180, BodyPart.LOWER_BODY, Difficulty.NORMAL)),
+        SlotPlan(SnackSlot.AFTERNOON, ClockTime(16, 0), ex("c", "제자리 걷기", 240, BodyPart.FULL_BODY, Difficulty.EASY)),
     )
     val now = ClockTime(12, 30)
-    val logs = listOf(SnackLog("2027-03-18", SnackSlot.MORNING, "x", true))
+    val logs = listOf(SnackLog("2027-03-18", SnackSlot.MORNING, "a", true))
     DfetTheme {
         TodayContent(
             state = TodayUiState(

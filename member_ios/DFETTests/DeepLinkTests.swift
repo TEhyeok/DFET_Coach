@@ -31,7 +31,7 @@ final class DeepLinkTests: XCTestCase {
         router.selectedTab = .records
         router.open(URL(string: "dfet://player?date=2027-03-18&slot=morning")!)
         XCTAssertEqual(router.selectedTab, .today)
-        XCTAssertEqual(router.player, PlayerRequest(date: "2027-03-18", slot: .morning, source: .notification))
+        XCTAssertEqual(router.player, PlayerRequest(date: "2027-03-18", target: .slot(.morning), source: .notification))
     }
 
     func testDayKeyUsesSeoulTime() {

@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -20,7 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kr.co.dfet.coach.feature.me.MeScreen
 import kr.co.dfet.coach.feature.library.LibraryScreen
-import kr.co.dfet.coach.feature.player.PlayerPlaceholderScreen
+import kr.co.dfet.coach.feature.library.LibraryViewModel
+import kr.co.dfet.coach.feature.player.PlayerScreen
+import kr.co.dfet.coach.feature.player.PlayerViewModel
 import kr.co.dfet.coach.feature.records.RecordsScreen
 import kr.co.dfet.coach.feature.today.TodayScreen
 import kr.co.dfet.coach.feature.today.TodayViewModel
@@ -31,7 +34,16 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
     val state by router.state.collectAsStateWithLifecycle()
 
     state.player?.let { request ->
-        PlayerPlaceholderScreen(request = request, onClose = router::closePlayer)
+        // 요청마다 새 플레이어 상태를 만든다(같은 운동을 다시 열어도 처음부터).
+        val player: PlayerViewModel = viewModel(
+            key = "player-${state.playerClosed}",
+            factory = PlayerViewModel.factory(request, container),
+        )
+        PlayerScreen(
+            viewModel = player,
+            onClose = { router.closePlayer() },
+            onRecords = { router.closePlayer(goTo = AppTab.RECORDS) },
+        )
         return
     }
 
@@ -61,6 +73,8 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
         when (state.tab) {
             AppTab.TODAY -> {
                 val today: TodayViewModel = viewModel(factory = TodayViewModel.factory(container))
+                // 플레이어가 닫히면 완료 상태를 다시 읽는다.
+                LaunchedEffect(state.playerClosed) { if (state.playerClosed > 0) today.load() }
                 TodayScreen(
                     viewModel = today,
                     onStart = router::startPlayer,
@@ -68,7 +82,10 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
                     modifier = modifier,
                 )
             }
-            AppTab.LIBRARY -> LibraryScreen(modifier)
+            AppTab.LIBRARY -> {
+                val library: LibraryViewModel = viewModel(factory = LibraryViewModel.factory(container))
+                LibraryScreen(viewModel = library, onStart = router::startPlayer, modifier = modifier)
+            }
             AppTab.RECORDS -> RecordsScreen(modifier)
             AppTab.ME -> MeScreen(modifier)
         }

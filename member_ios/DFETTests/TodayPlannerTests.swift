@@ -2,7 +2,7 @@ import XCTest
 @testable import DFET
 
 final class TodayPlannerTests: XCTestCase {
-    private let e = PreviewSnackRepository.sampleExercises
+    private let e = ExerciseCatalog.bundled
     private var plans: [SlotPlan] {
         [
             SlotPlan(slot: .lunch, time: ClockTime(hour: 12, minute: 30), exercise: e[1]),
@@ -44,6 +44,12 @@ final class TodayPlannerTests: XCTestCase {
         let skipped = SnackLog(date: "2027-03-18", slot: .morning, exerciseID: "x", completed: false)
         let states = TodayPlanner.states(plans: plans, logs: [skipped], now: ClockTime(hour: 10, minute: 0))
         XCTAssertEqual(states.first?.status, .now)
+    }
+
+    func testLibraryLogWithoutSlotDoesNotCompleteASlot() {
+        let extra = SnackLog(date: "2027-03-18", slot: nil, exerciseID: "x", completed: true, source: .library)
+        let states = TodayPlanner.states(plans: plans, logs: [extra], now: ClockTime(hour: 10, minute: 0))
+        XCTAssertEqual(states.map(\.status), [.now, .upcoming, .upcoming])
     }
 
     func testAllDoneHasNoHero() {

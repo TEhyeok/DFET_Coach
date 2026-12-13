@@ -31,23 +31,79 @@ enum Difficulty: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// 운동 하나. 영상은 아직 없어서 `videoURL`이 비어 있을 수 있다(자리 표시 화면을 보여 준다).
+enum BodyPart: String, Codable, Sendable, CaseIterable {
+    case neckShoulder, back, lowerBody, upperBody, fullBody
+
+    var label: String {
+        switch self {
+        case .neckShoulder: "목·어깨"
+        case .back: "허리"
+        case .lowerBody: "하체"
+        case .upperBody: "상체"
+        case .fullBody: "전신"
+        }
+    }
+}
+
+/// 학교에서 하기 좋은지 알려 주는 표시.
+enum ExerciseTag: String, Codable, Sendable, CaseIterable {
+    case atDesk, quiet, noEquipment
+
+    var label: String {
+        switch self {
+        case .atDesk: "자리에서"
+        case .quiet: "조용히"
+        case .noEquipment: "준비물 없음"
+        }
+    }
+}
+
+/// 운동 하나. 형식은 `contracts/snack/exercise.schema.json`.
+/// 영상은 아직 없어서 `videoURL`이 비어 있을 수 있다(자리 표시 화면을 보여 준다).
 struct Exercise: Identifiable, Codable, Sendable, Hashable {
     let id: String
     let title: String
     let durationSeconds: Int
-    let bodyPart: String
+    let bodyPart: BodyPart
     let difficulty: Difficulty
     let equipment: String?
+    let tags: [ExerciseTag]
+    let steps: [String]
+    let caution: String?
     let videoURL: URL?
+    let thumbnailURL: URL?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution
+        case videoURL = "videoUrl"
+        case thumbnailURL = "thumbnailUrl"
+    }
 
     var durationMinutes: Int { max(1, Int((Double(durationSeconds) / 60).rounded())) }
 
     /// "3분 · 하체 · 보통 · 의자 필요"
     var summary: String {
-        var parts = ["\(durationMinutes)분", bodyPart, difficulty.label]
+        var parts = ["\(durationMinutes)분", bodyPart.label, difficulty.label]
         if let equipment { parts.append(equipment) }
         return parts.joined(separator: " · ")
+    }
+
+    /// 상세·플레이어의 칩: 난이도 다음에 부위, 준비물, 표시.
+    var chips: [String] {
+        [bodyPart.label] + (equipment.map { [$0] } ?? []) + tags.map(\.label)
+    }
+}
+
+/// 운동을 마친 뒤 고르는 느낌. 안 골라도 된다.
+enum Feeling: String, Codable, Sendable, CaseIterable {
+    case easy, okay, hard
+
+    var label: String {
+        switch self {
+        case .easy: "쉬웠어요"
+        case .okay: "적당해요"
+        case .hard: "어려워요"
+        }
     }
 }
 
@@ -73,10 +129,15 @@ struct SlotPlan: Identifiable, Sendable, Hashable {
     var id: SnackSlot { slot }
 }
 
-/// 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록.
+/// 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록. Firestore `users/{uid}/snackLogs/{date}_{slot}`.
+/// 운동 목록에서 따로 한 운동은 시간대가 없어 `slot`이 nil이다.
 struct SnackLog: Codable, Sendable, Hashable {
+    enum Source: String, Codable, Sendable { case notification, today, library }
+
     let date: String
-    let slot: SnackSlot
+    let slot: SnackSlot?
     let exerciseID: String
     let completed: Bool
+    var feeling: Feeling? = nil
+    var source: Source = .today
 }

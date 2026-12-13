@@ -1,43 +1,73 @@
 import Foundation
 
-/// 데이터 출처를 감춘다. PR 1은 미리보기 데이터, PR 4에서 Firestore 구현을 붙인다.
+/// 데이터 출처를 감춘다. 지금은 미리보기 데이터, PR 4에서 Firestore 구현을 붙인다.
+/// 날짜는 모두 서울 기준 "yyyy-MM-dd" 키로 주고받는다.
 protocol SnackRepository: Sendable {
-    func todayPlans(date: Date) async throws -> [SlotPlan]
-    func logs(date: Date) async throws -> [SnackLog]
+    func todayPlans(dateKey: String) async throws -> [SlotPlan]
+    func logs(dateKey: String) async throws -> [SnackLog]
     func exercises() async throws -> [Exercise]
+    /// 같은 날짜·시간대 기록은 덮어쓴다. 시간대가 없는 기록(운동 목록)은 쌓인다.
+    func save(_ log: SnackLog) async throws
+    func favoriteIDs() async throws -> Set<String>
+    func setFavorite(_ exerciseID: String, _ isFavorite: Bool) async throws
 }
 
-/// 화면 확인용 가짜 데이터. 숫자와 이름은 와이어프레임의 자리 표시 값이다.
-struct PreviewSnackRepository: SnackRepository {
-    static let sampleExercises: [Exercise] = [
-        Exercise(id: "neck-shoulder-stretch", title: "목·어깨 스트레칭", durationSeconds: 180,
-                 bodyPart: "상체", difficulty: .easy, equipment: nil, videoURL: nil),
-        Exercise(id: "chair-squat", title: "의자 스쿼트", durationSeconds: 180,
-                 bodyPart: "하체", difficulty: .normal, equipment: "의자 필요", videoURL: nil),
-        Exercise(id: "march-in-place", title: "제자리 걷기", durationSeconds: 240,
-                 bodyPart: "전신", difficulty: .easy, equipment: nil, videoURL: nil),
-    ]
+/// 화면 확인용 메모리 저장소. 운동은 `contracts/snack/fixtures/exercises.json`을 번들에서 읽는다.
+/// 앱을 끄면 기록이 사라진다.
+actor PreviewSnackRepository: SnackRepository {
+    private let catalog: [Exercise]
+    private var logsByDate: [String: [SnackLog]] = [:]
+    private var favorites: Set<String> = ["chair-squat"]
+    private let seedCompleted: Set<SnackSlot>
 
-    var completedSlots: Set<SnackSlot> = [.morning]
-
-    func todayPlans(date: Date) async throws -> [SlotPlan] {
-        let e = Self.sampleExercises
-        return [
-            SlotPlan(slot: .morning, time: ClockTime(hour: 9, minute: 0), exercise: e[0]),
-            SlotPlan(slot: .lunch, time: ClockTime(hour: 12, minute: 30), exercise: e[1]),
-            SlotPlan(slot: .afternoon, time: ClockTime(hour: 16, minute: 0), exercise: e[2]),
-        ]
+    init(catalog: [Exercise] = ExerciseCatalog.bundled, completedSlots: Set<SnackSlot> = [.morning]) {
+        self.catalog = catalog
+        self.seedCompleted = completedSlots
     }
 
-    func logs(date: Date) async throws -> [SnackLog] {
-        let day = DayKey.string(from: date)
-        let plans = try await todayPlans(date: date)
-        return plans.filter { completedSlots.contains($0.slot) }.map {
-            SnackLog(date: day, slot: $0.slot, exerciseID: $0.exercise.id, completed: true)
+    func todayPlans(dateKey: String) async throws -> [SlotPlan] {
+        Self.samplePlans(catalog)
+    }
+
+    func logs(dateKey: String) async throws -> [SnackLog] {
+        if logsByDate[dateKey] == nil {
+            logsByDate[dateKey] = Self.samplePlans(catalog).filter { seedCompleted.contains($0.slot) }.map {
+                SnackLog(date: dateKey, slot: $0.slot, exerciseID: $0.exercise.id, completed: true)
+            }
+        }
+        return logsByDate[dateKey] ?? []
+    }
+
+    func exercises() async throws -> [Exercise] { catalog }
+
+    func save(_ log: SnackLog) async throws {
+        var day = try await logs(dateKey: log.date)
+        if let slot = log.slot, let index = day.firstIndex(where: { $0.slot == slot }) {
+            day[index] = log
+        } else {
+            day.append(log)
+        }
+        logsByDate[log.date] = day
+    }
+
+    func favoriteIDs() async throws -> Set<String> { favorites }
+
+    func setFavorite(_ exerciseID: String, _ isFavorite: Bool) async throws {
+        if isFavorite { favorites.insert(exerciseID) } else { favorites.remove(exerciseID) }
+    }
+
+    /// 와이어프레임의 자리 표시 편성: 09:00 / 12:30 / 16:00.
+    static func samplePlans(_ catalog: [Exercise]) -> [SlotPlan] {
+        let byID = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
+        let picks: [(SnackSlot, ClockTime, String)] = [
+            (.morning, ClockTime(hour: 9, minute: 0), "neck-shoulder-stretch"),
+            (.lunch, ClockTime(hour: 12, minute: 30), "chair-squat"),
+            (.afternoon, ClockTime(hour: 16, minute: 0), "march-in-place"),
+        ]
+        return picks.compactMap { slot, time, id in
+            byID[id].map { SlotPlan(slot: slot, time: time, exercise: $0) }
         }
     }
-
-    func exercises() async throws -> [Exercise] { Self.sampleExercises }
 }
 
 /// 날짜 키 "yyyy-MM-dd"(서울 시간). 기록 문서 ID와 딥링크에 쓴다.

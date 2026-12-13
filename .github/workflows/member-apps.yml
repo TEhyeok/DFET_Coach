@@ -1,0 +1,118 @@
+name: member-apps
+
+# 네이티브 회원 앱(member_ios/, member_android/) 빌드·테스트.
+# trainer-app.yml과 같은 방식: 항상 도는 changes job이 경로를 보고, 해당 없으면 건너뜀(= 통과).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: member-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes-member:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.diff.outputs.ios }}
+      android: ${{ steps.diff.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "ios=true" >> "$GITHUB_OUTPUT"; echo "android=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
+          if ! files=$(git diff --name-only "$base" "$HEAD_SHA" 2>/dev/null); then
+            echo "ios=true" >> "$GITHUB_OUTPUT"; echo "android=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          shared='^(contracts/snack/|\.github/workflows/member-apps\.yml)'
+          if printf '%s\n' "$files" | grep -Eq "^member_ios/|$shared"; then ios=true; else ios=false; fi
+          if printf '%s\n' "$files" | grep -Eq "^member_android/|$shared"; then android=true; else android=false; fi
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+
+  member-ios:
+    needs: changes-member
+    if: needs.changes-member.outputs.ios == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: member_ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain versions
+        run: xcodebuild -version && swift --version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Unit tests on iPhone simulator
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in data if "iOS" in k), reverse=True)
+          print(next(d["udid"] for k in ios for d in data[k] if d["name"].startswith("iPhone")))
+          ')
+          echo "simulator: $UDID"
+          xcodebuild test -project DFET.xcodeproj -scheme DFET -destination "id=$UDID" \
+            -resultBundlePath build/tests.xcresult CODE_SIGNING_ALLOWED=NO | tee build-test.log
+      - name: Release build (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild build -project DFET.xcodeproj -scheme DFET -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO | tee build-release.log
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: member-ios-logs
+          path: |
+            member_ios/build/tests.xcresult
+            member_ios/*.log
+
+  member-android:
+    needs: changes-member
+    if: needs.changes-member.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: member_android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, lint, debug APK
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: member-android-debug-apk
+          path: member_android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: member-android-reports
+          path: member_android/app/build/reports/

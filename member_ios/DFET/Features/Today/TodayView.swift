@@ -48,16 +48,16 @@ struct TodayView: View {
             .toolbar {
                 // iOS 26은 왼쪽·오른쪽 항목을 유리 단추에 넣어 글자 로고가 "D..."로 잘린다. 제목 자리(가운데)에 둔다.
                 ToolbarItem(placement: .principal) { DFLogo() }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        MeView()
-                    } label: {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundStyle(.white)
-                    }
-                    .accessibilityLabel("내 정보")
+            }
+            .plainTrailingToolbarItem {
+                NavigationLink {
+                    MeView()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundStyle(.white)
                 }
+                .accessibilityLabel("내 정보")
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(DFColor.navyTop, for: .navigationBar)
@@ -248,6 +248,28 @@ struct TodayView: View {
     }
 }
 
+private extension View {
+    /// 내비게이션 막대 오른쪽 단추를 흰 아이콘만으로 둔다. iOS 26은 막대 단추에 유리 바탕을 씌우는데,
+    /// 그 색이 뒤 내용에 따라 어둡게·밝게 바뀌어 남색 막대 위에서 들쭉날쭉해 보인다(Android도 아이콘만 있다).
+    /// 유리 바탕 끄기는 iOS 26 SDK(Swift 6.2)에만 있어 그보다 낮은 Xcode에서는 그대로 둔다.
+    @ViewBuilder
+    func plainTrailingToolbarItem<Item: View>(@ViewBuilder _ content: () -> Item) -> some View {
+        let item = content()
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            toolbar {
+                ToolbarItem(placement: .topBarTrailing) { item }
+                    .sharedBackgroundVisibility(.hidden)
+            }
+        } else {
+            toolbar { ToolbarItem(placement: .topBarTrailing) { item } }
+        }
+        #else
+        toolbar { ToolbarItem(placement: .topBarTrailing) { item } }
+        #endif
+    }
+}
+
 /// 홈 위쪽 어두운 면: 시간대 사진(없으면 남색 그라데이션)에 남색 막을 덮어 흰 글자가 잘 읽힌다. 아래 변은 비스듬하다.
 struct HomeBackdrop: View {
     let photo: String
@@ -268,7 +290,7 @@ struct HomeBackdrop: View {
                                    startPoint: .leading, endPoint: .trailing)
                     // 위쪽은 내비게이션 막대 색으로 녹여 이어지게 한다.
                     LinearGradient(colors: [DFColor.navyTop, DFColor.navyTop.opacity(0)],
-                                   startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3))
+                                   startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.15))
                 }
             }
             .clipShape(SlantedBottom(slant: 46))

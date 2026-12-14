@@ -6,7 +6,7 @@ enum DFPhoto {
     /// 동작 사진(세로 4:5).
     static func move(_ exerciseID: String) -> String { "move-\(exerciseID).jpg" }
 
-    /// 홈 위쪽 사진(가로 5:4). 지금 시각에 맞춰 11시 전은 아침, 15시 전은 점심, 그 뒤는 오후 사진.
+    /// 홈 위쪽 사진(가로 2:1, 얼굴이 오른쪽). 지금 시각에 맞춰 11시 전은 아침, 15시 전은 점심, 그 뒤는 오후 사진.
     static func home(at time: ClockTime) -> String {
         let slot: SnackSlot = time.hour < 11 ? .morning : time.hour < 15 ? .lunch : .afternoon
         return "hero-home-\(slot.rawValue).jpg"

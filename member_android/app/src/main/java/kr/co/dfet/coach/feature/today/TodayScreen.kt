@@ -409,7 +409,7 @@ private fun HomeBackdrop(photo: String, modifier: Modifier = Modifier) {
                             1f to DfColor.Deep.copy(alpha = 0.25f),
                         ),
                     )
-                    .background(Brush.verticalGradient(0f to DfColor.NavyTop, 0.3f to DfColor.NavyTop.copy(alpha = 0f))),
+                    .background(Brush.verticalGradient(0f to DfColor.NavyTop, 0.15f to DfColor.NavyTop.copy(alpha = 0f))),
             )
         }
     }

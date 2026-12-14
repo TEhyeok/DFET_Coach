@@ -39,6 +39,13 @@ class TodayPlannerTest {
     }
 
     @Test
+    fun nextAlarmSkipsASlotAlreadyDoneEarly() {
+        val now = ClockTime(0, 30)
+        val states = TodayPlanner.states(plans, listOf(done(SnackSlot.MORNING), done(SnackSlot.LUNCH)), now)
+        assertEquals(SnackSlot.AFTERNOON, TodayPlanner.nextAlarm(states, now)?.slot)
+    }
+
+    @Test
     fun whenLatestPassedSlotIsDoneNoSlotIsNow() {
         val states = TodayPlanner.states(plans, listOf(done(SnackSlot.LUNCH)), ClockTime(13, 0))
         assertEquals(listOf(SlotStatus.MISSED, SlotStatus.DONE, SlotStatus.UPCOMING), states.map { it.status })

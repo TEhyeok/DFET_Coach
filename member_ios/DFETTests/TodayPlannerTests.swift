@@ -34,6 +34,12 @@ final class TodayPlannerTests: XCTestCase {
         XCTAssertEqual(TodayPlanner.nextAlarm(in: states, now: ClockTime(hour: 12, minute: 30))?.slot, .afternoon)
     }
 
+    func testNextAlarmSkipsASlotAlreadyDoneEarly() {
+        let now = ClockTime(hour: 0, minute: 30)
+        let states = TodayPlanner.states(plans: plans, logs: [done(.morning), done(.lunch)], now: now)
+        XCTAssertEqual(TodayPlanner.nextAlarm(in: states, now: now)?.slot, .afternoon)
+    }
+
     func testWhenLatestPassedSlotIsDoneNoSlotIsNow() {
         let states = TodayPlanner.states(plans: plans, logs: [done(.lunch)], now: ClockTime(hour: 13, minute: 0))
         XCTAssertEqual(states.map(\.status), [.missed, .done, .upcoming])

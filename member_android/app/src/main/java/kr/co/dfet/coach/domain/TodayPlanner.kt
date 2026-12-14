@@ -42,8 +42,9 @@ object TodayPlanner {
     fun hero(states: List<SlotState>): SlotState? =
         states.firstOrNull { it.status == SlotStatus.NOW } ?: states.firstOrNull { it.status == SlotStatus.UPCOMING }
 
+    /** 오늘 남은 다음 알림: 시각이 안 됐고 아직 안 한 시간대. 미리 한 시간대는 [AlarmPlanner]가 알림을 빼므로 건너뛴다. */
     fun nextAlarm(states: List<SlotState>, now: ClockTime): SlotPlan? =
-        states.map { it.plan }.firstOrNull { it.time > now }
+        states.firstOrNull { it.plan.time > now && it.status != SlotStatus.DONE }?.plan
 
     /** 홈 인사말: 지금 할 스낵 → 다음 스낵 → 오늘 다 함 → 오늘 스낵 없음. */
     fun greeting(states: List<SlotState>): HomeGreeting {

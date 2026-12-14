@@ -34,6 +34,8 @@ struct TodayView: View {
                     .padding(.horizontal, 20)
                 }
                 .padding(.bottom, 24)
+                // 내용 뒤는 흰색: 스크롤 바탕(위로 당길 때 보이는 위쪽 절반 남색)이 카드·즐겨찾기 뒤로 비치지 않게 한다.
+                .background(Color.white)
             }
             .scrollIndicators(.hidden)
             // 위로 당겨도 어두운 면이 이어진다.

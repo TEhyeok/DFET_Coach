@@ -123,24 +123,30 @@ struct OnboardingView: View {
         }
     }
 
+    /// 문서를 펼치면 길어져서 이 단계만 스크롤한다.
     private var consentStep: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            title("약관에 동의해 주세요", detail: "필수 항목에 동의해야 시작할 수 있어요.")
-            VStack(spacing: 0) {
-                CheckRow(title: "모두 동의해요", bold: true, isOn: model.allAgreed) { model.setAllAgreed(!model.allAgreed) }
-                Divider().overlay(DFColor.divider)
-                CheckRow(tag: "필수", title: "이용약관 동의", isOn: model.agreedTerms) { model.agreedTerms.toggle() }
-                CheckRow(tag: "필수", title: "개인정보 수집·이용 동의", isOn: model.agreedPrivacy) { model.agreedPrivacy.toggle() }
-                CheckRow(tag: "선택", title: "운동 알림 받기", detail: "처음에는 꺼져 있어요. 켜면 정한 시간에 알림이 와요.",
-                         isOn: model.alarmOptIn) { model.alarmOptIn.toggle() }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                title("약관에 동의해 주세요", detail: "필수 항목에 동의해야 시작할 수 있어요.")
+                VStack(spacing: 0) {
+                    CheckRow(title: "모두 동의해요", bold: true, isOn: model.allAgreed) { model.setAllAgreed(!model.allAgreed) }
+                    Divider().overlay(DFColor.divider)
+                    CheckRow(tag: "필수", title: "이용약관 동의", document: ConsentCatalog.bundled[.terms],
+                             isOn: model.agreedTerms) { model.agreedTerms.toggle() }
+                    CheckRow(tag: "필수", title: "개인정보 수집·이용 동의", document: ConsentCatalog.bundled[.privacy],
+                             isOn: model.agreedPrivacy) { model.agreedPrivacy.toggle() }
+                    CheckRow(tag: "선택", title: "운동 알림 받기", detail: "처음에는 꺼져 있어요. 켜면 정한 시간에 알림이 와요.",
+                             document: ConsentCatalog.bundled[.alarm], isOn: model.alarmOptIn) { model.alarmOptIn.toggle() }
+                }
+                .padding(.horizontal, 16)
+                .background(DFColor.surface, in: RoundedRectangle(cornerRadius: DFRadius.card))
+                .overlay(RoundedRectangle(cornerRadius: DFRadius.card).stroke(DFColor.border))
+                Text("혈액·장 검사에 필요한 건강 정보는 지금 받지 않아요. 검사를 신청할 때 따로 동의를 받아요.")
+                    .font(.footnote)
+                    .foregroundStyle(DFColor.textSecondary)
             }
-            .padding(.horizontal, 16)
-            .background(DFColor.surface, in: RoundedRectangle(cornerRadius: DFRadius.card))
-            .overlay(RoundedRectangle(cornerRadius: DFRadius.card).stroke(DFColor.border))
-            Text("혈액·장 검사에 필요한 건강 정보는 지금 받지 않아요. 검사를 신청할 때 따로 동의를 받아요.")
-                .font(.footnote)
-                .foregroundStyle(DFColor.textSecondary)
         }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private var footer: some View {
@@ -183,38 +189,83 @@ struct OnboardingView: View {
     }
 }
 
-/// 동의 한 줄. 줄 전체를 누르면 바뀐다.
+/// 동의 한 줄. 줄을 누르면 동의가 바뀌고, 문서가 있으면 오른쪽 화살표로 내용을 펼친다.
 private struct CheckRow: View {
     var tag: String?
     let title: String
     var detail: String?
     var bold = false
+    var document: ConsentDocument?
     let isOn: Bool
     let toggle: () -> Void
+    @State private var expanded = false
 
     var body: some View {
-        Button(action: toggle) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isOn ? DFColor.navy : DFColor.border)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        if let tag {
-                            Text("[\(tag)]").font(.subheadline.weight(.semibold))
-                                .foregroundStyle(tag == "필수" ? DFColor.navy : DFColor.textSecondary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+                Button(action: toggle) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(isOn ? DFColor.navy : DFColor.border)
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                if let tag {
+                                    Text("[\(tag)]").font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(tag == "필수" ? DFColor.navy : DFColor.textSecondary)
+                                }
+                                Text(title).font(bold ? .body.weight(.bold) : .subheadline).foregroundStyle(DFColor.text)
+                            }
+                            if let detail { Text(detail).font(.caption).foregroundStyle(DFColor.textSecondary) }
                         }
-                        Text(title).font(bold ? .body.weight(.bold) : .subheadline).foregroundStyle(DFColor.text)
+                        Spacer(minLength: 0)
                     }
-                    if let detail { Text(detail).font(.caption).foregroundStyle(DFColor.textSecondary) }
+                    .padding(.vertical, 14)
+                    .contentShape(Rectangle())
                 }
-                Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+                if document != nil {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) { expanded.toggle() }
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(DFColor.textSecondary)
+                            .rotationEffect(.degrees(expanded ? 180 : 0))
+                            .frame(width: 44, height: 52)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(title) 내용 \(expanded ? "접기" : "보기")")
+                }
             }
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+            if expanded, let document {
+                ConsentText(document: document)
+                    .padding(.bottom, 14)
+                    .transition(.opacity)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// 펼친 동의 문서: 제목과 본문을 차례로 보여 준다.
+private struct ConsentText: View {
+    let document: ConsentDocument
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(document.sections, id: \.heading) { section in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(section.heading).font(.footnote.weight(.semibold)).foregroundStyle(DFColor.text)
+                    Text(section.body).font(.footnote).foregroundStyle(DFColor.textSecondary)
+                }
+            }
+            Text("문서 버전 \(document.version)").font(.caption2).foregroundStyle(DFColor.textSecondary)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DFColor.background, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

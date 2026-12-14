@@ -63,7 +63,7 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
                 key = "onboarding-${state.user.uid}",
                 factory = OnboardingViewModel.factory(state.user.displayName),
             )
-            OnboardingScreen(onboarding, session) { profile ->
+            OnboardingScreen(onboarding, session, container.consentDocuments) { profile ->
                 container.scope.launch { container.session.completeOnboarding(profile) }
             }
         }

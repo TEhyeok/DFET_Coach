@@ -309,3 +309,29 @@ final class SignInSupportTests: XCTestCase {
         XCTAssertNil(SignInProvider(firebaseProviderID: "password"))
     }
 }
+
+/// 가입 화면에서 펼쳐 보는 동의 문서(`contracts/snack/fixtures/consent.json`, 앱 번들). Android `ConsentCatalogTest`와 같다.
+final class ConsentCatalogTests: XCTestCase {
+    func testEveryConsentRowHasADocument() {
+        let documents = ConsentCatalog.bundled
+        XCTAssertEqual(Set(documents.keys), [.terms, .privacy, .alarm])
+        for document in documents.values {
+            XCTAssertFalse(document.title.isEmpty)
+            XCTAssertFalse(document.sections.isEmpty)
+            XCTAssertTrue(document.sections.allSatisfy { !$0.body.isEmpty }, document.title)
+            XCTAssertEqual(Set(document.sections.map(\.heading)).count, document.sections.count, "\(document.title): 제목이 겹쳐요")
+        }
+    }
+
+    func testSavedConsentVersionsMatchTheDocumentsShown() {
+        XCTAssertEqual(ConsentCatalog.bundled[.terms]?.version, ConsentVersion.terms)
+        XCTAssertEqual(ConsentCatalog.bundled[.privacy]?.version, ConsentVersion.privacy)
+    }
+
+    func testPrivacyDocumentHasTheFourRequiredNotices() throws {
+        let headings = try XCTUnwrap(ConsentCatalog.bundled[.privacy]).sections.map(\.heading)
+        for notice in ["수집·이용 목적", "수집 항목", "보유·이용 기간", "동의하지 않을 권리"] {
+            XCTAssertTrue(headings.contains(notice), notice)
+        }
+    }
+}

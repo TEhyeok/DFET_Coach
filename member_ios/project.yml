@@ -27,6 +27,9 @@ targets:
         buildPhase: resources
       - path: ../contracts/snack/fixtures/program.json
         buildPhase: resources
+      # 가입 화면에서 펼쳐 보는 동의 문서 초안.
+      - path: ../contracts/snack/fixtures/consent.json
+        buildPhase: resources
     dependencies:
       - package: Firebase
         product: FirebaseAuth

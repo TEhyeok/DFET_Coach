@@ -18,6 +18,8 @@ import kr.co.dfet.coach.domain.AlarmSettings
 import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.AlarmSync
 import kr.co.dfet.coach.domain.AuthService
+import kr.co.dfet.coach.domain.ConsentCatalog
+import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.ExerciseCatalog
 import kr.co.dfet.coach.domain.InMemoryProfileStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
@@ -38,6 +40,8 @@ class AppContainer(
     alarmScheduler: AlarmScheduler,
     auth: AuthService?,
     profiles: ProfileStore,
+    /** 가입 화면에서 펼쳐 보는 동의 문서(assets의 초안). */
+    val consentDocuments: Map<ConsentDocument.Kind, ConsentDocument>,
     val clock: () -> Instant = Instant::now,
 ) {
     enum class Mode { LIVE, PREVIEW, MISCONFIGURED }
@@ -76,6 +80,7 @@ class AppContainer(
             fun asset(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
             val catalog = ExerciseCatalog.decode(asset(ExerciseCatalog.ASSET_NAME))
             val program = SnackProgram.decode(asset(SnackProgram.ASSET_NAME))
+            val consent = ConsentCatalog.decode(asset(ConsentCatalog.ASSET_NAME))
             val settings = PrefsAlarmSettingsStore(app)
             val scheduler = AndroidAlarmScheduler(app)
             val preview = PreviewSnackRepository(catalog, program, settings)
@@ -83,11 +88,11 @@ class AppContainer(
                 FirebaseSetup.configureIfPossible(app) -> AppContainer(
                     Mode.LIVE,
                     FirestoreSnackRepository(catalog, program, settings) { FirebaseAuth.getInstance().currentUser?.uid },
-                    settings, scheduler, FirebaseAuthService(app, CurrentActivity::get), FirestoreProfileStore(),
+                    settings, scheduler, FirebaseAuthService(app, CurrentActivity::get), FirestoreProfileStore(), consent,
                 )
                 BuildVariant.PREVIEW_WITHOUT_FIREBASE ->
-                    AppContainer(Mode.PREVIEW, preview, settings, scheduler, PreviewAuthService(), InMemoryProfileStore())
-                else -> AppContainer(Mode.MISCONFIGURED, preview, settings, scheduler, null, InMemoryProfileStore())
+                    AppContainer(Mode.PREVIEW, preview, settings, scheduler, PreviewAuthService(), InMemoryProfileStore(), consent)
+                else -> AppContainer(Mode.MISCONFIGURED, preview, settings, scheduler, null, InMemoryProfileStore(), consent)
             }
         }
     }

@@ -172,45 +172,39 @@ struct LibraryView: View {
     }
 }
 
-/// 라이브러리 카드: 동작 사진(4:5) 위 아래쪽에 이름과 부위·난이도, 오른쪽 위에 시간.
+/// 라이브러리 카드: 동작 사진(4:5, 오른쪽 위에 시간) 아래에 이름과 부위·난이도.
 struct LibraryCard: View {
     let exercise: Exercise
 
     var body: some View {
-        PhotoFill(name: DFPhoto.move(exercise.id))
-            .aspectRatio(4 / 5, contentMode: .fit)
-            .overlay {
-                // 아래쪽 글자를 읽기 쉽게 어둡게 깐다.
-                LinearGradient(stops: [.init(color: .clear, location: 0.45),
-                                       .init(color: DFColor.black.opacity(0.85), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(exercise.title)
-                        .font(.system(size: 16, weight: .black))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
-                    Text("\(exercise.bodyPart.label) · \(exercise.difficulty.label)")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(DFColor.onDark)
+        // 동작 사진은 밝은 스튜디오 바탕에 사람이 세로 대부분을 차지해, 글자를 사진 위가 아니라 아래에 둔다.
+        VStack(alignment: .leading, spacing: 0) {
+            PhotoFill(name: DFPhoto.move(exercise.id))
+                .aspectRatio(4 / 5, contentMode: .fit)
+                .overlay(alignment: .topTrailing) {
+                    Text("\(exercise.durationMinutes)분")
+                        .font(.system(size: 12, weight: .black))
+                        .monospacedDigit()
+                        .foregroundStyle(DFColor.ink)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Color.white, in: Capsule())
+                        .padding(10)
                 }
-                .padding(14)
-            }
-            .overlay(alignment: .topTrailing) {
-                Text("\(exercise.durationMinutes)분")
-                    .font(.system(size: 12, weight: .black))
-                    .monospacedDigit()
-                    .foregroundStyle(DFColor.ink)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(Color.white, in: Capsule())
-                    .padding(12)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: DFRadius.tile))
-            .contentShape(RoundedRectangle(cornerRadius: DFRadius.tile))
-            .accessibilityElement(children: .combine)
+                .clipShape(RoundedRectangle(cornerRadius: DFRadius.tile))
+            Text(exercise.title)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(DFColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .padding(.top, 10)
+            Text("\(exercise.bodyPart.label) · \(exercise.difficulty.label)")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(DFColor.mute)
+                .padding(.top, 2)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

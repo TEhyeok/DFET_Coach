@@ -316,7 +316,8 @@ private fun RunScreen(state: PlayerUiState, onQuit: () -> Unit, onTogglePause: (
 /** 동작 사진(영상이 생기면 영상). 남는 높이를 모두 쓴다. 쉬는 동안은 다음 동작을 보여 준다. */
 @Composable
 private fun Stage(state: PlayerUiState, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth()) {
+    // 밝은 스튜디오 사진이 검은 화면에 띠처럼 걸리지 않게 둥근 카드로 넣는다.
+    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 6.dp).clip(DfShape.Hero)) {
         Box(Modifier.matchParentSize().alpha(if (state.isPaused) 0.45f else 1f), contentAlignment = Alignment.Center) {
             Figure(state.focusMove)
         }

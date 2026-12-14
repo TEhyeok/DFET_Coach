@@ -226,7 +226,10 @@ private struct RunScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
+        // 밝은 스튜디오 사진이 검은 화면에 띠처럼 걸리지 않게 둥근 카드로 넣는다.
+        .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
         .animation(.easeOut(duration: 0.3), value: model.focusMove?.exercise.id)
     }
 

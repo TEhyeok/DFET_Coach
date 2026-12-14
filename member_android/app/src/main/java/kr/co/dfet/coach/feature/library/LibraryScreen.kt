@@ -44,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -264,51 +263,41 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** 라이브러리 카드: 동작 사진(4:5) 위 아래쪽에 이름과 부위·난이도, 오른쪽 위에 시간. 홈 즐겨찾기도 이 카드를 쓴다. */
+/** 라이브러리 카드: 동작 사진(4:5, 오른쪽 위에 시간) 아래에 이름과 부위·난이도. 홈 즐겨찾기도 이 카드를 쓴다. */
 @Composable
 fun LibraryCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .aspectRatio(4f / 5f)
-            .clip(DfShape.Tile)
-            .clickable(onClick = onClick),
-    ) {
-        PhotoFill(DfPhoto.move(exercise.id), Modifier.matchParentSize())
-        // 아래쪽 글자를 읽기 쉽게 어둡게 깐다.
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to DfColor.Black.copy(alpha = 0.85f))),
-        )
-        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+    // 동작 사진은 밝은 스튜디오 바탕에 사람이 세로 대부분을 차지해, 글자를 사진 위가 아니라 아래에 둔다.
+    Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f).clip(DfShape.Tile)) {
+            PhotoFill(DfPhoto.move(exercise.id), Modifier.matchParentSize())
             Text(
-                exercise.title,
-                color = Color.White,
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "${exercise.bodyPart.label} · ${exercise.difficulty.label}",
-                color = DfColor.OnDark,
+                "${exercise.durationMinutes}분",
+                color = DfColor.Ink,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 3.dp),
+                fontWeight = FontWeight.Black,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .background(Color.White, DfShape.Pill)
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
             )
         }
         Text(
-            "${exercise.durationMinutes}분",
+            exercise.title,
             color = DfColor.Ink,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Text(
+            "${exercise.bodyPart.label} · ${exercise.difficulty.label}",
+            color = DfColor.Mute,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Black,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(12.dp)
-                .background(Color.White, DfShape.Pill)
-                .padding(horizontal = 9.dp, vertical = 4.dp),
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(top = 2.dp),
         )
     }
 }

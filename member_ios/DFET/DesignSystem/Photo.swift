@@ -44,6 +44,7 @@ struct PhotoFill: View {
 }
 
 /// 사진 전체가 보이게 넣고, 양옆에 남는 자리는 같은 사진을 흐리게 깔아 채운다(플레이어 무대).
+/// 동작 사진은 밝은 스튜디오 바탕이라 흐린 가장자리가 바탕과 그대로 이어진다.
 struct PhotoFit: View {
     let name: String
 
@@ -55,7 +56,6 @@ struct PhotoFit: View {
                         .resizable()
                         .scaledToFill()
                         .blur(radius: 28, opaque: true)
-                        .overlay(DFColor.black.opacity(0.45))
                 }
                 .overlay {
                     Image(uiImage: image)

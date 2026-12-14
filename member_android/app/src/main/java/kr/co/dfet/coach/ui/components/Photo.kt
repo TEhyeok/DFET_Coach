@@ -12,21 +12,18 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.ui.theme.DfBrush
-import kr.co.dfet.coach.ui.theme.DfColor
 
 /** 앱에 넣은 실사 사진. 파일은 `contracts/snack/photos/`(assets 맨 위)에 있고 iOS와 같은 이름을 쓴다. */
 object DfPhoto {
@@ -61,16 +58,18 @@ fun PhotoFill(name: String, modifier: Modifier = Modifier, alignment: Alignment 
     }
 }
 
-/** 사진 전체가 보이게 넣고, 양옆에 남는 자리는 같은 사진을 흐리게 깔아 채운다(플레이어 무대). 흐림은 Android 12부터. */
+/**
+ * 사진 전체가 보이게 넣고, 양옆에 남는 자리는 같은 사진을 흐리게 깔아 채운다(플레이어 무대).
+ * 동작 사진은 밝은 스튜디오 바탕이라 흐린 가장자리가 바탕과 그대로 이어진다.
+ * 흐린 바탕은 아주 작게 읽은 사진을 늘려 만든다(Modifier.blur가 안 되는 Android 11 이하도 같게 보인다).
+ */
 @Composable
 fun PhotoFit(name: String, modifier: Modifier = Modifier) {
     val photo = rememberPhoto(name, 1350)
+    val backdrop = rememberPhoto(name, 12)
     Box(modifier.clipToBounds().background(DfBrush.darkCard).clearAndSetSemantics {}) {
-        photo?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().blur(28.dp))
-            Box(Modifier.matchParentSize().background(DfColor.Black.copy(alpha = 0.45f)))
-            Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.matchParentSize())
-        }
+        backdrop?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize()) }
+        photo?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.matchParentSize()) }
     }
 }
 

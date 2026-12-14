@@ -317,7 +317,7 @@ private fun RunScreen(state: PlayerUiState, onQuit: () -> Unit, onTogglePause: (
 @Composable
 private fun Stage(state: PlayerUiState, modifier: Modifier = Modifier) {
     // 밝은 스튜디오 사진이 검은 화면에 띠처럼 걸리지 않게 둥근 카드로 넣는다.
-    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 6.dp).clip(DfShape.Hero)) {
+    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp).clip(DfShape.Hero)) {
         Box(Modifier.matchParentSize().alpha(if (state.isPaused) 0.45f else 1f), contentAlignment = Alignment.Center) {
             Figure(state.focusMove)
         }

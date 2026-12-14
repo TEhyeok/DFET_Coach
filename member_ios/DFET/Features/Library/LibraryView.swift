@@ -25,6 +25,12 @@ struct LibraryView: View {
             }
             .scrollDismissesKeyboard(.immediately)
             .background(Color.white)
+            // 내비게이션 막대가 없어 위로 밀린 카드가 상태 표시줄(시각·배터리) 밑으로 지나간다. 그 자리를 흰색으로 덮는다.
+            .overlay(alignment: .top) {
+                Color.white
+                    .ignoresSafeArea(edges: .top)
+                    .frame(height: 0)
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Exercise.self) { exercise in
                 ExerciseDetailView(

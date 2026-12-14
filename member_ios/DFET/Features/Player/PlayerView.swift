@@ -215,6 +215,8 @@ private struct RunScreen: View {
     private var stage: some View {
         ZStack {
             figure
+                // 사진과 흐린 양옆을 한 장으로 합친 뒤 흐리게 한다(따로 흐려지면 양옆만 더 어두워진다).
+                .compositingGroup()
                 .opacity(model.isPaused ? 0.45 : 1)
             if model.isPaused {
                 Text("일시정지")
@@ -228,7 +230,7 @@ private struct RunScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // 밝은 스튜디오 사진이 검은 화면에 띠처럼 걸리지 않게 둥근 카드로 넣는다.
         .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
         .padding(.top, 6)
         .animation(.easeOut(duration: 0.3), value: model.focusMove?.exercise.id)
     }

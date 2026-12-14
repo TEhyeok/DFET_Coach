@@ -62,9 +62,9 @@ enum class Affiliation(val key: String, val label: String) {
 
 /** 동의한 문서 버전. `contracts/snack/fixtures/consent.json`의 버전과 같아야 한다(테스트가 확인한다). */
 object ConsentVersion {
-    const val TERMS = "draft-1"
-    const val PRIVACY = "draft-2"
-    const val OPTIONAL_INFO = "draft-1"
+    const val TERMS = "draft-2"
+    const val PRIVACY = "draft-3"
+    const val OPTIONAL_INFO = "draft-2"
 }
 
 /** 가입 정보. Firestore `users/{uid}/snack/profile`, 형식은 `contracts/snack/profile.schema.json`. */

@@ -78,9 +78,9 @@ enum Affiliation: String, Codable, Sendable, CaseIterable, Identifiable {
 
 /// 동의한 문서 버전. `contracts/snack/fixtures/consent.json`의 버전과 같아야 한다(테스트가 확인한다).
 enum ConsentVersion {
-    static let terms = "draft-1"
-    static let privacy = "draft-2"
-    static let optionalInfo = "draft-1"
+    static let terms = "draft-2"
+    static let privacy = "draft-3"
+    static let optionalInfo = "draft-2"
 }
 
 /// 가입 정보. Firestore `users/{uid}/snack/profile`, 형식은 `contracts/snack/profile.schema.json`.

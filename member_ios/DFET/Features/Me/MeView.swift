@@ -70,7 +70,9 @@ struct MeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .hidesTabBar()
         .onAppear { session.message = nil }
-        .confirmationDialog("로그아웃할까요?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+        // 확인 창은 알림(alert)으로 띄운다. iOS 26의 confirmationDialog는 화면 위쪽 팝오버로 떠서 프로필 카드를 가리고 취소 버튼이 빠졌다.
+        .alert("로그아웃할까요?", isPresented: $confirmSignOut) {
+            Button("취소", role: .cancel) {}
             Button("로그아웃", role: .destructive) {
                 let (router, session) = (router, session)
                 Task {
@@ -82,7 +84,8 @@ struct MeView: View {
         } message: {
             Text("이 휴대폰의 운동 알림도 꺼져요. 기록은 계정에 남아 있어요.")
         }
-        .confirmationDialog("회원 탈퇴할까요?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .alert("회원 탈퇴할까요?", isPresented: $confirmDelete) {
+            Button("취소", role: .cancel) {}
             Button("탈퇴하기", role: .destructive) {
                 let (router, session) = (router, session)
                 Task {

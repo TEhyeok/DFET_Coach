@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -209,7 +208,7 @@ private fun MonthCalendar(
     }
 }
 
-/** 운동한 날은 잉크 원에 흰 숫자, 오늘은 잉크 테두리, 고른 날은 아래 라임 점(탭 막대의 고른 표시와 같다). */
+/** 운동한 날은 잉크 원에 흰 숫자, 고른 날은 바깥 잉크 고리(작은 점은 잘 안 보였다), 오늘은 굵은 숫자. */
 @Composable
 private fun DayCell(cell: RecordsCalendar.Cell, selected: Boolean, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val key = cell.key
@@ -217,19 +216,15 @@ private fun DayCell(cell: RecordsCalendar.Cell, selected: Boolean, onSelect: (St
         Spacer(modifier.height(46.dp))
         return
     }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = 46.dp)
             .selectable(selected = selected, enabled = !cell.isFuture, role = Role.Button) { onSelect(key) }
             .semantics { contentDescription = RecordsCalendar.dayTitle(key) + if (cell.done) ", 운동한 날" else "" },
     ) {
-        val circle = when {
-            cell.done -> Modifier.background(DfColor.Ink, CircleShape)
-            cell.isToday -> Modifier.border(1.5.dp, DfColor.Ink, CircleShape)
-            else -> Modifier
-        }
+        if (selected) Box(Modifier.size(42.dp).border(2.dp, DfColor.Ink, CircleShape))
+        val circle = if (cell.done) Modifier.background(DfColor.Ink, CircleShape) else Modifier
         Box(Modifier.size(34.dp).then(circle).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             Text(
                 "${cell.day}",
@@ -241,11 +236,6 @@ private fun DayCell(cell: RecordsCalendar.Cell, selected: Boolean, onSelect: (St
                 fontSize = 15.sp,
                 fontWeight = if (cell.done || cell.isToday || selected) FontWeight.Bold else FontWeight.Medium,
             )
-        }
-        Canvas(Modifier.size(7.dp).alpha(if (selected) 1f else 0f)) {
-            val radius = 2.5.dp.toPx()
-            drawCircle(DfColor.Lime, radius)
-            drawCircle(DfColor.Ink, radius, style = Stroke(1.5.dp.toPx()))
         }
     }
 }

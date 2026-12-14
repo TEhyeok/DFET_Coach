@@ -144,7 +144,7 @@ struct RecordsView: View {
         .accessibilityLabel(label)
     }
 
-    /// 운동한 날은 잉크 원에 흰 숫자, 오늘은 잉크 테두리, 고른 날은 아래 라임 점(탭 막대의 고른 표시와 같다).
+    /// 운동한 날은 잉크 원에 흰 숫자, 고른 날은 바깥 잉크 고리(작은 점은 잘 안 보였다), 오늘은 굵은 숫자.
     @ViewBuilder
     private func dayCell(_ cell: RecordsCalendar.Cell) -> some View {
         if let key = cell.key {
@@ -152,26 +152,19 @@ struct RecordsView: View {
             Button {
                 model.select(key)
             } label: {
-                VStack(spacing: 3) {
-                    Text("\(cell.day)")
-                        .font(.system(size: 15, weight: cell.done || cell.isToday || selected ? .bold : .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(cell.done ? .white : cell.isFuture ? DFColor.tabInactive : DFColor.ink)
-                        .frame(width: 34, height: 34)
-                        .background {
-                            if cell.done { Circle().fill(DFColor.ink) }
-                        }
-                        .overlay {
-                            if cell.isToday, !cell.done { Circle().stroke(DFColor.ink, lineWidth: 1.5) }
-                        }
-                    Circle()
-                        .fill(DFColor.lime)
-                        .frame(width: 6, height: 6)
-                        .overlay(Circle().stroke(DFColor.ink, lineWidth: 1.5))
-                        .opacity(selected ? 1 : 0)
-                }
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .contentShape(Rectangle())
+                Text("\(cell.day)")
+                    .font(.system(size: 15, weight: cell.done || cell.isToday || selected ? .bold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(cell.done ? .white : cell.isFuture ? DFColor.tabInactive : DFColor.ink)
+                    .frame(width: 34, height: 34)
+                    .background {
+                        if cell.done { Circle().fill(DFColor.ink) }
+                    }
+                    .overlay {
+                        if selected { Circle().strokeBorder(DFColor.ink, lineWidth: 2).frame(width: 42, height: 42) }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(cell.isFuture)

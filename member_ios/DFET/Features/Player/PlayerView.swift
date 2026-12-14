@@ -45,7 +45,8 @@ struct PlayerView: View {
         }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-        .confirmationDialog("운동을 그만할까요?", isPresented: $confirmQuit, titleVisibility: .visible) {
+        // 알림(alert)으로 띄운다: iOS 26에서 confirmationDialog는 팝오버로 떠 취소 쪽 버튼이 빠질 수 있다(내 정보에서 확인).
+        .alert("운동을 그만할까요?", isPresented: $confirmQuit) {
             Button("그만하기", role: .destructive) { dismiss() }
             Button("계속하기", role: .cancel) {}
         } message: {

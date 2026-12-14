@@ -1,0 +1,149 @@
+name: member-testflight
+
+# 네이티브 회원 앱(member_ios/)을 TestFlight 내부 테스트로 올린다.
+# ADR-014: push·PR로는 돌지 않고, 소유자가 Actions 화면에서 손으로 실행한다(에이전트는 실행하지 않는다).
+# 회원 앱 코드가 아직 기능 브랜치에 있어서, 입력 ref(브랜치·태그·커밋)를 받아 그 코드를 빌드한다.
+#
+# 필요한 시크릿(이름만 적는다. 값은 출력·커밋하지 않는다, ADR-019·V1-13):
+#   ASC_KEY_ID, ASC_ISSUER_ID   App Store Connect 팀 API 키의 키 ID와 발급자 ID
+#   ASC_KEY_P8_B64              그 키의 .p8 파일을 base64로 바꾼 값(관리자 권한 키: 클라우드 배포 인증서로 서명)
+#   MEMBER_GOOGLE_SERVICE_INFO_PLIST_B64
+#                               ios/Runner/GoogleService-Info.plist(번들 ID kr.co.dfet.coach)를 base64로 바꾼 값
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 빌드할 브랜치·태그·커밋
+        required: true
+        default: feature/member-getset-design
+      upload:
+        description: App Store Connect에 올리기(끄면 서명·내보내기까지만 하는 리허설)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: member-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    # 소유자만 실행한다(ADR-014). environment에 필수 검토자를 걸면 실행마다 한 번 더 승인한다.
+    if: github.actor == github.repository_owner
+    environment: testflight
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: member_ios
+    env:
+      TEAM_ID: MT27Z7369H
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Paths
+        run: |
+          {
+            echo "ARCHIVE=$RUNNER_TEMP/DFET.xcarchive"
+            echo "EXPORT_DIR=$RUNNER_TEMP/export"
+            echo "KEY_PATH=$RUNNER_TEMP/asc/AuthKey.p8"
+          } >> "$GITHUB_ENV"
+
+      # 2026-04-28부터 App Store Connect 업로드는 Xcode 26 이상(iOS 26 SDK)만 받는다. 베타 Xcode 빌드도 받지 않는다.
+      - name: Select Xcode 26
+        run: |
+          major=$(xcodebuild -version | awk 'NR==1 { split($2, v, "."); print v[1] }')
+          if [ "${major:-0}" -lt 26 ]; then
+            xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+            if [ -z "$xcode" ]; then echo "::error::Xcode 26 (정식판)이 러너에 없어요."; exit 1; fi
+            sudo xcode-select -s "$xcode"
+          fi
+          xcodebuild -version
+
+      - name: Check secrets are set
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          PLIST_B64: ${{ secrets.MEMBER_GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          missing=""
+          [ -n "$ASC_KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$ASC_KEY_P8_B64" ] || missing="$missing ASC_KEY_P8_B64"
+          [ -n "$PLIST_B64" ] || missing="$missing MEMBER_GOOGLE_SERVICE_INFO_PLIST_B64"
+          if [ -n "$missing" ]; then echo "::error::시크릿이 없어요:$missing"; exit 1; fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # 값은 파일로만 풀고 출력하지 않는다. 마지막 단계에서 지운다(ADR-019).
+      - name: Write Firebase config and API key
+        env:
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          PLIST_B64: ${{ secrets.MEMBER_GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          mkdir -p Config "$(dirname "$KEY_PATH")"
+          printf '%s' "$PLIST_B64" | base64 --decode > Config/GoogleService-Info.plist
+          printf '%s' "$ASC_KEY_P8_B64" | base64 --decode > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+
+      - name: Generate project
+        run: xcodegen generate
+
+      # Xcode Cloud와 같은 방식: 보관본은 임시 서명으로 만들고, 배포 서명은 내보낼 때 클라우드 인증서로 한다.
+      - name: Archive (Release)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project DFET.xcodeproj -scheme DFET -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES | tee archive.log
+
+      - name: Sign and export${{ inputs.upload && ', upload to App Store Connect' || ' (rehearsal)' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
+          REF: ${{ inputs.ref }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          OPTIONS="$RUNNER_TEMP/ExportOptions-TestFlight.plist"
+          cat > "$OPTIONS" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>$DESTINATION</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>testFlightInternalTestingOnly</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT_DIR" \
+            -exportOptionsPlist "$OPTIONS" -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log
+          version=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$ARCHIVE/Info.plist")
+          echo "### 회원 앱 $version ($BUILD) · $DESTINATION · ref $REF" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove config and key
+        if: always()
+        run: rm -f Config/GoogleService-Info.plist "$KEY_PATH"
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: member-testflight-logs
+          path: member_ios/*.log

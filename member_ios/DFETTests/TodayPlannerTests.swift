@@ -67,7 +67,7 @@ final class TodayPlannerTests: XCTestCase {
     func testGreetingFollowsTheHeroThenTheDayEnd() {
         let lunchNow = TodayPlanner.states(plans: plans, logs: [done(.morning)], now: ClockTime(hour: 12, minute: 30))
         XCTAssertEqual(TodayPlanner.greeting(states: lunchNow),
-                       HomeGreeting(title: "점심 스낵 시간이에요", highlight: "3분", rest: "만 움직여요"))
+                       HomeGreeting(title: "점심 스낵 시간이에요", highlight: "1분", rest: "만 움직여요"))
         XCTAssertEqual(TodayPlanner.heroCaption(states: lunchNow), "오늘의 스낵 · 2/3")
 
         let early = TodayPlanner.states(plans: plans, logs: [], now: ClockTime(hour: 8, minute: 0))

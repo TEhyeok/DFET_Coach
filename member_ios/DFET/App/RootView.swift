@@ -36,7 +36,7 @@ struct MainTabs: View {
                 .tag(AppTab.today)
             LibraryView(model: LibraryModel(repository: services.repository))
                 .tag(AppTab.library)
-            RecordsView()
+            RecordsView(model: RecordsModel(repository: services.repository))
                 .tag(AppTab.records)
         }
         .tint(DFColor.ink)

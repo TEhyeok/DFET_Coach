@@ -87,10 +87,11 @@ import kr.co.dfet.coach.ui.theme.LimeButton
 
 /**
  * 회원 #4 스낵 플레이어. GetSet 시안: 전체 화면 카운트다운 → 동작 진행(동작마다 타이머, 끝나면 저절로 다음) → 라임 완료 화면.
- * iOS `PlayerView`와 같다. [onAlarmSettings]는 완료 화면의 '운동 알림 받기'(플레이어를 닫고 알림 설정을 연다).
+ * iOS `PlayerView`와 같다. [onHome]은 완료 화면의 '홈으로'(홈 탭 첫 화면으로 간다),
+ * [onAlarmSettings]는 완료 화면의 '운동 알림 받기'(플레이어를 닫고 알림 설정을 연다).
  */
 @Composable
-fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onAlarmSettings: () -> Unit) {
+fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onHome: () -> Unit, onAlarmSettings: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmQuit by remember { mutableStateOf(false) }
     var resumeAfterDialog by remember { mutableStateOf(false) }
@@ -142,7 +143,7 @@ fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onAlarmSetting
         PlayerPhase.NOT_FOUND -> NotFound(onClose)
         PlayerPhase.COUNTDOWN -> CountdownScreen(state, onClose, viewModel::startNow)
         PlayerPhase.RUNNING -> RunScreen(state, onQuit = askQuit, onTogglePause = viewModel::togglePause, onSkip = viewModel::skip)
-        PlayerPhase.DONE -> DoneScreen(state, onHome = onClose, onAlarms = onAlarmSettings, onRetry = viewModel::retrySave)
+        PlayerPhase.DONE -> DoneScreen(state, onHome = onHome, onAlarms = onAlarmSettings, onRetry = viewModel::retrySave)
     }
 
     if (confirmQuit) {
@@ -273,7 +274,7 @@ private fun StartCard(move: Routine.Move, onStartNow: () -> Unit) {
         PhotoFill(DfPhoto.move(move.exercise.id), Modifier.size(44.dp, 55.dp).clip(RoundedCornerShape(10.dp)), maxSidePx = 240)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                "${move.seconds}초 · ${move.exercise.difficulty.label}",
+                "${move.seconds}초 · ${move.levelLabel}",
                 color = DfColor.OnDarkFaint,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -392,6 +393,9 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                move.levelText?.let { level ->
+                    Text(level, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             state.tip?.let { Text(it, color = DfColor.OnNavyMuted, fontSize = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         }
@@ -408,7 +412,7 @@ private fun caption(state: PlayerUiState): String {
     val number = "${state.focusIndex + 1}/${state.moveCount}"
     if (state.isResting) return "쉬는 시간 · 다음 $number"
     val move = state.focusMove ?: return "동작 $number"
-    return "동작 $number · ${move.exercise.difficulty.label}"
+    return "동작 $number · ${move.levelLabel}"
 }
 
 /** 동작 타이머: 남은 비율만큼 라임 호, 가운데 남은 초. */

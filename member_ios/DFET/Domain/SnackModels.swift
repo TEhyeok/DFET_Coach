@@ -37,7 +37,7 @@ enum BodyPart: String, Codable, Sendable, CaseIterable {
     var label: String {
         switch self {
         case .neckShoulder: "목·어깨"
-        case .back: "허리"
+        case .back: "허리·몸통"
         case .lowerBody: "하체"
         case .upperBody: "상체"
         case .fullBody: "전신"
@@ -72,11 +72,21 @@ struct Exercise: Identifiable, Codable, Sendable, Hashable {
     let caution: String?
     let videoURL: URL?
     let thumbnailURL: URL?
+    /// 프로그램 초안의 동작 번호(M01 등).
+    var code: String? = nil
+    /// 난이도 1·2·3단계에서 바꾸는 점(쉬운 것부터).
+    var levels: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution
+        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution, code, levels
         case videoURL = "videoUrl"
         case thumbnailURL = "thumbnailUrl"
+    }
+
+    /// 그 단계(1~3)에서 바꾸는 점. 단계가 없거나 범위 밖이면 nil.
+    func levelText(_ level: Int?) -> String? {
+        guard let level, let levels, levels.indices.contains(level - 1) else { return nil }
+        return levels[level - 1]
     }
 
     var durationMinutes: Int { max(1, Int((Double(durationSeconds) / 60).rounded())) }
@@ -125,10 +135,12 @@ struct SnackSession: Decodable, Sendable, Hashable, Identifiable {
     struct Move: Decodable, Sendable, Hashable {
         let exerciseID: String
         let seconds: Int
+        /// 이 스낵에서 하는 난이도 단계(1~3). 없으면 단계를 보여 주지 않는다.
+        var level: Int? = nil
 
         enum CodingKeys: String, CodingKey {
             case exerciseID = "exerciseId"
-            case seconds
+            case seconds, level
         }
     }
 
@@ -139,7 +151,9 @@ struct SnackSession: Decodable, Sendable, Hashable, Identifiable {
 
     /// 운동 정보를 붙인다. 목록에 없는 운동은 빼고, 남는 동작이 없으면 nil.
     func routine(exercises: [String: Exercise]) -> Routine? {
-        let moves = moves.compactMap { move in exercises[move.exerciseID].map { Routine.Move(exercise: $0, seconds: move.seconds) } }
+        let moves = moves.compactMap { move in
+            exercises[move.exerciseID].map { Routine.Move(exercise: $0, seconds: move.seconds, level: move.level) }
+        }
         return moves.isEmpty ? nil : Routine(id: id, title: title, restSeconds: restSeconds, moves: moves)
     }
 }
@@ -149,6 +163,14 @@ struct Routine: Sendable, Hashable {
     struct Move: Sendable, Hashable {
         let exercise: Exercise
         let seconds: Int
+        /// 난이도 단계(1~3). 운동 목록에서 연 운동 하나는 nil.
+        var level: Int? = nil
+
+        /// "2단계". 단계가 없으면 운동의 난이도("보통").
+        var levelLabel: String { level.map { "\($0)단계" } ?? exercise.difficulty.label }
+
+        /// 그 단계에서 바꾸는 점.
+        var levelText: String? { exercise.levelText(level) }
     }
 
     let id: String

@@ -45,17 +45,20 @@ object FirestoreFields {
         put("source", log.source.key)
     }
 
-    fun logFrom(fields: Map<String, Any?>): SnackLog? {
+    /** [documentId]는 읽어 온 문서의 ID. 시간대 없는 기록은 이 값을 [SnackLog.entryId]로 남겨 느낌을 같은 문서에 고쳐 쓴다. */
+    fun logFrom(fields: Map<String, Any?>, documentId: String? = null): SnackLog? {
         val date = fields["date"] as? String ?: return null
         val completed = fields["completed"] as? Boolean ?: return null
+        val slot = SnackSlot.fromKey(fields["slot"] as? String)
         return SnackLog(
             date = date,
-            slot = SnackSlot.fromKey(fields["slot"] as? String),
+            slot = slot,
             sessionId = fields["sessionId"] as? String,
             exerciseId = fields["exerciseId"] as? String,
             completed = completed,
             feeling = Feeling.entries.firstOrNull { it.key == fields["feeling"] },
             source = SnackLog.Source.fromKey(fields["source"] as? String) ?: SnackLog.Source.TODAY,
+            entryId = if (slot == null) documentId else null,
         )
     }
 

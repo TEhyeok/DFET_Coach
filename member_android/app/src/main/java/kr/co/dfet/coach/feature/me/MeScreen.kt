@@ -1,10 +1,12 @@
 package kr.co.dfet.coach.feature.me
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +23,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,55 +46,99 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.MemberProfile
+import kr.co.dfet.coach.domain.SessionUi
+import kr.co.dfet.coach.feature.account.ErrorText
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
 import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 
-/** 회원 #9 내 정보(홈 오른쪽 위 톱니바퀴). 가입 정보, 운동 알림, 로그아웃. 정보 고치기·검사 신청·결과는 PR 6. iOS `MeView`와 같다. */
+/** 내 정보 안에서 넘겨 보는 화면. */
+private enum class MePage { MAIN, EDIT, DOCUMENTS }
+
+/**
+ * 회원 #9 내 정보(홈 오른쪽 위 톱니바퀴). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
+ * 검사 신청·결과는 결과 형식이 정해지면 더한다. iOS `MeView`와 같다.
+ * [onSaveProfile]은 저장에 성공하면 두 번째 인자를 부른다(정보 고치기 화면을 닫는다).
+ */
 @Composable
 fun MeScreen(
     profile: MemberProfile,
+    session: SessionUi,
+    consentDocuments: Map<ConsentDocument.Kind, ConsentDocument>,
     onBack: () -> Unit,
     onAlarmSettings: () -> Unit,
     onSignOut: () -> Unit,
+    onSaveProfile: (MemberProfile, onSaved: () -> Unit) -> Unit,
+    onDeleteAccount: () -> Unit,
+    onClearMessage: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var page by rememberSaveable { mutableStateOf(MePage.MAIN) }
+    var document by rememberSaveable { mutableStateOf<ConsentDocument.Kind?>(null) }
+    // 화면을 옮길 때마다 지난 안내(실패)를 지운다.
+    LaunchedEffect(page) { onClearMessage() }
+    BackHandler(enabled = page != MePage.MAIN || document != null) {
+        if (document != null) document = null else page = MePage.MAIN
+    }
+    val opened = document?.let(consentDocuments::get)
+    when {
+        opened != null -> ConsentDocumentScreen(opened, onBack = { document = null }, modifier = modifier)
+        page == MePage.EDIT -> ProfileEditScreen(
+            profile = profile,
+            session = session,
+            optionalInfoDocument = consentDocuments[ConsentDocument.Kind.OPTIONAL_INFO],
+            onBack = { page = MePage.MAIN },
+            onSave = { changed -> onSaveProfile(changed) { page = MePage.MAIN } },
+            modifier = modifier,
+        )
+        page == MePage.DOCUMENTS -> ConsentDocumentsScreen(
+            profile = profile,
+            documents = consentDocuments,
+            onOpen = { document = it },
+            onBack = { page = MePage.MAIN },
+            modifier = modifier,
+        )
+        else -> MeMain(
+            profile = profile,
+            session = session,
+            onBack = onBack,
+            onEdit = { page = MePage.EDIT },
+            onAlarmSettings = onAlarmSettings,
+            onDocuments = { page = MePage.DOCUMENTS },
+            onSignOut = onSignOut,
+            onDeleteAccount = onDeleteAccount,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun MeMain(
+    profile: MemberProfile,
+    session: SessionUi,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onAlarmSettings: () -> Unit,
+    onDocuments: () -> Unit,
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
-            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
-            }
-            Text(
-                "내 정보", color = DfColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() },
-            )
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    Box(modifier.fillMaxSize()) {
+        MePageFrame("내 정보", onBack) {
+            MeMainRows(profile, session, onEdit, onAlarmSettings, onDocuments, onSignOut = { confirmSignOut = true }, onDelete = { confirmDelete = true })
         }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxWidth().background(DfBrush.heroCard, DfShape.Tile).padding(20.dp),
-            ) {
-                Text(profile.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                profile.summary?.let { Text(it, color = DfColor.OnNavyMuted, fontSize = 14.sp) }
+        // 탈퇴하는 동안(다시 로그인 → 지우기) 기다리는 표시.
+        if (session.working) {
+            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = DfColor.Ink)
             }
-            MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings)
-            MeRow(
-                { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
-                "로그아웃",
-            ) { confirmSignOut = true }
-            Text(
-                "정보 고치기, 검사 신청·결과는 다음 단계에서 만들어요.",
-                color = DfColor.Mute,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 4.dp),
-            )
         }
     }
     if (confirmSignOut) {
@@ -100,7 +150,7 @@ fun MeScreen(
                 TextButton(onClick = {
                     confirmSignOut = false
                     onSignOut()
-                }) { Text("로그아웃", color = Color(0xFFB42318), fontWeight = FontWeight.Bold) }
+                }) { Text("로그아웃", color = ErrorText, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmSignOut = false }) { Text("취소", color = DfColor.Ink) }
@@ -108,10 +158,87 @@ fun MeScreen(
             containerColor = Color.White,
         )
     }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("회원 탈퇴할까요?") },
+            text = { Text("운동 기록, 가입 정보, 즐겨찾기를 지우고 계정을 없애요. 되돌릴 수 없어요. 확인을 위해 한 번 더 로그인해요.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDeleteAccount()
+                }) { Text("탈퇴하기", color = ErrorText, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("취소", color = DfColor.Ink) }
+            },
+            containerColor = Color.White,
+        )
+    }
 }
 
+/** 내 정보 첫 화면의 줄들(남색 가입 정보 카드, 메뉴, 안내, 회원 탈퇴). */
 @Composable
-private fun MeRow(icon: @Composable () -> Unit, title: String, onClick: () -> Unit) {
+private fun MeMainRows(
+    profile: MemberProfile,
+    session: SessionUi,
+    onEdit: () -> Unit,
+    onAlarmSettings: () -> Unit,
+    onDocuments: () -> Unit,
+    onSignOut: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().background(DfBrush.heroCard, DfShape.Tile).padding(20.dp),
+    ) {
+        Text(profile.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        profile.summary?.let { Text(it, color = DfColor.OnNavyMuted, fontSize = 14.sp) }
+    }
+    MeRow({ Icon(Icons.Filled.Person, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "정보 고치기", onEdit)
+    MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings)
+    MeRow({ Icon(Icons.Filled.Info, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
+    MeRow(
+        { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
+        "로그아웃",
+        onSignOut,
+    )
+    session.message?.let {
+        Text(it, color = ErrorText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+    }
+    TextButton(onClick = onDelete, enabled = !session.working, modifier = Modifier.padding(top = 20.dp).heightIn(min = 44.dp)) {
+        Text("회원 탈퇴", color = DfColor.Mute, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** 내 정보 화면들의 틀: 위에 뒤로 버튼과 제목, 아래는 스크롤. [bottom]은 스크롤 밖 아래에 붙는 버튼 자리. */
+@Composable
+internal fun MePageFrame(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    bottom: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
+            }
+            Text(title, color = DfColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
+            content = content,
+        )
+        bottom?.invoke()
+    }
+}
+
+/** 내 정보의 한 줄(아이콘, 제목, 오른쪽 화살표). */
+@Composable
+internal fun MeRow(icon: @Composable () -> Unit, title: String, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

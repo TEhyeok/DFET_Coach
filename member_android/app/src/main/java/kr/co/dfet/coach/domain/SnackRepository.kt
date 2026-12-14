@@ -16,8 +16,14 @@ interface SnackRepository {
     suspend fun logs(from: String, to: String): List<SnackLog>
     suspend fun exercises(): List<Exercise>
 
+    /** 스낵(동작 묶음) 목록. 기록 탭이 스낵 이름을 찾는다. */
+    suspend fun sessions(): List<SnackSession>
+
     /** 같은 문서 ID([SnackLog.documentId])의 기록은 덮어쓰고, 나머지는 쌓인다. */
     suspend fun save(log: SnackLog)
+
+    /** 기록의 느낌만 바꾼다(같은 문서, 다른 필드는 그대로). 문서 ID가 없는 기록은 건너뛴다. */
+    suspend fun setFeeling(feeling: Feeling, log: SnackLog)
     suspend fun favoriteIds(): Set<String>
     suspend fun setFavorite(exerciseId: String, isFavorite: Boolean)
 }
@@ -25,6 +31,7 @@ interface SnackRepository {
 /**
  * 화면 확인용 메모리 저장소. 앱을 끄면 기록이 사라진다.
  * 처음 읽는 날마다 [seedCompleted] 시간대를 완료한 것으로 채운다(지난 기록이 있는 화면을 보려고).
+ * [seedDays]가 false인 날(예: 앞으로 올 날)은 채우지 않는다.
  */
 class PreviewSnackRepository(
     private val catalog: List<Exercise>,
@@ -32,6 +39,7 @@ class PreviewSnackRepository(
     private val program: SnackProgram,
     private val settings: AlarmSettingsStore = InMemoryAlarmSettingsStore(),
     private val seedCompleted: Set<SnackSlot> = setOf(SnackSlot.MORNING),
+    private val seedDays: (String) -> Boolean = { true },
 ) : SnackRepository {
     private val mutex = Mutex()
     private val logsByDate = mutableMapOf<String, MutableList<SnackLog>>()
@@ -48,12 +56,23 @@ class PreviewSnackRepository(
 
     override suspend fun exercises(): List<Exercise> = catalog
 
+    override suspend fun sessions(): List<SnackSession> = sessions
+
     override suspend fun save(log: SnackLog) {
         mutex.withLock {
             val day = dayLocked(log.date)
             val id = log.documentId
             val index = if (id != null) day.indexOfFirst { it.documentId == id } else -1
             if (index >= 0) day[index] = log else day.add(log)
+        }
+    }
+
+    override suspend fun setFeeling(feeling: Feeling, log: SnackLog) {
+        val id = log.documentId ?: return
+        mutex.withLock {
+            val day = dayLocked(log.date)
+            val index = day.indexOfFirst { it.documentId == id }
+            if (index >= 0) day[index] = day[index].copy(feeling = feeling)
         }
     }
 
@@ -64,6 +83,7 @@ class PreviewSnackRepository(
     }
 
     private fun dayLocked(dateKey: String): MutableList<SnackLog> = logsByDate.getOrPut(dateKey) {
+        if (!seedDays(dateKey)) return@getOrPut mutableListOf()
         SnackSchedule.plans(dateKey, program, settings.load(), catalog, sessions).filter { it.slot in seedCompleted }
             .map { SnackLog(dateKey, it.slot, sessionId = it.routine.id, completed = true) }
             .toMutableList()

@@ -4,9 +4,10 @@ import SwiftUI
 struct TodayView: View {
     @State var model: TodayModel
     @Environment(AppRouter.self) private var router
+    @State private var path: [Exercise] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     greeting
@@ -72,6 +73,8 @@ struct TodayView: View {
                 )
             }
             .task(id: [router.playerClosed, router.alarmSettingsClosed]) { await model.load() }
+            // 완료 화면의 '홈으로': 즐겨찾기에서 열어 둔 동작 상세를 닫는다.
+            .onChange(of: router.homeRequests) { path = [] }
             .refreshable { await model.load() }
             .dfTabBar()
         }

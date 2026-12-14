@@ -50,6 +50,10 @@ protocol AuthService: AnyObject, Sendable {
     var currentUser: AuthUser? { get }
     func signIn(_ request: SignInRequest) async throws -> AuthUser
     func signOut() throws
+    /// 회원 탈퇴 전에 같은 로그인 수단으로 한 번 더 로그인한다(최근 로그인 확인). 창을 닫으면 `SignInError.cancelled`.
+    func reauthenticate() async throws
+    /// 로그인 계정을 지운다. Apple 로그인이면 Apple 토큰도 철회한다. `reauthenticate` 바로 뒤에 부른다.
+    func deleteCurrentUser() async throws
 }
 
 /// 회원 문서 저장소. 앱에서는 Firestore, 미리보기·테스트에서는 메모리.
@@ -59,6 +63,11 @@ protocol ProfileStore: Sendable {
     /// `users/{uid}`가 없으면 기존 앱과 같은 필드로 만들고, 있으면 `lastLoginAt`만 고친다.
     func recordSignIn(_ user: AuthUser) async throws
     func saveProfile(_ profile: MemberProfile, uid: String) async throws
+    /// 내 정보에서 고친 가입 정보. 동의 시각(`agreedAt`)은 그대로 두고, 뺀 선택 정보는 필드를 지운다.
+    func updateProfile(_ profile: MemberProfile, uid: String) async throws
+    /// 회원 탈퇴: 스낵 기록·가입 정보·즐겨찾기를 지우고, `users/{uid}`의 이메일·이름·로그인 수단을 지운다.
+    /// `users/{uid}` 문서 자체는 보안 규칙상 관리자만 지울 수 있어 남는다(서버 정리는 따로).
+    func deleteMemberData(uid: String) async throws
 }
 
 /// 학생 / 교직원 / 기타.
@@ -102,6 +111,41 @@ struct MemberProfile: Sendable, Equatable {
     }
 }
 
+/// 내 정보 > 정보 고치기. 이름, 출생 연도·소속 선택 동의와 값. Android `ProfileDraft`와 같다.
+struct ProfileDraft: Equatable, Sendable {
+    var name: String
+    var agreedOptionalInfo: Bool
+    var birthYear: Int?
+    var affiliation: Affiliation?
+
+    init(_ profile: MemberProfile) {
+        name = profile.name
+        agreedOptionalInfo = profile.optionalInfoVersion != nil
+        birthYear = profile.birthYear
+        affiliation = profile.affiliation
+    }
+
+    /// 저장할 가입 정보. 이름이 비었거나 너무 길면 nil.
+    /// - 선택 동의를 끄면 출생 연도·소속과 동의 버전을 지운다(동의 철회).
+    /// - 이미 동의했던 사람은 그때 버전을 그대로 두고, 새로 동의하면 지금 버전을 남긴다.
+    /// - 이용약관·개인정보(필수) 버전과 가입 때 고른 알림 값은 바꾸지 않는다.
+    func profile(from original: MemberProfile) -> MemberProfile? {
+        guard let name = OnboardingRules.normalizedName(name) else { return nil }
+        var profile = original
+        profile.name = name
+        if agreedOptionalInfo {
+            profile.birthYear = birthYear
+            profile.affiliation = affiliation
+            profile.optionalInfoVersion = original.optionalInfoVersion ?? ConsentVersion.optionalInfo
+        } else {
+            profile.birthYear = nil
+            profile.affiliation = nil
+            profile.optionalInfoVersion = nil
+        }
+        return profile
+    }
+}
+
 /// 기본 정보 입력 규칙. Android `OnboardingRules`와 같다.
 enum OnboardingRules {
     static let nameMaxLength = 20
@@ -131,6 +175,7 @@ enum OnboardingRules {
 actor InMemoryProfileStore: ProfileStore {
     private(set) var profiles: [String: MemberProfile]
     private(set) var signIns: [String] = []
+    private(set) var deletedMembers: [String] = []
     private var failure: (any Error)?
 
     init(profiles: [String: MemberProfile] = [:]) { self.profiles = profiles }
@@ -151,5 +196,16 @@ actor InMemoryProfileStore: ProfileStore {
     func saveProfile(_ profile: MemberProfile, uid: String) async throws {
         if let failure { throw failure }
         profiles[uid] = profile
+    }
+
+    func updateProfile(_ profile: MemberProfile, uid: String) async throws {
+        if let failure { throw failure }
+        profiles[uid] = profile
+    }
+
+    func deleteMemberData(uid: String) async throws {
+        if let failure { throw failure }
+        profiles[uid] = nil
+        deletedMembers.append(uid)
     }
 }

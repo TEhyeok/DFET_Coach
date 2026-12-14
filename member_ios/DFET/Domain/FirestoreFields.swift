@@ -58,17 +58,20 @@ extension SnackLog {
         return fields
     }
 
-    init?(fields: [String: Any]) {
+    /// `documentID`는 읽어 온 문서의 ID. 시간대 없는 기록은 이 값을 `entryID`로 남겨 느낌을 같은 문서에 고쳐 쓴다.
+    init?(fields: [String: Any], documentID: String? = nil) {
         guard let date = fields["date"] as? String,
               let completed = fields["completed"] as? Bool else { return nil }
+        let slot = (fields["slot"] as? String).flatMap(SnackSlot.init(rawValue:))
         self.init(
             date: date,
-            slot: (fields["slot"] as? String).flatMap(SnackSlot.init(rawValue:)),
+            slot: slot,
             sessionID: fields["sessionId"] as? String,
             exerciseID: fields["exerciseId"] as? String,
             completed: completed,
             feeling: (fields["feeling"] as? String).flatMap(Feeling.init(rawValue:)),
-            source: (fields["source"] as? String).flatMap(SnackLog.Source.init(rawValue:)) ?? .today
+            source: (fields["source"] as? String).flatMap(SnackLog.Source.init(rawValue:)) ?? .today,
+            entryID: slot == nil ? documentID : nil
         )
     }
 }

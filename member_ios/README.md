@@ -50,3 +50,5 @@ cp ios/Runner/GoogleService-Info.plist member_ios/Config/
 - 번들 ID는 기존 Flutter 회원 앱과 같은 `kr.co.dfet.coach`예요.
 - 최소 iOS 17, Swift 6.
 - 기록·즐겨찾기는 Firestore `users/{uid}` 아래에 저장해요. 운동·편성은 아직 번들 데이터예요(관리자 웹은 PR 7).
+- 탭은 홈·라이브러리·기록 3개예요. 내 정보(정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴)는 홈 오른쪽 위 톱니바퀴로 들어가요.
+- 회원 탈퇴는 같은 로그인 수단으로 한 번 더 로그인해요(Firebase의 최근 로그인 조건). Apple 로그인이면 그때 받은 코드로 Apple 토큰을 철회한 뒤 계정을 지워요.

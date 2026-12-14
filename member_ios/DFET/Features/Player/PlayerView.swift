@@ -25,7 +25,10 @@ struct PlayerView: View {
             case .done:
                 DoneScreen(
                     model: model,
-                    onHome: { dismiss() },
+                    onHome: {
+                        router.goHome()
+                        dismiss()
+                    },
                     onAlarms: {
                         router.alarmSettingsAfterPlayer = true
                         dismiss()
@@ -171,7 +174,7 @@ private struct CountdownScreen: View {
                 .frame(width: 44, height: 55)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(move.seconds)초 · \(move.exercise.difficulty.label)")
+                Text("\(move.seconds)초 · \(move.levelLabel)")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(DFColor.onDarkFaint)
                 Text(move.exercise.steps.first ?? move.exercise.title)
@@ -277,6 +280,13 @@ private struct RunScreen: View {
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
+                    if let level = move.levelText {
+                        Text(level)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
                 if let tip = model.tip {
                     Text(tip)
@@ -299,7 +309,7 @@ private struct RunScreen: View {
         let number = "\(model.focusIndex + 1)/\(model.moveCount)"
         if model.isResting { return "쉬는 시간 · 다음 \(number)" }
         guard let move = model.focusMove else { return "동작 \(number)" }
-        return "동작 \(number) · \(move.exercise.difficulty.label)"
+        return "동작 \(number) · \(move.levelLabel)"
     }
 
     @ViewBuilder

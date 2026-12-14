@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthCredential
 import com.google.firebase.auth.OAuthProvider
 import kotlinx.coroutines.tasks.await
 import kr.co.dfet.coach.domain.AuthService
@@ -35,6 +36,9 @@ class FirebaseAuthService(
 ) : AuthService {
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
 
+    /** 탈퇴 전 Apple로 다시 로그인했을 때 받은 토큰. 계정을 지우기 전에 Apple 토큰을 철회하는 데 쓴다. */
+    private var appleAccessToken: String? = null
+
     override val currentUser: AuthUser? get() = auth.currentUser?.toAuthUser(null)
 
     override suspend fun signIn(request: SignInRequest): AuthUser {
@@ -52,7 +56,36 @@ class FirebaseAuthService(
 
     override suspend fun signOut() {
         auth.signOut()
-        // 다음 로그인 때 Google 계정을 다시 고르게 한다. 실패해도 로그아웃은 끝난 것이다.
+        clearGoogleCredential()
+    }
+
+    /** 계정을 지우려면 최근 로그인이 필요하다. 연결된 로그인 수단(Apple 먼저)으로 다시 로그인한다. */
+    override suspend fun reauthenticate() {
+        val user = auth.currentUser ?: throw SignInException(SignInException.Reason.MISSING_TOKEN)
+        val host = activity() ?: throw SignInException(SignInException.Reason.UNAVAILABLE)
+        val providers = user.providerData.map { it.providerId }.toSet()
+        appleAccessToken = null
+        when {
+            "apple.com" in providers -> {
+                val result = withAppleCancel { user.startActivityForReauthenticateWithProvider(host, appleProvider()).await() }
+                appleAccessToken = (result.credential as? OAuthCredential)?.accessToken
+            }
+            "google.com" in providers -> user.reauthenticate(GoogleAuthProvider.getCredential(googleIdToken(host), null)).await()
+            else -> throw SignInException(SignInException.Reason.UNAVAILABLE)
+        }
+    }
+
+    /** Apple 로그인이면 토큰을 먼저 철회하고(앱스토어 요구), Firebase 계정을 지운다. */
+    override suspend fun deleteCurrentUser() {
+        val user = auth.currentUser ?: return
+        appleAccessToken?.let { auth.revokeAccessToken(it).await() }
+        appleAccessToken = null
+        user.delete().await()
+        clearGoogleCredential()
+    }
+
+    /** 다음 로그인 때 Google 계정을 다시 고르게 한다. 실패해도 로그아웃은 끝난 것이다. */
+    private suspend fun clearGoogleCredential() {
         runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
             .onFailure { Log.w(TAG, "clearCredentialState failed", it) }
     }
@@ -79,14 +112,18 @@ class FirebaseAuthService(
     }
 
     /** Apple은 Android 앱이 없어 웹 로그인을 쓴다. Firebase 콘솔의 Apple 제공업체(서비스 ID)가 필요하다. */
-    private suspend fun appleSignIn(host: Activity): AuthResult {
-        val provider = OAuthProvider.newBuilder("apple.com").setScopes(listOf("email", "name")).build()
-        return try {
-            (auth.pendingAuthResult ?: auth.startActivityForSignInWithProvider(host, provider)).await()
-        } catch (e: FirebaseAuthException) {
-            if (e.errorCode == "ERROR_WEB_CONTEXT_CANCELED") throw SignInException(SignInException.Reason.CANCELLED, e)
-            throw e
-        }
+    private suspend fun appleSignIn(host: Activity): AuthResult = withAppleCancel {
+        (auth.pendingAuthResult ?: auth.startActivityForSignInWithProvider(host, appleProvider())).await()
+    }
+
+    private fun appleProvider(): OAuthProvider = OAuthProvider.newBuilder("apple.com").setScopes(listOf("email", "name")).build()
+
+    /** 웹 로그인 창을 닫으면 [SignInException.Reason.CANCELLED]. */
+    private suspend fun <T> withAppleCancel(block: suspend () -> T): T = try {
+        block()
+    } catch (e: FirebaseAuthException) {
+        if (e.errorCode == "ERROR_WEB_CONTEXT_CANCELED") throw SignInException(SignInException.Reason.CANCELLED, e)
+        throw e
     }
 
     private fun FirebaseUser.toAuthUser(provider: SignInProvider?) = AuthUser(

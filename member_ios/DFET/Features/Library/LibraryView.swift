@@ -4,9 +4,10 @@ import SwiftUI
 struct LibraryView: View {
     @State var model: LibraryModel
     @Environment(AppRouter.self) private var router
+    @State private var path: [Exercise] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("라이브러리")
@@ -46,6 +47,8 @@ struct LibraryView: View {
                 model.filter.favoritesOnly = true
                 router.pendingFavoritesOnly = false
             }
+            // 완료 화면의 '홈으로': 열어 둔 동작 상세를 닫는다.
+            .onChange(of: router.homeRequests) { path = [] }
             .dfTabBar()
         }
     }

@@ -6,11 +6,11 @@
 | 파일 | 내용 |
 | --- | --- |
 | `exercise.schema.json` | Firestore `snackExercises/{id}` 문서 하나의 형식 |
-| `fixtures/exercises.json` | 미리보기·테스트용 운동 7개. 두 앱이 번들로 넣어 가짜 데이터로 써요 |
+| `fixtures/exercises.json` | 1차 동작 34개(프로그램 초안의 동작 번호 `code`, 난이도 1·2·3단계 `levels`). 두 앱이 번들로 넣어 써요. 트레이너 검토 전이에요 |
 | `session.schema.json` | 스낵 하나(동작 묶음): 동작 순서, 동작마다 몇 초, 동작 사이 쉬는 초 |
-| `fixtures/sessions.json` | 미리보기·테스트용 스낵 4개(몸 깨우기, 하체 깨우기, 상체 깨우기, 앉은 몸 풀기) |
+| `fixtures/sessions.json` | 스낵 48개: 16주 × 아침·점심·오후(`w01-morning` … `w16-afternoon`). 동작마다 그 주의 난이도 단계(`level`) |
 | `program.schema.json` | Firestore `snackPrograms/{id}` 편성 하나의 형식 |
-| `fixtures/program.json` | 미리보기·테스트용 1주 편성. 시간대마다 스낵 ID를 넣어요 |
+| `fixtures/program.json` | 1학기 16주 편성(112일, 2027-03-01 월요일 시작). 같은 주에는 날마다 같은 스낵, 8주·15~16주는 시험 주간이라 가볍게 넣었어요(학사일정이 나오면 옮겨요) |
 | `profile.schema.json` | 가입 정보 `users/{uid}/snack/profile`(이름, 출생 연도, 소속, 동의 버전) |
 | `fixtures/profile.json` | 두 앱이 만드는 가입 정보 문서가 이 모양과 같은지 테스트해요 |
 | `log.schema.json` | 운동 기록 `users/{uid}/snackLogs/{id}` |
@@ -23,7 +23,7 @@
 
 - 키와 코드 값은 영문 camelCase, 화면 글자는 앱이 코드 값에서 만들어요(`bodyPart: lowerBody` → "하체").
 - `videoUrl`이 `null`이면 앱은 자리 표시 화면을 보여 줘요. 실제 영상이 준비되면 주소만 채워요.
-- 운동 이름·동작 설명은 자리 표시 값이에요. 실제 문구는 콘텐츠 준비 때 바꿔요.
+- 운동 이름·하는 법·주의·단계는 프로그램 초안을 따른 1차 문구예요. 트레이너 검토 뒤 바꿔요.
 
 사진(`photos/`)
 
@@ -34,7 +34,8 @@
 
 스낵(동작 묶음)
 
-- 시간대 스낵 하나는 동작 1~6개(예시는 3개)를 차례로 해요. 동작마다 10~120초, 동작이 끝나면 쉬는 시간(`restSeconds`, 0~30초) 뒤 저절로 다음 동작으로 넘어가요.
+- 시간대 스낵 하나는 동작 1~6개(1차 편성은 3~4개)를 차례로 해요. 동작마다 10~120초, 동작이 끝나면 쉬는 시간(`restSeconds`, 0~30초) 뒤 저절로 다음 동작으로 넘어가요.
+- 스낵의 동작에 `level`(1~3)이 있으면 플레이어가 "2단계"와 그 단계에서 바꾸는 점(운동 `levels`의 그 순서 문장)을 보여 줘요. 라이브러리 상세는 세 단계를 모두 보여 주고, 라이브러리에서 연 동작 하나는 단계 없이 운동의 난이도(쉬움·보통·어려움)를 보여 줘요.
 - 스낵 길이 = 동작 초의 합 + 쉬는 초 × (동작 수 − 1). 화면에는 분으로 반올림해 보여 줘요(170초 → 3분).
 - 스낵에 없는 운동 ID는 앱이 빼고, 남는 동작이 없으면 그 시간대는 비어요.
 - 라이브러리에서 고른 동작 하나는 스낵 없이 그 운동의 `durationSeconds`만큼 한 번 해요.
@@ -54,6 +55,9 @@
 - 알림 설정은 기기마다 따로 저장해요(휴대폰마다 알림을 따로 예약하므로). 가입 때 고른 값만 `alarmOptIn`으로 남겨요.
 - 동의 버전(`termsVersion`, `privacyVersion`, `optionalInfoVersion`)은 `fixtures/consent.json`의 문서 버전이에요.
 - 출생 연도·소속은 [선택] 출생 연도·소속 수집·이용에 동의했을 때만 저장하고, 그때 `optionalInfoVersion`을 남겨요. 동의하지 않으면 세 필드 모두 없어요.
+- 기록 탭은 고른 달과 최근 4주의 기록을 날짜(`date`) 범위로 읽어요(한 필드 조회라 복합 색인이 필요 없어요). 느낌(`feeling`)은 다 한 기록에만 남기고, 같은 문서의 `feeling` 필드만 고쳐요. 라이브러리 기록은 읽어 온 문서 ID로 찾아요.
+- 내 정보 > 정보 고치기는 이름과 [선택] 출생 연도·소속을 고쳐요. `agreedAt`은 그대로 두고 `updatedAt`(서버 시각)을 남겨요. 선택 동의를 끄면 출생 연도·소속·`optionalInfoVersion` 필드를 지우고(동의 철회), 새로 동의하면 지금 문서 버전을 남겨요.
+- 회원 탈퇴는 한 번 더 로그인한 뒤 `snackLogs` 전부, `snack/profile`, `snack/favorites`를 지우고, `users/{uid}`의 `email`·`displayName`·`photoURL`·`provider` 필드를 지운 다음 로그인 계정을 지워요(Apple 로그인이면 Apple 토큰도 철회해요). `users/{uid}` 문서 자체와 기존 앱의 하위 컬렉션은 규칙상 본인이 지울 수 없어 남아요. 서버(계정 삭제 때 도는 함수)나 관리자가 정리해야 해요.
 
 동의 문서(`fixtures/consent.json`)
 

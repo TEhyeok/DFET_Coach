@@ -58,32 +58,32 @@ class PlayerViewModelTest {
         val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo, SnackLog.Source.NOTIFICATION)
         assertEquals(PlayerPhase.COUNTDOWN, vm.now.phase)
         assertEquals("점심 스낵 · 3분", vm.now.title)
-        assertEquals(listOf("chair-squat", "calf-raise", "march-in-place"), vm.now.routine?.moves?.map { it.exercise.id })
+        assertEquals(listOf("calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"), vm.now.routine?.moves?.map { it.exercise.id })
         assertEquals(2, vm.now.countdownNumber)
         vm.advance(1.0)
         assertEquals(1, vm.now.countdownNumber)
         vm.advance(0.5)
         assertEquals(PlayerPhase.RUNNING, vm.now.phase)
         assertEquals(0, vm.now.focusIndex)
-        assertEquals(50, vm.now.run.position?.secondsLeft)
-        assertEquals("calf-raise", vm.now.nextMove?.exercise?.id)
-        assertEquals("2:50", vm.now.remainingText)
+        assertEquals(40, vm.now.run.position?.secondsLeft)
+        assertEquals("wall-push-up", vm.now.nextMove?.exercise?.id)
+        assertEquals("3:25", vm.now.remainingText)
 
-        // 50초가 지나면 저절로 쉬는 시간: 다음 동작을 미리 보여 준다.
-        vm.advance(50.0)
+        // 40초가 지나면 저절로 쉬는 시간: 다음 동작을 미리 보여 준다.
+        vm.advance(40.0)
         assertTrue(vm.now.isResting)
-        assertEquals("calf-raise", vm.now.focusMove?.exercise?.id)
+        assertEquals("wall-push-up", vm.now.focusMove?.exercise?.id)
         assertEquals(vm.now.focusMove?.exercise?.steps?.first(), vm.now.tip)
-        vm.advance(10.0)
+        vm.advance(15.0)
         assertFalse(vm.now.isResting)
         assertEquals(1, vm.now.focusIndex)
 
         // 기록은 끝날 때 한 번만 남는다.
         assertNull(repo.logs(date).firstOrNull { it.slot == SnackSlot.LUNCH })
-        vm.advance(110.0)
+        vm.advance(150.0)
         assertEquals(PlayerPhase.DONE, vm.now.phase)
         val lunch = repo.logs(date).first { it.slot == SnackSlot.LUNCH }
-        assertEquals("lower-body", lunch.sessionId)
+        assertEquals("w03-lunch", lunch.sessionId)
         assertNull(lunch.exerciseId)
         assertTrue(lunch.completed)
         assertEquals(SnackLog.Source.NOTIFICATION, lunch.source)
@@ -98,7 +98,7 @@ class PlayerViewModelTest {
         assertEquals(SnackStats.LOOKBACK_DAYS, summary.streak)
         assertEquals(5, summary.weekCount)
         assertEquals(listOf(true, true, true, true, false, false, false), summary.week.map { it.done })
-        assertEquals("2:50", vm.now.activeText)
+        assertEquals("3:25", vm.now.activeText)
     }
 
     @Test
@@ -107,7 +107,7 @@ class PlayerViewModelTest {
         vm.startNow()
         val steps = vm.now.focusMove?.exercise?.steps.orEmpty()
         assertEquals(steps.first(), vm.now.tip)
-        vm.advance(20.0) // 50초 중 20초: 두 번째 줄
+        vm.advance(20.0) // 40초 중 20초: 두 번째 줄
         assertEquals(steps[1], vm.now.tip)
     }
 
@@ -130,10 +130,10 @@ class PlayerViewModelTest {
         assertTrue(vm.now.isResting)
         assertEquals(1, vm.now.focusIndex)
         // 남은 구간을 모두 넘겨도 끝까지 간 것이라 완료로 저장한다.
-        repeat(4) { vm.skip() }
+        repeat(6) { vm.skip() } // 동작 4개: 쉬기 3번과 동작 3개가 남았다
         assertEquals(PlayerPhase.DONE, vm.now.phase)
         val morning = repo.logs(date).first { it.slot == SnackSlot.MORNING }
-        assertEquals("wake-up", morning.sessionId)
+        assertEquals("w03-morning", morning.sessionId)
         assertTrue(morning.completed)
     }
 
@@ -149,7 +149,7 @@ class PlayerViewModelTest {
     fun libraryExerciseRunsOnceWithoutSlot() = runTest {
         val repo = repo()
         val vm = player(PlayerRequest.Target.Exercise("wall-push-up"), repo, SnackLog.Source.LIBRARY)
-        assertEquals("벽 푸시업 · 2분", vm.now.title)
+        assertEquals("벽 짚고 팔굽혀펴기 · 2분", vm.now.title)
         assertEquals(1, vm.now.moveCount)
         assertNull(vm.now.nextMove)
         vm.startNow()
@@ -170,7 +170,7 @@ class PlayerViewModelTest {
         val off = InMemoryAlarmSettingsStore(AlarmSettings(enabled = false))
         val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo(settings = off), settings = off)
         vm.startNow()
-        repeat(5) { vm.skip() }
+        repeat(7) { vm.skip() }
         val summary = requireNotNull(vm.now.summary)
         assertFalse(summary.alarmsOn)
         assertNull(summary.next)

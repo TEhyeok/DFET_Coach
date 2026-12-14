@@ -73,6 +73,9 @@ class AppRouter : ViewModel() {
         )
     }
 
+    /** 완료 화면의 '홈으로': 플레이어를 닫고 홈 탭으로 간다(라이브러리에서 연 운동이어도). 동작 상세는 화면 쪽에서 닫는다. */
+    fun goHome() = _state.update { it.copy(player = null, playerClosed = it.playerClosed + 1, tab = AppTab.TODAY) }
+
     fun openMe() = _state.update { it.copy(meOpen = true) }
 
     fun closeMe() = _state.update { it.copy(meOpen = false) }

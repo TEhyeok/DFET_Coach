@@ -21,6 +21,8 @@ final class AppRouter {
     var alarmSettingsAfterPlayer = false
     /// 홈 즐겨찾기 '전체 보기': 라이브러리가 즐겨찾기만 보이게 열리면 끈다.
     var pendingFavoritesOnly = false
+    /// 완료 화면의 '홈으로'를 누를 때마다 1씩 오른다. 홈·라이브러리가 보고 들어가 있던 동작 상세를 닫는다.
+    private(set) var homeRequests = 0
 
     func open(_ url: URL) {
         guard let link = DeepLink(url: url) else { return }
@@ -43,6 +45,12 @@ final class AppRouter {
     func showFavorites() {
         pendingFavoritesOnly = true
         selectedTab = .library
+    }
+
+    /// 완료 화면의 '홈으로': 라이브러리·즐겨찾기에서 연 운동이어도 홈 첫 화면으로 간다.
+    func goHome() {
+        selectedTab = .today
+        homeRequests += 1
     }
 
     /// 플레이어가 닫힌 뒤(`fullScreenCover`의 onDismiss).

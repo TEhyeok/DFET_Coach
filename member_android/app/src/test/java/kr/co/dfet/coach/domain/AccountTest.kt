@@ -24,10 +24,27 @@ private class FakeAuthService(override var currentUser: AuthUser? = null) : Auth
     var next: Result<AuthUser> = Result.success(AccountFixtures.member)
     var signOuts = 0
 
+    /** 다시 로그인(탈퇴 전)의 결과. null이면 성공. */
+    var reauthError: Exception? = null
+    var deleteError: Exception? = null
+    var reauths = 0
+    var deletes = 0
+
     override suspend fun signIn(request: SignInRequest): AuthUser = next.getOrThrow().also { currentUser = it }
 
     override suspend fun signOut() {
         signOuts += 1
+        currentUser = null
+    }
+
+    override suspend fun reauthenticate() {
+        reauths += 1
+        reauthError?.let { throw it }
+    }
+
+    override suspend fun deleteCurrentUser() {
+        deleteError?.let { throw it }
+        deletes += 1
         currentUser = null
     }
 }
@@ -152,6 +169,89 @@ class SessionControllerTest {
         assertEquals(1, auth.signOuts)
         assertEquals(1, cleared)
     }
+
+    @Test
+    fun profileEditSavesAndShowsTheNewProfile() = runTest {
+        val member = AccountFixtures.member
+        val store = InMemoryProfileStore(mapOf(member.uid to AccountFixtures.profile))
+        val session = SessionController(FakeAuthService(member), store)
+        session.start()
+        val edited = AccountFixtures.profile.copy(name = "새 이름")
+        assertTrue(session.updateProfile(edited))
+        assertEquals(SessionState.Ready(member, edited), session.ui.value.state)
+        assertEquals(edited, store.profiles[member.uid])
+    }
+
+    @Test
+    fun failedProfileEditKeepsTheOldProfileAndExplains() = runTest {
+        val member = AccountFixtures.member
+        val store = InMemoryProfileStore(mapOf(member.uid to AccountFixtures.profile))
+        val session = SessionController(FakeAuthService(member), store)
+        session.start()
+        store.failure = OfflineException()
+        assertFalse(session.updateProfile(AccountFixtures.profile.copy(name = "새 이름")))
+        assertEquals(AccountFixtures.profile, session.ui.value.profile)
+        assertNotNull(session.ui.value.message)
+        assertFalse(session.ui.value.working)
+    }
+
+    @Test
+    fun deleteAccountReauthenticatesDeletesDataThenTheAccount() = runTest {
+        val member = AccountFixtures.member
+        val auth = FakeAuthService(member)
+        val store = InMemoryProfileStore(mapOf(member.uid to AccountFixtures.profile))
+        var cleared = 0
+        val session = SessionController(auth, store, onSignedOut = { cleared += 1 })
+        session.start()
+        assertTrue(session.deleteAccount())
+        assertEquals(1, auth.reauths)
+        assertEquals(1, auth.deletes)
+        assertEquals(listOf(member.uid), store.deletedMembers)
+        assertNull(store.profiles[member.uid])
+        assertEquals(SessionState.SignedOut, session.ui.value.state)
+        assertEquals(1, cleared)
+        assertNotNull(session.ui.value.notice)
+        assertNull(session.ui.value.message)
+        assertFalse(session.ui.value.working)
+    }
+
+    @Test
+    fun closingTheReauthenticationKeepsEverything() = runTest {
+        val member = AccountFixtures.member
+        val auth = FakeAuthService(member).apply { reauthError = SignInException(SignInException.Reason.CANCELLED) }
+        val store = InMemoryProfileStore(mapOf(member.uid to AccountFixtures.profile))
+        val session = SessionController(auth, store)
+        session.start()
+        assertFalse(session.deleteAccount())
+        assertNull(session.ui.value.message)
+        assertEquals(0, auth.deletes)
+        assertEquals(emptyList<String>(), store.deletedMembers)
+        assertEquals(SessionState.Ready(member, AccountFixtures.profile), session.ui.value.state)
+        assertFalse(session.ui.value.working)
+    }
+
+    @Test
+    fun failedAccountDeletionStaysSignedInAndExplains() = runTest {
+        val member = AccountFixtures.member
+        val auth = FakeAuthService(member).apply { deleteError = OfflineException() }
+        val session = SessionController(auth, InMemoryProfileStore(mapOf(member.uid to AccountFixtures.profile)))
+        session.start()
+        assertFalse(session.deleteAccount())
+        assertNotNull(session.ui.value.message)
+        assertEquals(SessionState.Ready(member, AccountFixtures.profile), session.ui.value.state)
+        assertFalse(session.ui.value.working)
+    }
+
+    @Test
+    fun signInAgainClearsTheDeletionNotice() = runTest {
+        val member = AccountFixtures.member
+        val session = SessionController(FakeAuthService(member), InMemoryProfileStore(mapOf(member.uid to AccountFixtures.profile)))
+        session.start()
+        session.deleteAccount()
+        assertNotNull(session.ui.value.notice)
+        session.signIn(SignInRequest.GOOGLE)
+        assertNull(session.ui.value.notice)
+    }
 }
 
 class OnboardingDraftTest {
@@ -221,6 +321,37 @@ class OnboardingDraftTest {
     }
 
     @Test
+    fun profileDraftKeepsRequiredConsentsAndHandlesTheOptionalOne() {
+        val original = AccountFixtures.profile
+        var draft = ProfileDraft(original)
+        assertEquals(original, draft.profile(original))
+
+        draft = draft.copy(name = "  새 이름 ")
+        assertEquals("새 이름", draft.profile(original)?.name)
+        assertNull(draft.copy(name = " ").profile(original))
+
+        // 선택 동의를 끄면 출생 연도·소속과 동의 버전을 지운다(동의 철회). 필수 버전·알림 값은 그대로.
+        val withdrawn = draft.copy(agreedOptionalInfo = false).profile(original)
+        assertEquals(
+            MemberProfile("새 이름", termsVersion = original.termsVersion, privacyVersion = original.privacyVersion, alarmOptIn = original.alarmOptIn),
+            withdrawn,
+        )
+
+        // 동의하지 않았던 사람이 새로 동의하면 지금 버전을 남긴다.
+        val plain = MemberProfile("테스트 회원", alarmOptIn = false)
+        val later = ProfileDraft(plain)
+        assertFalse(later.agreedOptionalInfo)
+        assertEquals(
+            MemberProfile("테스트 회원", 2005, Affiliation.STAFF, optionalInfoVersion = ConsentVersion.OPTIONAL_INFO, alarmOptIn = false),
+            later.copy(agreedOptionalInfo = true, birthYear = 2005, affiliation = Affiliation.STAFF).profile(plain),
+        )
+
+        // 이미 동의한 사람은 그때 버전을 그대로 둔다.
+        val old = original.copy(optionalInfoVersion = "draft-1")
+        assertEquals("draft-1", ProfileDraft(old).profile(old)?.optionalInfoVersion)
+    }
+
+    @Test
     fun profileSummaryShowsOnlyChosenFields() {
         assertEquals("학생 · 2004년생", MemberProfile("테스트 회원", 2004, Affiliation.STUDENT, alarmOptIn = true).summary)
         assertEquals("2004년생", MemberProfile("테스트 회원", birthYear = 2004, alarmOptIn = false).summary)
@@ -273,6 +404,17 @@ class FirestoreFieldsTest {
             val read = data.mapValues { (_, v) -> v.jsonPrimitive.let { it.booleanOrNull ?: it.intOrNull ?: it.content } }
             // 문서 ID는 필드에 없다: 읽은 기록의 entryId는 비어 있다.
             assertEquals(log, FirestoreFields.logFrom(read)?.copy(entryId = log.entryId))
+        }
+    }
+
+    @Test
+    fun readLibraryLogKeepsItsDocumentIdSoTheFeelingCanBeUpdated() {
+        val entries = AccountFixtures.json("logs") as JsonArray
+        entries.forEach { entry ->
+            val id = entry.jsonObject.getValue("id").jsonPrimitive.content
+            val data = entry.jsonObject.getValue("data").jsonObject
+            val read = data.mapValues { (_, v) -> v.jsonPrimitive.let { it.booleanOrNull ?: it.intOrNull ?: it.content } }
+            assertEquals(id, FirestoreFields.logFrom(read, id)?.documentId)
         }
     }
 

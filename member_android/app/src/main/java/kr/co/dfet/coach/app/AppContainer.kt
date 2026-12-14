@@ -20,6 +20,7 @@ import kr.co.dfet.coach.domain.AlarmSync
 import kr.co.dfet.coach.domain.AuthService
 import kr.co.dfet.coach.domain.ConsentCatalog
 import kr.co.dfet.coach.domain.ConsentDocument
+import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.ExerciseCatalog
 import kr.co.dfet.coach.domain.InMemoryProfileStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
@@ -85,7 +86,11 @@ class AppContainer(
             val consent = ConsentCatalog.decode(asset(ConsentCatalog.ASSET_NAME))
             val settings = PrefsAlarmSettingsStore(app)
             val scheduler = AndroidAlarmScheduler(app)
-            val preview = PreviewSnackRepository(catalog, sessions, program, settings)
+            // 미리보기는 지난 평일마다 아침 스낵을 한 것으로 채운다(기록 탭 달력이 비지 않게). 앞으로 올 날은 비운다.
+            val preview = PreviewSnackRepository(
+                catalog, sessions, program, settings,
+                seedDays = { it <= DayKey.of(Instant.now()) && DayKey.isoWeekday(it) <= 5 },
+            )
             return when {
                 FirebaseSetup.configureIfPossible(app) -> AppContainer(
                     Mode.LIVE,

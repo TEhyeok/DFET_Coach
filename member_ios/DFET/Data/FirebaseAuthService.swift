@@ -7,6 +7,9 @@ import UIKit
 /// 두 SDK 모두 완료 콜백을 메인 스레드에서 부르고, 콜백 밖으로는 문자열 같은 Sendable 값만 넘긴다.
 @MainActor
 final class FirebaseAuthService: AuthService {
+    /// 탈퇴 전 Apple로 다시 로그인했을 때 받은 일회용 코드. 계정을 지우기 전에 Apple 토큰을 철회하는 데 쓴다.
+    private var appleAuthorizationCode: String?
+
     var currentUser: AuthUser? {
         Auth.auth().currentUser.map { Self.authUser($0, provider: nil) }
     }
@@ -35,6 +38,48 @@ final class FirebaseAuthService: AuthService {
     func signOut() throws {
         GIDSignIn.sharedInstance.signOut()
         try Auth.auth().signOut()
+    }
+
+    /// 계정을 지우려면 최근 로그인이 필요하다. 연결된 로그인 수단(Apple 먼저)으로 다시 로그인한다.
+    func reauthenticate() async throws {
+        guard let user = Auth.auth().currentUser else { throw SignInError.missingToken }
+        let providers = Set(user.providerData.map(\.providerID))
+        appleAuthorizationCode = nil
+        let credential: AuthCredential
+        if providers.contains("apple.com") {
+            let apple = try await AppleAuthorization.request()
+            credential = OAuthProvider.appleCredential(withIDToken: apple.idToken, rawNonce: apple.rawNonce, fullName: nil)
+            appleAuthorizationCode = apple.authorizationCode
+        } else if providers.contains("google.com") {
+            let tokens = try await googleTokens()
+            credential = GoogleAuthProvider.credential(withIDToken: tokens.idToken, accessToken: tokens.accessToken)
+        } else {
+            throw SignInError.unavailable
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            user.reauthenticate(with: credential) { _, error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            }
+        }
+    }
+
+    /// Apple 로그인이면 토큰을 먼저 철회하고(앱스토어 요구), Firebase 계정을 지운다.
+    func deleteCurrentUser() async throws {
+        guard let user = Auth.auth().currentUser else { return }
+        if let code = appleAuthorizationCode {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                Auth.auth().revokeToken(withAuthorizationCode: code) { error in
+                    if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+                }
+            }
+            appleAuthorizationCode = nil
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            user.delete { error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            }
+        }
+        GIDSignIn.sharedInstance.signOut()
     }
 
     private func googleTokens() async throws -> (idToken: String, accessToken: String) {

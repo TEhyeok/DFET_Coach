@@ -23,6 +23,14 @@ final class PreviewAuthService: AuthService {
     func signOut() throws {
         currentUser = nil
     }
+
+    func reauthenticate() async throws {
+        guard currentUser != nil else { throw SignInError.missingToken }
+    }
+
+    func deleteCurrentUser() async throws {
+        currentUser = nil
+    }
 }
 
 extension MemberProfile {

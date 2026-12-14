@@ -28,6 +28,34 @@ struct FirestoreProfileStore: ProfileStore {
         fields["agreedAt"] = FieldValue.serverTimestamp()
         try await db.document("users/\(uid)/snack/profile").setData(fields)
     }
+
+    /// 가입 때 남긴 동의 시각(`agreedAt`)은 그대로 둔다. 뺀 선택 정보(출생 연도·소속·선택 동의 버전)는 필드를 지운다.
+    func updateProfile(_ profile: MemberProfile, uid: String) async throws {
+        var fields = profile.fields
+        for key in ["birthYear", "affiliation", "optionalInfoVersion"] where fields[key] == nil {
+            fields[key] = FieldValue.delete()
+        }
+        fields["updatedAt"] = FieldValue.serverTimestamp()
+        try await db.document("users/\(uid)/snack/profile").setData(fields, merge: true)
+    }
+
+    /// 기록은 많을 수 있어 400개씩 나눠 지운다(한 번에 묶어 쓸 수 있는 문서는 500개까지).
+    /// `users/{uid}`는 규칙상 본인이 지울 수 없어서, 고칠 수 있는 이메일·이름·사진·로그인 수단 필드만 지운다.
+    func deleteMemberData(uid: String) async throws {
+        let user = db.document("users/\(uid)")
+        let logs = try await user.collection("snackLogs").getDocuments(source: .server).documents
+        for start in stride(from: 0, to: logs.count, by: 400) {
+            let batch = db.batch()
+            logs[start..<min(start + 400, logs.count)].forEach { batch.deleteDocument($0.reference) }
+            try await batch.commit()
+        }
+        let batch = db.batch()
+        batch.deleteDocument(user.collection("snack").document("profile"))
+        batch.deleteDocument(user.collection("snack").document("favorites"))
+        batch.updateData(["email": FieldValue.delete(), "displayName": FieldValue.delete(),
+                          "photoURL": FieldValue.delete(), "provider": FieldValue.delete()], forDocument: user)
+        try await batch.commit()
+    }
 }
 
 enum SnackDataError: Error {
@@ -41,7 +69,7 @@ struct FirestoreSnackRepository: SnackRepository {
     private static let logger = Logger(subsystem: "kr.co.dfet.coach", category: "snack-data")
 
     let catalog: [Exercise]
-    let sessions: [SnackSession]
+    let sessionCatalog: [SnackSession]
     let program: SnackProgram
     let settings: any AlarmSettingsStore
     let currentUID: @Sendable () -> String?
@@ -50,21 +78,21 @@ struct FirestoreSnackRepository: SnackRepository {
          program: SnackProgram = SnackProgram.bundled,
          settings: any AlarmSettingsStore, currentUID: @escaping @Sendable () -> String?) {
         self.catalog = catalog
-        self.sessions = sessions
+        self.sessionCatalog = sessions
         self.program = program
         self.settings = settings
         self.currentUID = currentUID
     }
 
     func plans(dateKey: String) async throws -> [SlotPlan] {
-        SnackSchedule.plans(dateKey: dateKey, program: program, settings: settings.load(), catalog: catalog, sessions: sessions)
+        SnackSchedule.plans(dateKey: dateKey, program: program, settings: settings.load(), catalog: catalog, sessions: sessionCatalog)
     }
 
     func logs(dateKey: String) async throws -> [SnackLog] {
         let snapshot = try await userDocument().collection("snackLogs")
             .whereField("date", isEqualTo: dateKey)
             .getDocuments()
-        return snapshot.documents.compactMap { SnackLog(fields: $0.data()) }
+        return snapshot.documents.compactMap { SnackLog(fields: $0.data(), documentID: $0.documentID) }
     }
 
     func logs(from: String, to: String) async throws -> [SnackLog] {
@@ -72,10 +100,12 @@ struct FirestoreSnackRepository: SnackRepository {
             .whereField("date", isGreaterThanOrEqualTo: from)
             .whereField("date", isLessThanOrEqualTo: to)
             .getDocuments()
-        return snapshot.documents.compactMap { SnackLog(fields: $0.data()) }
+        return snapshot.documents.compactMap { SnackLog(fields: $0.data(), documentID: $0.documentID) }
     }
 
     func exercises() async throws -> [Exercise] { catalog }
+
+    func sessions() async throws -> [SnackSession] { sessionCatalog }
 
     func save(_ log: SnackLog) async throws {
         var fields = log.fields
@@ -84,6 +114,14 @@ struct FirestoreSnackRepository: SnackRepository {
         let ref = log.documentID.map { logs.document($0) } ?? logs.document()
         ref.setData(fields) { error in
             if let error { Self.logger.error("snack log write failed: \(error.localizedDescription, privacy: .public)") }
+        }
+    }
+
+    /// `feeling` 필드만 고친다(`savedAt` 등 나머지는 그대로).
+    func setFeeling(_ feeling: Feeling, for log: SnackLog) async throws {
+        guard let id = log.documentID else { return }
+        try userDocument().collection("snackLogs").document(id).updateData(["feeling": feeling.rawValue]) { error in
+            if let error { Self.logger.error("feeling write failed: \(error.localizedDescription, privacy: .public)") }
         }
     }
 

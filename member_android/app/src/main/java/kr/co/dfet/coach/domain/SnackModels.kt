@@ -25,7 +25,7 @@ enum class Difficulty(val key: String, val label: String) {
 @Serializable
 enum class BodyPart(val label: String) {
     @SerialName("neckShoulder") NECK_SHOULDER("목·어깨"),
-    @SerialName("back") BACK("허리"),
+    @SerialName("back") BACK("허리·몸통"),
     @SerialName("lowerBody") LOWER_BODY("하체"),
     @SerialName("upperBody") UPPER_BODY("상체"),
     @SerialName("fullBody") FULL_BODY("전신"),
@@ -56,8 +56,15 @@ data class Exercise(
     val caution: String? = null,
     val videoUrl: String? = null,
     val thumbnailUrl: String? = null,
+    /** 프로그램 초안의 동작 번호(M01 등). */
+    val code: String? = null,
+    /** 난이도 1·2·3단계에서 바꾸는 점(쉬운 것부터). */
+    val levels: List<String> = emptyList(),
 ) {
     val durationMinutes: Int get() = maxOf(1, Math.round(durationSeconds / 60.0).toInt())
+
+    /** 그 단계(1~3)에서 바꾸는 점. 단계가 없거나 범위 밖이면 null. */
+    fun levelText(level: Int?): String? = level?.let { levels.getOrNull(it - 1) }
 
     /** "3분 · 하체 · 보통 · 의자 필요" */
     val summary: String
@@ -93,12 +100,13 @@ data class SnackSession(
     val restSeconds: Int,
     val moves: List<Move>,
 ) {
+    /** [level]은 이 스낵에서 하는 난이도 단계(1~3). 없으면 단계를 보여 주지 않는다. */
     @Serializable
-    data class Move(val exerciseId: String, val seconds: Int)
+    data class Move(val exerciseId: String, val seconds: Int, val level: Int? = null)
 
     /** 운동 정보를 붙인다. 목록에 없는 운동은 빼고, 남는 동작이 없으면 null. */
     fun routine(exercises: Map<String, Exercise>): Routine? {
-        val resolved = moves.mapNotNull { move -> exercises[move.exerciseId]?.let { Routine.Move(it, move.seconds) } }
+        val resolved = moves.mapNotNull { move -> exercises[move.exerciseId]?.let { Routine.Move(it, move.seconds, move.level) } }
         return if (resolved.isEmpty()) null else Routine(id, title, restSeconds, resolved)
     }
 }
@@ -110,7 +118,14 @@ data class Routine(
     val restSeconds: Int,
     val moves: List<Move>,
 ) {
-    data class Move(val exercise: Exercise, val seconds: Int)
+    /** [level]은 난이도 단계(1~3). 운동 목록에서 연 운동 하나는 null. */
+    data class Move(val exercise: Exercise, val seconds: Int, val level: Int? = null) {
+        /** "2단계". 단계가 없으면 운동의 난이도("보통"). */
+        val levelLabel: String get() = level?.let { "${it}단계" } ?: exercise.difficulty.label
+
+        /** 그 단계에서 바꾸는 점. */
+        val levelText: String? get() = exercise.levelText(level)
+    }
 
     /** 동작 시간 + 동작 사이 쉬는 시간. */
     val totalSeconds: Int get() = moves.sumOf { it.seconds } + restSeconds * maxOf(0, moves.size - 1)

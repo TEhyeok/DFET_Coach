@@ -1,12 +1,13 @@
 {
   "contract": "snack-exercises",
   "version": 1,
-  "note": "Placeholder exercises for previews and tests. Titles and steps are placeholders until content is ready.",
+  "note": "1차 동작 34개. 프로그램 초안(동작 목록)의 이름·난이도 3단계·주의를 따르고, 하는 법은 동작 사양에서 줄였어요. 트레이너 검토 전이에요. durationSeconds는 라이브러리에서 이 동작만 할 때의 길이예요.",
   "exercises": [
     {
       "id": "neck-shoulder-stretch",
-      "title": "목·어깨 스트레칭",
-      "durationSeconds": 180,
+      "code": "M01",
+      "title": "목 옆 늘리기",
+      "durationSeconds": 60,
       "bodyPart": "neckShoulder",
       "difficulty": "easy",
       "equipment": null,
@@ -17,75 +18,23 @@
       ],
       "steps": [
         "의자에 바르게 앉아 어깨 힘을 빼요.",
-        "고개를 천천히 오른쪽으로 기울이고 10초 머물러요.",
-        "반대쪽도 똑같이 하고, 어깨를 뒤로 5번 돌려요."
+        "고개를 천천히 오른쪽으로 기울여 15초 머물러요.",
+        "가운데로 돌아와 왼쪽도 똑같이 해요."
       ],
-      "caution": "목이 저리거나 아프면 바로 멈춰요.",
-      "videoUrl": null,
-      "thumbnailUrl": null
-    },
-    {
-      "id": "chair-squat",
-      "title": "의자 스쿼트",
-      "durationSeconds": 180,
-      "bodyPart": "lowerBody",
-      "difficulty": "normal",
-      "equipment": "의자 필요",
-      "tags": [
-        "quiet"
+      "caution": "세게 당기지 말고, 저리거나 아프면 바로 멈춰요.",
+      "levels": [
+        "고개만 기울이기",
+        "손으로 살짝 당기기",
+        "반대 어깨 내리며 당기기"
       ],
-      "steps": [
-        "의자 앞에 서서 발을 어깨너비로 벌려요.",
-        "엉덩이를 뒤로 빼며 의자에 닿을 듯 앉아요.",
-        "발바닥으로 바닥을 밀며 일어나요. 10번 반복해요."
-      ],
-      "caution": "무릎이나 허리가 아프면 바로 멈추고 쉬어요.",
-      "videoUrl": null,
-      "thumbnailUrl": null
-    },
-    {
-      "id": "march-in-place",
-      "title": "제자리 걷기",
-      "durationSeconds": 240,
-      "bodyPart": "fullBody",
-      "difficulty": "easy",
-      "equipment": null,
-      "tags": [
-        "noEquipment"
-      ],
-      "steps": [
-        "바르게 서서 팔을 자연스럽게 내려요.",
-        "무릎을 번갈아 골반 높이까지 올리며 걸어요.",
-        "팔을 함께 흔들며 4분 동안 이어가요."
-      ],
-      "caution": "어지러우면 멈추고 자리에 앉아요.",
-      "videoUrl": null,
-      "thumbnailUrl": null
-    },
-    {
-      "id": "wall-push-up",
-      "title": "벽 푸시업",
-      "durationSeconds": 120,
-      "bodyPart": "upperBody",
-      "difficulty": "normal",
-      "equipment": null,
-      "tags": [
-        "quiet",
-        "noEquipment"
-      ],
-      "steps": [
-        "벽에서 한 걸음 떨어져 손을 어깨 높이로 짚어요.",
-        "팔꿈치를 굽혀 가슴을 벽 쪽으로 가져가요.",
-        "벽을 밀어 처음 자세로 돌아와요. 12번 반복해요."
-      ],
-      "caution": "손목이 아프면 주먹을 쥐고 하거나 멈춰요.",
       "videoUrl": null,
       "thumbnailUrl": null
     },
     {
       "id": "shoulder-roll",
-      "title": "어깨 돌리기",
-      "durationSeconds": 120,
+      "code": "M02",
+      "title": "어깨 으쓱·뒤로 돌리기",
+      "durationSeconds": 60,
       "bodyPart": "neckShoulder",
       "difficulty": "easy",
       "equipment": null,
@@ -96,17 +45,49 @@
       ],
       "steps": [
         "앉거나 선 채로 팔을 편하게 내려요.",
-        "어깨를 귀 쪽으로 올렸다가 뒤로 크게 돌려요.",
-        "10번 돌린 뒤 반대 방향으로 10번 돌려요."
+        "어깨를 귀 쪽으로 올렸다가 뒤로 크게 돌려 내려요.",
+        "팔꿈치와 고개는 가만히 두고 천천히 이어가요."
       ],
       "caution": null,
+      "levels": [
+        "작게 돌리기",
+        "크게 돌리기",
+        "크게 돌리며 날개뼈 모으기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "arm-circle",
+      "code": "M03",
+      "title": "팔 크게 돌리기",
+      "durationSeconds": 60,
+      "bodyPart": "neckShoulder",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "옆 사람과 거리를 두고 서서 팔을 옆으로 벌려요.",
+        "팔을 앞으로 크게 두 번 돌려요.",
+        "뒤로도 두 번 돌려요. 허리와 발은 그대로 둬요."
+      ],
+      "caution": "옆 사람과 부딪히지 않게 거리를 둬요.",
+      "levels": [
+        "앞으로 돌리기",
+        "앞뒤 번갈아 돌리기",
+        "양팔을 반대 방향으로 돌리기"
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
     {
       "id": "seated-back-twist",
-      "title": "앉아서 허리 비틀기",
-      "durationSeconds": 150,
+      "code": "M04",
+      "title": "앉아서 몸통 돌리기",
+      "durationSeconds": 60,
       "bodyPart": "back",
       "difficulty": "easy",
       "equipment": "의자 필요",
@@ -115,19 +96,51 @@
         "quiet"
       ],
       "steps": [
-        "의자에 앉아 발을 바닥에 붙여요.",
-        "오른손으로 등받이를 잡고 상체를 천천히 돌려 15초 머물러요.",
-        "반대쪽도 똑같이 하고 3번씩 반복해요."
+        "의자 앞쪽에 앉아 손을 가슴 앞에 교차해요.",
+        "골반과 무릎은 앞을 본 채 상체만 오른쪽으로 돌려요.",
+        "가운데로 돌아와 왼쪽으로도 돌려요."
       ],
-      "caution": "허리에 통증이 있으면 비트는 범위를 줄여요.",
+      "caution": "허리가 아니라 등이 돈다는 느낌으로 천천히 돌려요.",
+      "levels": [
+        "손 가슴에 모으고 돌리기",
+        "팔 벌려 돌리기",
+        "돌린 채 3초 버티기"
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
     {
-      "id": "calf-raise",
-      "title": "까치발 들기",
+      "id": "seated-cat-cow",
+      "code": "M05",
+      "title": "앉아서 등 둥글게·펴기",
       "durationSeconds": 60,
-      "bodyPart": "lowerBody",
+      "bodyPart": "back",
+      "difficulty": "easy",
+      "equipment": "의자 필요",
+      "tags": [
+        "atDesk",
+        "quiet"
+      ],
+      "steps": [
+        "의자에 앉아 손을 무릎 위에 올려요.",
+        "숨을 내쉬며 등을 둥글게 말아요.",
+        "숨을 들이쉬며 가슴을 펴고 앞을 봐요."
+      ],
+      "caution": null,
+      "levels": [
+        "작게 움직이기",
+        "크게 움직이기",
+        "호흡에 맞춰 천천히"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "hip-hinge",
+      "code": "M06",
+      "title": "엉덩이 접기",
+      "durationSeconds": 60,
+      "bodyPart": "back",
       "difficulty": "easy",
       "equipment": null,
       "tags": [
@@ -135,11 +148,730 @@
         "noEquipment"
       ],
       "steps": [
-        "책상을 가볍게 짚고 발을 골반 너비로 벌려요.",
-        "발뒤꿈치를 천천히 들어 까치발로 2초 버텨요.",
-        "천천히 내려와요. 15번 반복해요."
+        "발을 골반 너비로 벌리고 손을 허리에 올려요.",
+        "무릎을 살짝 굽히고 엉덩이를 뒤로 빼며 상체를 숙여요.",
+        "등을 평평하게 둔 채 엉덩이를 앞으로 밀며 일어나요."
       ],
-      "caution": "발목이 아프면 높이를 낮추거나 멈춰요.",
+      "caution": "허리를 둥글게 말지 않아요.",
+      "levels": [
+        "손을 허벅지에 대고",
+        "손을 허리에 대고",
+        "팔을 앞으로 뻗고"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "ankle-circle",
+      "code": "M07",
+      "title": "발목 돌리기·종아리 펌프",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "의자 필요",
+      "tags": [
+        "atDesk",
+        "quiet"
+      ],
+      "steps": [
+        "의자에 앉아 오른발을 살짝 들어요.",
+        "발목을 천천히 크게 돌리고, 왼발도 돌려요.",
+        "두 발을 바닥에 두고 발끝을 들었다 내려요."
+      ],
+      "caution": null,
+      "levels": [
+        "발목 돌리기",
+        "발끝 들고 내리기",
+        "빠르게 들고 내리기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "wall-angel",
+      "code": "M08",
+      "title": "벽 천사",
+      "durationSeconds": 60,
+      "bodyPart": "neckShoulder",
+      "difficulty": "easy",
+      "equipment": "벽 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "등과 머리를 벽에 붙이고 팔을 W 모양으로 들어요.",
+        "팔을 벽에 댄 채 위로 천천히 밀어 올려요.",
+        "다시 W 모양으로 내려요."
+      ],
+      "caution": "허리가 벽에서 뜨지 않게 해요.",
+      "levels": [
+        "팔을 반만 올리기",
+        "끝까지 올리기",
+        "손등을 벽에 붙인 채 올리기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "wall-chest-stretch",
+      "code": "S01",
+      "title": "벽 짚고 가슴 열기",
+      "durationSeconds": 60,
+      "bodyPart": "upperBody",
+      "difficulty": "easy",
+      "equipment": "벽 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "벽 옆에 서서 오른팔을 어깨 높이로 벽에 대요.",
+        "몸을 왼쪽으로 천천히 돌려 가슴 앞을 늘이고 머물러요.",
+        "팔을 바꿔 반대쪽도 해요."
+      ],
+      "caution": "어깨 앞이 찌릿하면 바로 멈춰요.",
+      "levels": [
+        "팔을 낮게 대기",
+        "어깨 높이로 대기",
+        "머리 위로 대기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "seated-hip-stretch",
+      "code": "S02",
+      "title": "앉아서 엉덩이 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "의자 필요",
+      "tags": [
+        "atDesk",
+        "quiet"
+      ],
+      "steps": [
+        "의자에 앉아 오른발목을 왼무릎 위에 올려요.",
+        "등을 편 채 상체를 앞으로 숙여 머물러요.",
+        "다리를 바꿔 반대쪽도 해요."
+      ],
+      "caution": "바퀴 달린 의자에서는 하지 않아요.",
+      "levels": [
+        "발목을 무릎 위에 올리기",
+        "상체를 조금 숙이기",
+        "상체를 더 숙이기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "standing-quad-stretch",
+      "code": "S03",
+      "title": "서서 앞허벅지·골반 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상을 짚고 오른다리를 뒤로 보내요.",
+        "골반을 앞으로 밀어 허벅지 앞을 늘이고 머물러요.",
+        "다리를 바꿔 반대쪽도 해요."
+      ],
+      "caution": "책상을 짚고, 허리를 뒤로 젖히지 않아요.",
+      "levels": [
+        "다리를 조금 뒤로",
+        "다리를 크게 뒤로",
+        "팔을 위로 뻗으며"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "seated-hamstring-stretch",
+      "code": "S04",
+      "title": "의자에서 뒷허벅지 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "의자 필요",
+      "tags": [
+        "atDesk",
+        "quiet"
+      ],
+      "steps": [
+        "의자에 앉아 오른다리를 앞으로 뻗어요.",
+        "허리를 편 채 상체를 숙여 다리 뒤를 늘이고 머물러요.",
+        "다리를 바꿔 반대쪽도 해요."
+      ],
+      "caution": "등을 둥글게 말지 말고 허리를 편 채 숙여요.",
+      "levels": [
+        "발바닥을 바닥에",
+        "발뒤꿈치만 바닥에",
+        "발끝을 몸 쪽으로 당기기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "wrist-stretch",
+      "code": "S05",
+      "title": "손목·아래팔 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "upperBody",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "오른팔을 앞으로 뻗어 손바닥을 아래로 해요.",
+        "왼손으로 손끝을 몸 쪽으로 당겨 머물러요.",
+        "손바닥을 위로 돌려 다시 당기고, 팔을 바꿔요."
+      ],
+      "caution": "손이 저리면 바로 멈춰요.",
+      "levels": [
+        "손바닥 아래로",
+        "손바닥 위로",
+        "번갈아 하기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "side-stretch",
+      "code": "S06",
+      "title": "옆구리 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "back",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "발을 골반 너비로 벌리고 오른팔을 위로 뻗어요.",
+        "상체를 왼쪽으로 기울여 옆구리를 늘이고 머물러요.",
+        "가운데로 돌아와 반대쪽도 해요."
+      ],
+      "caution": null,
+      "levels": [
+        "한 팔로",
+        "두 팔로",
+        "기울인 채 버티기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "chair-squat",
+      "code": "L01",
+      "title": "의자에서 일어나 앉기",
+      "durationSeconds": 120,
+      "bodyPart": "lowerBody",
+      "difficulty": "normal",
+      "equipment": "의자 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "고정된 의자 앞에 서서 발을 어깨너비로 벌려요.",
+        "엉덩이를 뒤로 빼며 천천히 앉아요.",
+        "발바닥으로 바닥을 밀며 일어나요."
+      ],
+      "caution": "바퀴 달린 의자는 쓰지 말고 고정된 의자만 써요.",
+      "levels": [
+        "손으로 짚고",
+        "팔짱 끼고",
+        "3초 동안 천천히 앉기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "squat",
+      "code": "L02",
+      "title": "맨몸 스쿼트",
+      "durationSeconds": 120,
+      "bodyPart": "lowerBody",
+      "difficulty": "normal",
+      "equipment": null,
+      "tags": [
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "발을 어깨너비로 벌리고 팔을 앞으로 뻗어요.",
+        "엉덩이를 뒤로 빼며 내려가요. 발뒤꿈치는 바닥에 둬요.",
+        "등을 평평하게 둔 채 일어나요."
+      ],
+      "caution": "무릎이 아프면 내려가는 범위를 줄여요.",
+      "levels": [
+        "얕게 앉기",
+        "의자 높이까지",
+        "아래에서 3초 버티기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "reverse-lunge",
+      "code": "L03",
+      "title": "뒤로 한 발 런지",
+      "durationSeconds": 120,
+      "bodyPart": "lowerBody",
+      "difficulty": "hard",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상 옆에 바로 서서 한 손으로 책상을 짚어요.",
+        "오른발을 뒤로 내디디며 무릎을 굽혀요.",
+        "제자리로 돌아와 왼발도 해요."
+      ],
+      "caution": "책상을 짚고, 앞무릎이 발끝을 넘지 않게 해요.",
+      "levels": [
+        "책상 짚고 얕게",
+        "깊게",
+        "손 놓고"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "calf-raise",
+      "code": "L04",
+      "title": "발뒤꿈치 들기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상을 가볍게 짚고 발을 골반 너비로 벌려요.",
+        "무릎을 편 채 발뒤꿈치를 높이 들어요.",
+        "천천히 내려와요."
+      ],
+      "caution": "책상을 짚고 해요.",
+      "levels": [
+        "두 발로",
+        "천천히 내리기",
+        "한 발씩"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "side-leg-raise",
+      "code": "L05",
+      "title": "옆으로 다리 들기",
+      "durationSeconds": 120,
+      "bodyPart": "lowerBody",
+      "difficulty": "normal",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상을 짚고 바로 서요.",
+        "오른다리를 옆으로 들었다 내려요.",
+        "왼다리로 바꿔 똑같이 해요."
+      ],
+      "caution": "몸통을 옆으로 기울이지 않아요.",
+      "levels": [
+        "작게 들기",
+        "크게 들기",
+        "위에서 버티기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "wall-sit",
+      "code": "L06",
+      "title": "벽에 기대 앉기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "normal",
+      "equipment": "벽 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "벽에 등을 대고 발을 반 걸음 앞으로 내요.",
+        "등을 벽에 댄 채 무릎을 굽혀 미끄러져 내려가요.",
+        "그 자세로 버틴 뒤 천천히 일어나요."
+      ],
+      "caution": "무릎이 발끝을 넘지 않게 하고, 90도보다 깊게 내려가지 않아요.",
+      "levels": [
+        "15초 버티기",
+        "30초 버티기",
+        "45초 버티기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "single-leg-balance",
+      "code": "L07",
+      "title": "한 발로 서기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "normal",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상 옆에 바로 서요.",
+        "오른발을 들고 왼발로 서서 버텨요.",
+        "발을 바꿔 반대쪽도 해요."
+      ],
+      "caution": "주변 물건을 치우고, 흔들리면 책상을 짚어요.",
+      "levels": [
+        "책상 짚고",
+        "손 떼고",
+        "눈 감고"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "wall-push-up",
+      "code": "U01",
+      "title": "벽 짚고 팔굽혀펴기",
+      "durationSeconds": 120,
+      "bodyPart": "upperBody",
+      "difficulty": "easy",
+      "equipment": "벽 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "벽에서 한 걸음 떨어져 손을 어깨 높이로 짚어요.",
+        "머리부터 발까지 곧게 둔 채 팔을 굽혀 벽에 다가가요.",
+        "벽을 밀어 처음 자세로 돌아와요."
+      ],
+      "caution": null,
+      "levels": [
+        "벽 가까이 서서",
+        "벽에서 멀리 서서",
+        "3초 동안 천천히"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "desk-push-up",
+      "code": "U02",
+      "title": "책상 짚고 팔굽혀펴기",
+      "durationSeconds": 120,
+      "bodyPart": "upperBody",
+      "difficulty": "normal",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "고정된 책상 모서리를 짚고 다리를 뒤로 보내요.",
+        "몸을 곧게 둔 채 팔을 굽혀 내려가요.",
+        "책상을 밀어 올라와요."
+      ],
+      "caution": "책상이 고정됐는지 먼저 확인해요.",
+      "levels": [
+        "얕게",
+        "깊게",
+        "3초 동안 천천히"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "w-raise",
+      "code": "U03",
+      "title": "날개뼈 모으기 (W 동작)",
+      "durationSeconds": 60,
+      "bodyPart": "upperBody",
+      "difficulty": "normal",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "바로 서서 팔을 W 모양으로 들어요.",
+        "날개뼈를 등 가운데로 모으며 팔을 조여요.",
+        "팔을 Y 모양으로 뻗었다가 W로 돌아와요."
+      ],
+      "caution": "어깨를 귀 쪽으로 으쓱하지 않아요.",
+      "levels": [
+        "팔 내리고 모으기",
+        "W로 모으기",
+        "Y까지 뻗기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "seated-knee-raise",
+      "code": "C01",
+      "title": "앉아서 무릎 들기",
+      "durationSeconds": 60,
+      "bodyPart": "back",
+      "difficulty": "easy",
+      "equipment": "의자 필요",
+      "tags": [
+        "atDesk",
+        "quiet"
+      ],
+      "steps": [
+        "의자 앞쪽에 바르게 앉아요.",
+        "배에 힘을 주고 무릎을 번갈아 들어요.",
+        "등받이에 기대지 않고 이어가요."
+      ],
+      "caution": "등받이에 기대지 않아요.",
+      "levels": [
+        "한쪽씩",
+        "번갈아 빠르게",
+        "두 무릎 함께"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "standing-cross-crunch",
+      "code": "C02",
+      "title": "서서 반대쪽 무릎·팔꿈치 닿기",
+      "durationSeconds": 60,
+      "bodyPart": "back",
+      "difficulty": "normal",
+      "equipment": null,
+      "tags": [
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "서서 손을 머리 뒤에 가볍게 대요.",
+        "오른무릎을 들며 왼팔꿈치를 가져가요.",
+        "반대쪽과 번갈아 해요."
+      ],
+      "caution": "손으로 목을 당기지 않아요.",
+      "levels": [
+        "천천히",
+        "빠르게",
+        "닿은 채 2초 버티기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "desk-plank",
+      "code": "C03",
+      "title": "책상·벽 짚고 버티기",
+      "durationSeconds": 60,
+      "bodyPart": "back",
+      "difficulty": "normal",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상에 아래팔을 대고 다리를 뒤로 보내요.",
+        "머리부터 발까지 곧게 만들어요.",
+        "숨을 쉬며 그 자세로 버텨요."
+      ],
+      "caution": "엉덩이가 처지거나 솟지 않게 해요.",
+      "levels": [
+        "벽 짚고 20초",
+        "책상 짚고 20초",
+        "책상 짚고 40초"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "march-in-place",
+      "code": "A01",
+      "title": "제자리 걷기",
+      "durationSeconds": 180,
+      "bodyPart": "fullBody",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "바르게 서서 팔을 자연스럽게 내려요.",
+        "무릎을 번갈아 올리며 제자리에서 걸어요.",
+        "팔을 가볍게 흔들며 이어가요."
+      ],
+      "caution": null,
+      "levels": [
+        "천천히",
+        "무릎을 높이",
+        "팔을 크게 흔들며"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "fast-march",
+      "code": "A02",
+      "title": "제자리 빠르게 걷기",
+      "durationSeconds": 180,
+      "bodyPart": "fullBody",
+      "difficulty": "normal",
+      "equipment": null,
+      "tags": [
+        "noEquipment"
+      ],
+      "steps": [
+        "바르게 서서 팔을 굽혀요.",
+        "무릎을 높이 들며 빠르게 제자리 걸어요.",
+        "팔을 크게 흔들어요. 뛰지는 않아요."
+      ],
+      "caution": null,
+      "levels": [
+        "1분 걷기",
+        "빠르게",
+        "무릎 높이 빠르게"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "stair-climb",
+      "code": "A03",
+      "title": "계단 오르기",
+      "durationSeconds": 180,
+      "bodyPart": "fullBody",
+      "difficulty": "hard",
+      "equipment": "계단 필요",
+      "tags": [],
+      "steps": [
+        "계단 아래에서 난간을 잡아요.",
+        "한 칸씩 올라가요.",
+        "내려올 때는 천천히 내려와요."
+      ],
+      "caution": "난간을 잡고, 계단에서는 달리지 않아요.",
+      "levels": [
+        "1층 천천히",
+        "1층 빠르게",
+        "2층까지"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "step-jack",
+      "code": "A04",
+      "title": "뛰지 않는 팔벌려 옆 스텝",
+      "durationSeconds": 180,
+      "bodyPart": "fullBody",
+      "difficulty": "normal",
+      "equipment": null,
+      "tags": [
+        "noEquipment"
+      ],
+      "steps": [
+        "바르게 서서 팔을 내려요.",
+        "한 발씩 옆으로 디디며 팔을 위로 올려요.",
+        "제자리로 돌아오며 팔을 내리고, 반대쪽도 해요."
+      ],
+      "caution": "뛰지 말고 한 발씩 디뎌요.",
+      "levels": [
+        "팔을 반만 올리기",
+        "팔을 끝까지 올리기",
+        "빠르게"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "skater-step",
+      "code": "A05",
+      "title": "옆으로 스텝 (스케이터)",
+      "durationSeconds": 180,
+      "bodyPart": "fullBody",
+      "difficulty": "hard",
+      "equipment": null,
+      "tags": [
+        "noEquipment"
+      ],
+      "steps": [
+        "무릎을 살짝 굽히고 서요.",
+        "오른쪽으로 크게 한 걸음 디뎌요.",
+        "왼쪽으로도 디디며 번갈아 이어가요."
+      ],
+      "caution": "미끄러운 바닥에서는 하지 않아요.",
+      "levels": [
+        "작게",
+        "크게",
+        "빠르게"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "box-breathing",
+      "code": "B01",
+      "title": "네모 호흡",
+      "durationSeconds": 120,
+      "bodyPart": "fullBody",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "의자에 앉아 손을 배 위에 올려요.",
+        "4초 들이쉬고, 4초 멈춰요.",
+        "4초 내쉬고, 4초 멈춰요. 이렇게 이어가요."
+      ],
+      "caution": "어지러우면 바로 멈추고 편하게 숨 쉬어요.",
+      "levels": [
+        "3번",
+        "5번",
+        "8번"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "long-exhale",
+      "code": "B02",
+      "title": "길게 내쉬기 호흡",
+      "durationSeconds": 120,
+      "bodyPart": "fullBody",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "앉거나 서서 손을 무릎이나 배 위에 둬요.",
+        "코로 4초 동안 들이쉬어요.",
+        "입으로 길게 내쉬어요."
+      ],
+      "caution": null,
+      "levels": [
+        "4초 내쉬기",
+        "6초 내쉬기",
+        "8초 내쉬기"
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     }

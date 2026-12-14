@@ -88,8 +88,13 @@ fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
                 LoginButton("카카오로 계속하기", Color(0xFF191919), Color(0xFFFEE500), note = "준비 중", onClick = null)
                 LoginButton("네이버로 계속하기", Color.White, Color(0xFF03C75A), note = "준비 중", onClick = null)
             }
-            ui.message?.let {
-                Text(it, fontSize = 14.sp, color = Color(0xFFFFB4AB), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+            val message = ui.message
+            val notice = ui.notice
+            if (message != null) {
+                Text(message, fontSize = 14.sp, color = Color(0xFFFFB4AB), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+            } else if (notice != null) {
+                // 탈퇴를 마쳤다는 알림(실패가 아니라 흰 글씨).
+                Text(notice, fontSize = 14.sp, color = DfColor.OnDark, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
             }
             Text(
                 "처음 로그인하면 이름과 약관 동의를 받아요.",

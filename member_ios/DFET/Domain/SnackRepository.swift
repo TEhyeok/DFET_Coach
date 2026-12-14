@@ -9,8 +9,12 @@ protocol SnackRepository: Sendable {
     /// `from`부터 `to`까지(둘 다 포함) 날짜의 기록. 완료 화면의 이번 주·연속 일수에 쓴다.
     func logs(from: String, to: String) async throws -> [SnackLog]
     func exercises() async throws -> [Exercise]
+    /// 스낵(동작 묶음) 목록. 기록 탭이 스낵 이름을 찾는다.
+    func sessions() async throws -> [SnackSession]
     /// 같은 문서 ID(`documentID`)의 기록은 덮어쓰고, 나머지는 쌓인다.
     func save(_ log: SnackLog) async throws
+    /// 기록의 느낌만 바꾼다(같은 문서, 다른 필드는 그대로). 문서 ID가 없는 기록은 건너뛴다.
+    func setFeeling(_ feeling: Feeling, for log: SnackLog) async throws
     func favoriteIDs() async throws -> Set<String>
     func setFavorite(_ exerciseID: String, _ isFavorite: Bool) async throws
 }
@@ -19,35 +23,39 @@ protocol SnackRepository: Sendable {
 /// 앱을 끄면 기록이 사라진다(알림 설정은 따로 기기에 남는다).
 actor PreviewSnackRepository: SnackRepository {
     private let catalog: [Exercise]
-    private let sessions: [SnackSession]
+    private let sessionCatalog: [SnackSession]
     private let program: SnackProgram
     private let settings: any AlarmSettingsStore
     private var logsByDate: [String: [SnackLog]] = [:]
     private var favorites: Set<String> = ["chair-squat", "wall-push-up"]
     private let seedCompleted: Set<SnackSlot>
+    private let seedDays: @Sendable (String) -> Bool
 
     /// 처음 읽는 날마다 `completedSlots` 시간대를 완료한 것으로 채운다(지난 기록이 있는 화면을 보려고).
+    /// `seedDays`가 false인 날(예: 앞으로 올 날)은 채우지 않는다.
     init(
         catalog: [Exercise] = ExerciseCatalog.bundled,
         sessions: [SnackSession] = SessionCatalog.bundled,
         program: SnackProgram = SnackProgram.bundled,
         settings: any AlarmSettingsStore = InMemoryAlarmSettingsStore(),
-        completedSlots: Set<SnackSlot> = [.morning]
+        completedSlots: Set<SnackSlot> = [.morning],
+        seedDays: @escaping @Sendable (String) -> Bool = { _ in true }
     ) {
         self.catalog = catalog
-        self.sessions = sessions
+        self.sessionCatalog = sessions
         self.program = program
         self.settings = settings
         self.seedCompleted = completedSlots
+        self.seedDays = seedDays
     }
 
     func plans(dateKey: String) async throws -> [SlotPlan] {
-        SnackSchedule.plans(dateKey: dateKey, program: program, settings: settings.load(), catalog: catalog, sessions: sessions)
+        SnackSchedule.plans(dateKey: dateKey, program: program, settings: settings.load(), catalog: catalog, sessions: sessionCatalog)
     }
 
     func logs(dateKey: String) async throws -> [SnackLog] {
         if logsByDate[dateKey] == nil {
-            let plans = try await plans(dateKey: dateKey)
+            let plans = seedDays(dateKey) ? try await plans(dateKey: dateKey) : []
             logsByDate[dateKey] = plans.filter { seedCompleted.contains($0.slot) }.map {
                 SnackLog(date: dateKey, slot: $0.slot, sessionID: $0.routine.id, completed: true)
             }
@@ -67,6 +75,8 @@ actor PreviewSnackRepository: SnackRepository {
 
     func exercises() async throws -> [Exercise] { catalog }
 
+    func sessions() async throws -> [SnackSession] { sessionCatalog }
+
     func save(_ log: SnackLog) async throws {
         var day = try await logs(dateKey: log.date)
         if let id = log.documentID, let index = day.firstIndex(where: { $0.documentID == id }) {
@@ -74,6 +84,14 @@ actor PreviewSnackRepository: SnackRepository {
         } else {
             day.append(log)
         }
+        logsByDate[log.date] = day
+    }
+
+    func setFeeling(_ feeling: Feeling, for log: SnackLog) async throws {
+        guard let id = log.documentID else { return }
+        var day = try await logs(dateKey: log.date)
+        guard let index = day.firstIndex(where: { $0.documentID == id }) else { return }
+        day[index].feeling = feeling
         logsByDate[log.date] = day
     }
 

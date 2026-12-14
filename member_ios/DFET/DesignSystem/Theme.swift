@@ -153,7 +153,7 @@ struct VideoPlaceholder: View {
     }
 }
 
-/// 동작 순서(1, 2, 3)와 주의사항.
+/// 동작 순서(1, 2, 3), 난이도 단계, 주의사항.
 struct ExerciseInstructions: View {
     let exercise: Exercise
 
@@ -170,6 +170,24 @@ struct ExerciseInstructions: View {
                             .background(DFColor.ink, in: Circle())
                         Text(step).font(.system(size: 15)).foregroundStyle(DFColor.ink)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            if let levels = exercise.levels, !levels.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("난이도 단계").font(.system(size: 18, weight: .black)).foregroundStyle(DFColor.ink)
+                    ForEach(Array(levels.enumerated()), id: \.offset) { index, level in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("\(index + 1)단계")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(DFColor.ink)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(DFColor.background, in: Capsule())
+                            Text(level).font(.system(size: 15)).foregroundStyle(DFColor.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.tasks.await
 import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.AuthUser
 import kr.co.dfet.coach.domain.Exercise
+import kr.co.dfet.coach.domain.Feeling
 import kr.co.dfet.coach.domain.FirestoreFields
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.ProfileStore
@@ -44,6 +45,43 @@ class FirestoreProfileStore : ProfileStore {
         val fields = FirestoreFields.profile(profile) + ("agreedAt" to FieldValue.serverTimestamp())
         db.document("users/$uid/snack/profile").set(fields).await()
     }
+
+    /** 가입 때 남긴 동의 시각(`agreedAt`)은 그대로 둔다. 뺀 선택 정보(출생 연도·소속·선택 동의 버전)는 필드를 지운다. */
+    override suspend fun updateProfile(profile: MemberProfile, uid: String) {
+        val fields = FirestoreFields.profile(profile).toMutableMap<String, Any>()
+        for (key in listOf("birthYear", "affiliation", "optionalInfoVersion")) {
+            if (key !in fields) fields[key] = FieldValue.delete()
+        }
+        fields["updatedAt"] = FieldValue.serverTimestamp()
+        db.document("users/$uid/snack/profile").set(fields, SetOptions.merge()).await()
+    }
+
+    /**
+     * 기록은 많을 수 있어 400개씩 나눠 지운다(한 번에 묶어 쓸 수 있는 문서는 500개까지).
+     * `users/{uid}`는 규칙상 본인이 지울 수 없어서, 고칠 수 있는 이메일·이름·사진·로그인 수단 필드만 지운다.
+     */
+    override suspend fun deleteMemberData(uid: String) {
+        val user = db.document("users/$uid")
+        val logs = user.collection("snackLogs").get(Source.SERVER).await().documents
+        for (chunk in logs.chunked(400)) {
+            val batch = db.batch()
+            chunk.forEach { batch.delete(it.reference) }
+            batch.commit().await()
+        }
+        val batch = db.batch()
+        batch.delete(user.collection("snack").document("profile"))
+        batch.delete(user.collection("snack").document("favorites"))
+        batch.update(
+            user,
+            mapOf(
+                "email" to FieldValue.delete(),
+                "displayName" to FieldValue.delete(),
+                "photoURL" to FieldValue.delete(),
+                "provider" to FieldValue.delete(),
+            ),
+        )
+        batch.commit().await()
+    }
 }
 
 /**
@@ -63,7 +101,7 @@ class FirestoreSnackRepository(
 
     override suspend fun logs(dateKey: String): List<SnackLog> =
         userDocument().collection("snackLogs").whereEqualTo("date", dateKey).get().await()
-            .documents.mapNotNull { it.data?.let(FirestoreFields::logFrom) }
+            .documents.mapNotNull { doc -> doc.data?.let { FirestoreFields.logFrom(it, doc.id) } }
 
     // 한 필드(date) 범위 조회라 복합 색인이 필요 없다.
     override suspend fun logs(from: String, to: String): List<SnackLog> =
@@ -71,15 +109,24 @@ class FirestoreSnackRepository(
             .whereGreaterThanOrEqualTo("date", from)
             .whereLessThanOrEqualTo("date", to)
             .get().await()
-            .documents.mapNotNull { it.data?.let(FirestoreFields::logFrom) }
+            .documents.mapNotNull { doc -> doc.data?.let { FirestoreFields.logFrom(it, doc.id) } }
 
     override suspend fun exercises(): List<Exercise> = catalog
+
+    override suspend fun sessions(): List<SnackSession> = sessions
 
     override suspend fun save(log: SnackLog) {
         val logs = userDocument().collection("snackLogs")
         val ref = log.documentId?.let(logs::document) ?: logs.document()
         ref.set(FirestoreFields.log(log) + ("savedAt" to FieldValue.serverTimestamp()))
             .addOnFailureListener { Log.w(TAG, "snack log write failed", it) }
+    }
+
+    /** `feeling` 필드만 고친다(`savedAt` 등 나머지는 그대로). */
+    override suspend fun setFeeling(feeling: Feeling, log: SnackLog) {
+        val id = log.documentId ?: return
+        userDocument().collection("snackLogs").document(id).update("feeling", feeling.key)
+            .addOnFailureListener { Log.w(TAG, "feeling write failed", it) }
     }
 
     override suspend fun favoriteIds(): Set<String> {

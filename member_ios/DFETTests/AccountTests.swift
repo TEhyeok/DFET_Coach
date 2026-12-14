@@ -6,9 +6,25 @@ import XCTest
 final class FakeAuthService: AuthService {
     var currentUser: AuthUser?
     var nextResult: Result<AuthUser, any Error> = .success(AccountFixtures.member)
+    /// 다시 로그인(탈퇴 전)의 결과. nil이면 성공.
+    var reauthError: (any Error)?
+    var deleteError: (any Error)?
     private(set) var signOutCount = 0
+    private(set) var reauthCount = 0
+    private(set) var deleteCount = 0
 
     init(currentUser: AuthUser? = nil) { self.currentUser = currentUser }
+
+    func reauthenticate() async throws {
+        reauthCount += 1
+        if let reauthError { throw reauthError }
+    }
+
+    func deleteCurrentUser() async throws {
+        if let deleteError { throw deleteError }
+        deleteCount += 1
+        currentUser = nil
+    }
 
     func signIn(_ request: SignInRequest) async throws -> AuthUser {
         let user = try nextResult.get()
@@ -159,6 +175,83 @@ final class SessionModelTests: XCTestCase {
         XCTAssertEqual(cleared.count, 1)
     }
 
+    func testProfileEditSavesAndShowsTheNewProfile() async {
+        let member = AccountFixtures.member
+        let store = InMemoryProfileStore(profiles: [member.uid: AccountFixtures.profile])
+        let session = SessionModel(auth: FakeAuthService(currentUser: member), profiles: store)
+        await session.start()
+        var edited = AccountFixtures.profile
+        edited.name = "새 이름"
+        let saved = await session.updateProfile(edited)
+        XCTAssertTrue(saved)
+        XCTAssertEqual(session.state, .ready(member, edited))
+        let stored = await store.profiles[member.uid]
+        XCTAssertEqual(stored, edited)
+    }
+
+    func testFailedProfileEditKeepsTheOldProfileAndExplains() async {
+        let member = AccountFixtures.member
+        let store = InMemoryProfileStore(profiles: [member.uid: AccountFixtures.profile])
+        let session = SessionModel(auth: FakeAuthService(currentUser: member), profiles: store)
+        await session.start()
+        await store.failNext(OfflineError())
+        var edited = AccountFixtures.profile
+        edited.name = "새 이름"
+        let saved = await session.updateProfile(edited)
+        XCTAssertFalse(saved)
+        XCTAssertEqual(session.profile, AccountFixtures.profile)
+        XCTAssertNotNil(session.message)
+    }
+
+    func testDeleteAccountReauthenticatesDeletesDataThenTheAccount() async {
+        let member = AccountFixtures.member
+        let auth = FakeAuthService(currentUser: member)
+        let store = InMemoryProfileStore(profiles: [member.uid: AccountFixtures.profile])
+        let cleared = CallCounter()
+        let session = SessionModel(auth: auth, profiles: store, onSignedOut: { cleared.count += 1 })
+        await session.start()
+        let deleted = await session.deleteAccount()
+        XCTAssertTrue(deleted)
+        XCTAssertEqual(auth.reauthCount, 1)
+        XCTAssertEqual(auth.deleteCount, 1)
+        let deletedMembers = await store.deletedMembers
+        XCTAssertEqual(deletedMembers, [member.uid])
+        let stored = await store.profiles[member.uid]
+        XCTAssertNil(stored)
+        XCTAssertEqual(session.state, .signedOut)
+        XCTAssertEqual(cleared.count, 1)
+        XCTAssertNotNil(session.notice)
+        XCTAssertNil(session.message)
+    }
+
+    func testClosingTheReauthenticationKeepsEverything() async {
+        let member = AccountFixtures.member
+        let auth = FakeAuthService(currentUser: member)
+        auth.reauthError = SignInError.cancelled
+        let store = InMemoryProfileStore(profiles: [member.uid: AccountFixtures.profile])
+        let session = SessionModel(auth: auth, profiles: store)
+        await session.start()
+        let deleted = await session.deleteAccount()
+        XCTAssertFalse(deleted)
+        XCTAssertNil(session.message)
+        XCTAssertEqual(auth.deleteCount, 0)
+        let deletedMembers = await store.deletedMembers
+        XCTAssertEqual(deletedMembers, [])
+        XCTAssertEqual(session.state, .ready(member, AccountFixtures.profile))
+    }
+
+    func testFailedAccountDeletionStaysSignedInAndExplains() async {
+        let member = AccountFixtures.member
+        let auth = FakeAuthService(currentUser: member)
+        auth.deleteError = OfflineError()
+        let session = SessionModel(auth: auth, profiles: InMemoryProfileStore(profiles: [member.uid: AccountFixtures.profile]))
+        await session.start()
+        let deleted = await session.deleteAccount()
+        XCTAssertFalse(deleted)
+        XCTAssertNotNil(session.message)
+        XCTAssertEqual(session.state, .ready(member, AccountFixtures.profile))
+    }
+
     /// 로그아웃 훅: 알림 설정을 처음으로 되돌리고 예약을 비운다.
     func testAppServicesSignOutResetsAlarms() async {
         let settings = InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))
@@ -246,6 +339,52 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(OnboardingModel(suggestedName: String(repeating: "가", count: 30)).name, "")
     }
 
+    func testProfileDraftKeepsRequiredConsentsAndHandlesTheOptionalOne() {
+        let original = AccountFixtures.profile
+        var draft = ProfileDraft(original)
+        XCTAssertEqual(draft.profile(from: original), original)
+
+        draft.name = "  새 이름 "
+        XCTAssertEqual(draft.profile(from: original)?.name, "새 이름")
+        draft.name = " "
+        XCTAssertNil(draft.profile(from: original))
+        draft.name = "새 이름"
+
+        // 선택 동의를 끄면 출생 연도·소속과 동의 버전을 지운다(동의 철회). 필수 버전·알림 값은 그대로.
+        draft.agreedOptionalInfo = false
+        let withdrawn = draft.profile(from: original)
+        XCTAssertEqual(withdrawn, MemberProfile(name: "새 이름", termsVersion: original.termsVersion,
+                                                privacyVersion: original.privacyVersion, alarmOptIn: original.alarmOptIn))
+
+        // 동의하지 않았던 사람이 새로 동의하면 지금 버전을 남긴다.
+        let plain = MemberProfile(name: "테스트 회원", alarmOptIn: false)
+        var later = ProfileDraft(plain)
+        XCTAssertFalse(later.agreedOptionalInfo)
+        later.agreedOptionalInfo = true
+        later.birthYear = 2005
+        later.affiliation = .staff
+        XCTAssertEqual(later.profile(from: plain), MemberProfile(name: "테스트 회원", birthYear: 2005, affiliation: .staff,
+                                                               optionalInfoVersion: ConsentVersion.optionalInfo, alarmOptIn: false))
+
+        // 이미 동의한 사람은 그때 버전을 그대로 둔다.
+        var old = original
+        old.optionalInfoVersion = "draft-1"
+        XCTAssertEqual(ProfileDraft(old).profile(from: old)?.optionalInfoVersion, "draft-1")
+    }
+
+    func testProfileEditOnlySavesRealChanges() {
+        let model = ProfileEditModel(profile: AccountFixtures.profile, currentYear: 2027)
+        XCTAssertNil(model.changedProfile)
+        XCTAssertFalse(model.isWithdrawingOptionalInfo)
+        model.draft.agreedOptionalInfo = false
+        XCTAssertTrue(model.isWithdrawingOptionalInfo)
+        XCTAssertNotNil(model.changedProfile)
+        model.draft.agreedOptionalInfo = true
+        model.draft.name = String(repeating: "가", count: 21)
+        XCTAssertFalse(model.nameIsValid)
+        XCTAssertNil(model.changedProfile)
+    }
+
     func testProfileSummaryShowsOnlyChosenFields() {
         XCTAssertEqual(MemberProfile(name: "테스트 회원", birthYear: 2004, affiliation: .student, alarmOptIn: true).summary, "학생 · 2004년생")
         XCTAssertEqual(MemberProfile(name: "테스트 회원", birthYear: 2004, alarmOptIn: false).summary, "2004년생")
@@ -286,6 +425,16 @@ final class FirestoreFieldsTests: XCTestCase {
             var read = try XCTUnwrap(SnackLog(fields: data))
             read.entryID = log.entryID
             XCTAssertEqual(read, log)
+        }
+    }
+
+    func testReadLibraryLogKeepsItsDocumentIDSoTheFeelingCanBeUpdated() throws {
+        let entries = try XCTUnwrap(AccountFixtures.json("logs") as? [[String: Any]])
+        for entry in entries {
+            let id = try XCTUnwrap(entry["id"] as? String)
+            let data = try XCTUnwrap(entry["data"] as? [String: Any])
+            let read = try XCTUnwrap(SnackLog(fields: data, documentID: id))
+            XCTAssertEqual(read.documentID, id)
         }
     }
 

@@ -2,6 +2,7 @@ package kr.co.dfet.coach.app.data
 
 import kr.co.dfet.coach.domain.AuthService
 import kr.co.dfet.coach.domain.AuthUser
+import kr.co.dfet.coach.domain.SignInException
 import kr.co.dfet.coach.domain.SignInProvider
 import kr.co.dfet.coach.domain.SignInRequest
 
@@ -16,6 +17,14 @@ class PreviewAuthService : AuthService {
     override suspend fun signIn(request: SignInRequest): AuthUser = MEMBER.copy(provider = request.provider).also { currentUser = it }
 
     override suspend fun signOut() {
+        currentUser = null
+    }
+
+    override suspend fun reauthenticate() {
+        if (currentUser == null) throw SignInException(SignInException.Reason.MISSING_TOKEN)
+    }
+
+    override suspend fun deleteCurrentUser() {
         currentUser = null
     }
 

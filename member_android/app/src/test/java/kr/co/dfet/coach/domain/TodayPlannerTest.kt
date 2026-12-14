@@ -75,7 +75,7 @@ class TodayPlannerTest {
     @Test
     fun greetingFollowsTheHeroThenTheDayEnd() {
         val lunchNow = TodayPlanner.states(plans, listOf(done(SnackSlot.MORNING)), ClockTime(12, 30))
-        assertEquals(HomeGreeting("점심 스낵 시간이에요", "3분", "만 움직여요"), TodayPlanner.greeting(lunchNow))
+        assertEquals(HomeGreeting("점심 스낵 시간이에요", "1분", "만 움직여요"), TodayPlanner.greeting(lunchNow))
         assertEquals("오늘의 스낵 · 2/3", TodayPlanner.heroCaption(lunchNow))
 
         val early = TodayPlanner.states(plans, emptyList(), ClockTime(8, 0))

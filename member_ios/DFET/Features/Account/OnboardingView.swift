@@ -254,7 +254,7 @@ private struct CheckRow: View {
 }
 
 /// 펼친 동의 문서: 안내 문장, 제목과 본문을 차례로 보여 준다.
-private struct ConsentText: View {
+struct ConsentText: View {
     let document: ConsentDocument
 
     var body: some View {

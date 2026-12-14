@@ -13,7 +13,8 @@
     "days": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 28,
+      "maxItems": 112,
+      "description": "하루씩 차례로. 1학기 16주면 112일이고, 같은 주에는 날마다 같은 스낵을 넣는다",
       "items": {
         "type": "object",
         "additionalProperties": false,

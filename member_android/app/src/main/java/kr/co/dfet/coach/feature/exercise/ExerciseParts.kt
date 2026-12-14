@@ -86,7 +86,7 @@ fun ExerciseChips(exercise: Exercise, modifier: Modifier = Modifier) {
     }
 }
 
-/** 동작 순서(1, 2, 3)와 주의사항. */
+/** 동작 순서(1, 2, 3), 난이도 단계, 주의사항. */
 @Composable
 fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -102,6 +102,29 @@ fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) { Text("${index + 1}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White) }
                     Text(step, fontSize = 15.sp, color = DfColor.Ink)
+                }
+            }
+        }
+        if (exercise.levels.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "난이도 단계", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DfColor.Ink,
+                    modifier = Modifier.semantics { heading() },
+                )
+                exercise.levels.forEachIndexed { index, level ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.semantics(mergeDescendants = true) {},
+                    ) {
+                        Text(
+                            "${index + 1}단계", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DfColor.Ink,
+                            modifier = Modifier
+                                .background(DfColor.Background, CircleShape)
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                        )
+                        Text(level, fontSize = 15.sp, color = DfColor.Ink)
+                    }
                 }
             }
         }

@@ -34,6 +34,12 @@ struct LoginView: View {
                     .foregroundStyle(Color(hex: 0xFFB4AB))
                     .multilineTextAlignment(.center)
                     .padding(.top, 12)
+            } else if let notice = session.notice {
+                Text(notice)
+                    .font(.subheadline)
+                    .foregroundStyle(DFColor.onDark)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 12)
             }
             Text("처음 로그인하면 이름과 약관 동의를 받아요.")
                 .font(.footnote)

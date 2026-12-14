@@ -37,6 +37,12 @@ interface AuthService {
     val currentUser: AuthUser?
     suspend fun signIn(request: SignInRequest): AuthUser
     suspend fun signOut()
+
+    /** 회원 탈퇴 전에 같은 로그인 수단으로 한 번 더 로그인한다(최근 로그인 확인). 창을 닫으면 [SignInException.Reason.CANCELLED]. */
+    suspend fun reauthenticate()
+
+    /** 로그인 계정을 지운다. Apple 로그인이면 Apple 토큰도 철회한다. [reauthenticate] 바로 뒤에 부른다. */
+    suspend fun deleteCurrentUser()
 }
 
 /** 회원 문서 저장소. 앱에서는 Firestore, 미리보기·테스트에서는 메모리. */
@@ -47,6 +53,15 @@ interface ProfileStore {
     /** `users/{uid}`가 없으면 기존 앱과 같은 필드로 만들고, 있으면 `lastLoginAt`만 고친다. */
     suspend fun recordSignIn(user: AuthUser)
     suspend fun saveProfile(profile: MemberProfile, uid: String)
+
+    /** 내 정보에서 고친 가입 정보. 동의 시각(`agreedAt`)은 그대로 두고, 뺀 선택 정보는 필드를 지운다. */
+    suspend fun updateProfile(profile: MemberProfile, uid: String)
+
+    /**
+     * 회원 탈퇴: 스낵 기록·가입 정보·즐겨찾기를 지우고, `users/{uid}`의 이메일·이름·로그인 수단을 지운다.
+     * `users/{uid}` 문서 자체는 보안 규칙상 관리자만 지울 수 있어 남는다(서버 정리는 따로).
+     */
+    suspend fun deleteMemberData(uid: String)
 }
 
 /** 학생 / 교직원 / 기타. */
@@ -86,6 +101,41 @@ data class MemberProfile(
             ?.joinToString(" · ")
 }
 
+/** 내 정보 > 정보 고치기. 이름, 출생 연도·소속 선택 동의와 값. iOS `ProfileDraft`와 같다. */
+data class ProfileDraft(
+    val name: String,
+    val agreedOptionalInfo: Boolean,
+    val birthYear: Int?,
+    val affiliation: Affiliation?,
+) {
+    constructor(profile: MemberProfile) : this(
+        name = profile.name,
+        agreedOptionalInfo = profile.optionalInfoVersion != null,
+        birthYear = profile.birthYear,
+        affiliation = profile.affiliation,
+    )
+
+    /**
+     * 저장할 가입 정보. 이름이 비었거나 너무 길면 null.
+     * - 선택 동의를 끄면 출생 연도·소속과 동의 버전을 지운다(동의 철회).
+     * - 이미 동의했던 사람은 그때 버전을 그대로 두고, 새로 동의하면 지금 버전을 남긴다.
+     * - 이용약관·개인정보(필수) 버전과 가입 때 고른 알림 값은 바꾸지 않는다.
+     */
+    fun profile(original: MemberProfile): MemberProfile? {
+        val name = OnboardingRules.normalizedName(name) ?: return null
+        return if (agreedOptionalInfo) {
+            original.copy(
+                name = name,
+                birthYear = birthYear,
+                affiliation = affiliation,
+                optionalInfoVersion = original.optionalInfoVersion ?: ConsentVersion.OPTIONAL_INFO,
+            )
+        } else {
+            original.copy(name = name, birthYear = null, affiliation = null, optionalInfoVersion = null)
+        }
+    }
+}
+
 /** 기본 정보 입력 규칙. iOS `OnboardingRules`와 같다. */
 object OnboardingRules {
     const val NAME_MAX_LENGTH = 20
@@ -111,6 +161,7 @@ object OnboardingRules {
 class InMemoryProfileStore(initial: Map<String, MemberProfile> = emptyMap()) : ProfileStore {
     val profiles = initial.toMutableMap()
     val signIns = mutableListOf<String>()
+    val deletedMembers = mutableListOf<String>()
 
     /** 다음 호출부터 이 오류를 던진다(null이면 멈춘다). */
     var failure: Exception? = null
@@ -128,5 +179,16 @@ class InMemoryProfileStore(initial: Map<String, MemberProfile> = emptyMap()) : P
     override suspend fun saveProfile(profile: MemberProfile, uid: String) {
         failure?.let { throw it }
         profiles[uid] = profile
+    }
+
+    override suspend fun updateProfile(profile: MemberProfile, uid: String) {
+        failure?.let { throw it }
+        profiles[uid] = profile
+    }
+
+    override suspend fun deleteMemberData(uid: String) {
+        failure?.let { throw it }
+        profiles.remove(uid)
+        deletedMembers += uid
     }
 }

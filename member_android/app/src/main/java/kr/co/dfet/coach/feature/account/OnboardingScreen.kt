@@ -369,9 +369,9 @@ private fun CheckRow(
     }
 }
 
-/** 펼친 동의 문서: 안내 문장, 제목과 본문을 차례로 보여 준다. */
+/** 펼친 동의 문서: 안내 문장, 제목과 본문을 차례로 보여 준다. 내 정보의 약관 보기에서도 쓴다. */
 @Composable
-private fun ConsentText(document: ConsentDocument, modifier: Modifier = Modifier) {
+internal fun ConsentText(document: ConsentDocument, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().background(DfColor.Background, RoundedCornerShape(12.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

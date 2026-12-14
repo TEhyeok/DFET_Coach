@@ -22,11 +22,12 @@ sealed interface SessionState {
     data object Misconfigured : SessionState
 }
 
-/** [message]는 로그인·기본 정보 화면 아래에 보여 줄 안내. */
+/** [message]는 로그인·기본 정보·내 정보 화면 아래에 보여 줄 안내(실패), [notice]는 탈퇴를 마친 뒤 로그인 화면의 알림. */
 data class SessionUi(
     val state: SessionState = SessionState.Loading,
     val working: Boolean = false,
     val message: String? = null,
+    val notice: String? = null,
 ) {
     val profile: MemberProfile? get() = (state as? SessionState.Ready)?.profile
 }
@@ -58,7 +59,7 @@ class SessionController(
     suspend fun signIn(request: SignInRequest) {
         val auth = auth ?: return
         if (_ui.value.working) return
-        _ui.update { it.copy(working = true, message = null) }
+        _ui.update { it.copy(working = true, message = null, notice = null) }
         try {
             val user = auth.signIn(request)
             profiles.recordSignIn(user)
@@ -106,6 +107,60 @@ class SessionController(
         onSignedOut()
         _ui.update { SessionUi(state = SessionState.SignedOut) }
     }
+
+    /** 내 정보에서 고친 가입 정보를 저장한다. 저장하지 못하면 false([SessionUi.message]에 안내). */
+    suspend fun updateProfile(profile: MemberProfile): Boolean {
+        val user = (state as? SessionState.Ready)?.user ?: return false
+        if (_ui.value.working) return false
+        _ui.update { it.copy(working = true, message = null) }
+        try {
+            profiles.updateProfile(profile, user.uid)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            _ui.update { it.copy(working = false, message = "저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.") }
+            return false
+        }
+        _ui.update { it.copy(state = SessionState.Ready(user, profile), working = false) }
+        return true
+    }
+
+    /**
+     * 회원 탈퇴: 한 번 더 로그인 → 기록·가입 정보 지우기 → 로그인 계정 지우기 → 이 기기의 알림 정리.
+     * 다시 로그인 창을 닫으면 아무것도 지우지 않고 false. 실패하면 [SessionUi.message]에 안내하고 false.
+     */
+    suspend fun deleteAccount(): Boolean {
+        val auth = auth ?: return false
+        val user = (state as? SessionState.Ready)?.user ?: return false
+        if (_ui.value.working) return false
+        _ui.update { it.copy(working = true, message = null) }
+        try {
+            try {
+                auth.reauthenticate()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if ((e as? SignInException)?.reason != SignInException.Reason.CANCELLED) {
+                    showMessage("다시 로그인하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.")
+                }
+                return false
+            }
+            try {
+                profiles.deleteMemberData(user.uid)
+                auth.deleteCurrentUser()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                showMessage("탈퇴하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.")
+                return false
+            }
+            onSignedOut()
+            _ui.update { SessionUi(state = SessionState.SignedOut, notice = "탈퇴했어요. 운동 기록과 가입 정보를 지웠어요.") }
+            return true
+        } finally {
+            _ui.update { it.copy(working = false) }
+        }
+    }
+
+    /** 내 정보 화면에 들어올 때 지난 안내를 지운다. */
+    fun clearMessage() = _ui.update { it.copy(message = null) }
 
     private suspend fun load(user: AuthUser) {
         val next = try {

@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// 회원 #9 내 정보(홈 오른쪽 위 톱니바퀴). 가입 정보, 운동 알림, 로그아웃. 정보 고치기·검사 신청·결과는 PR 6.
+/// 회원 #9 내 정보(홈 오른쪽 위 톱니바퀴). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
+/// 검사 신청·결과는 결과 형식이 정해지면 더한다.
 struct MeView: View {
     @Environment(AppRouter.self) private var router
     @Environment(SessionModel.self) private var session
     @State private var confirmSignOut = false
+    @State private var confirmDelete = false
 
     var body: some View {
         ScrollView {
@@ -23,20 +25,51 @@ struct MeView: View {
                     .padding(20)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(DFGradient.heroCard, in: RoundedRectangle(cornerRadius: DFRadius.tile))
+
+                    NavigationLink {
+                        ProfileEditView(model: ProfileEditModel(profile: profile))
+                    } label: {
+                        MeRow(icon: "person", title: "정보 고치기")
+                    }
+                    .buttonStyle(.plain)
                 }
-                row(icon: "bell", title: "운동 알림") { router.alarmSettingsOpen = true }
-                row(icon: "rectangle.portrait.and.arrow.right", title: "로그아웃") { confirmSignOut = true }
-                Text("정보 고치기, 검사 신청·결과는 다음 단계에서 만들어요.")
-                    .font(.system(size: 13))
+                Button { router.alarmSettingsOpen = true } label: { MeRow(icon: "bell", title: "운동 알림") }
+                    .buttonStyle(.plain)
+                NavigationLink {
+                    ConsentDocumentsView()
+                } label: {
+                    MeRow(icon: "doc.text", title: "약관과 개인정보")
+                }
+                .buttonStyle(.plain)
+                Button { confirmSignOut = true } label: { MeRow(icon: "rectangle.portrait.and.arrow.right", title: "로그아웃") }
+                    .buttonStyle(.plain)
+                if let message = session.message {
+                    Text(message)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color(hex: 0xB42318))
+                        .padding(.top, 4)
+                }
+                Button("회원 탈퇴") { confirmDelete = true }
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(DFColor.mute)
-                    .padding(.top, 4)
+                    .frame(minHeight: 44)
+                    .padding(.top, 20)
+                    .disabled(session.isWorking)
             }
             .padding(20)
         }
         .background(Color.white)
+        .overlay {
+            if session.isWorking {
+                ProgressView().tint(DFColor.ink)
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: DFRadius.card))
+            }
+        }
         .navigationTitle("내 정보")
         .navigationBarTitleDisplayMode(.inline)
         .hidesTabBar()
+        .onAppear { session.message = nil }
         .confirmationDialog("로그아웃할까요?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("로그아웃", role: .destructive) {
                 let (router, session) = (router, session)
@@ -49,27 +82,41 @@ struct MeView: View {
         } message: {
             Text("이 휴대폰의 운동 알림도 꺼져요. 기록은 계정에 남아 있어요.")
         }
-    }
-
-    private func row(icon: String, title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(DFColor.ink)
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-                Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(DFColor.ink)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(DFColor.tabInactive)
-                    .accessibilityHidden(true)
+        .confirmationDialog("회원 탈퇴할까요?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("탈퇴하기", role: .destructive) {
+                let (router, session) = (router, session)
+                Task {
+                    if await session.deleteAccount() { router.selectedTab = .today }
+                }
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 56)
-            .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+        } message: {
+            Text("운동 기록, 가입 정보, 즐겨찾기를 지우고 계정을 없애요. 되돌릴 수 없어요. 확인을 위해 한 번 더 로그인해요.")
         }
-        .buttonStyle(.plain)
+    }
+}
+
+/// 내 정보의 한 줄(아이콘, 제목, 오른쪽 화살표).
+private struct MeRow: View {
+    let icon: String
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(DFColor.ink)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(DFColor.ink)
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(DFColor.tabInactive)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 56)
+        .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+        .contentShape(Rectangle())
     }
 }

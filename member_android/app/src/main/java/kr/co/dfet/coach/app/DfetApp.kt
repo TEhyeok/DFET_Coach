@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import kr.co.dfet.coach.domain.AuthUser
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionState
+import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.feature.account.ConfigMissingScreen
 import kr.co.dfet.coach.feature.account.LaunchScreen
 import kr.co.dfet.coach.feature.account.LoginScreen
@@ -49,6 +50,7 @@ import kr.co.dfet.coach.feature.library.LibraryViewModel
 import kr.co.dfet.coach.feature.player.PlayerScreen
 import kr.co.dfet.coach.feature.player.PlayerViewModel
 import kr.co.dfet.coach.feature.records.RecordsScreen
+import kr.co.dfet.coach.feature.records.RecordsViewModel
 import kr.co.dfet.coach.feature.today.TodayScreen
 import kr.co.dfet.coach.feature.today.TodayViewModel
 import kr.co.dfet.coach.ui.components.LineIcon
@@ -82,7 +84,7 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
                 container.scope.launch { container.session.completeOnboarding(profile) }
             }
         }
-        is SessionState.Ready -> MainContent(router, container, state.user, state.profile, signOut)
+        is SessionState.Ready -> MainContent(router, container, session, state.user, state.profile, signOut)
         is SessionState.Offline -> OfflineScreen(
             onRetry = { container.scope.launch { container.session.retry() } },
             onSignOut = signOut,
@@ -100,6 +102,7 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
 private fun MainContent(
     router: AppRouter,
     container: AppContainer,
+    session: SessionUi,
     user: AuthUser,
     profile: MemberProfile,
     onSignOut: () -> Unit,
@@ -107,6 +110,7 @@ private fun MainContent(
     val state by router.state.collectAsStateWithLifecycle()
     val today: TodayViewModel = viewModel(key = "today-${user.uid}", factory = TodayViewModel.factory(container))
     val library: LibraryViewModel = viewModel(key = "library-${user.uid}", factory = LibraryViewModel.factory(container))
+    val records: RecordsViewModel = viewModel(key = "records-${user.uid}", factory = RecordsViewModel.factory(container))
     val todayState by today.state.collectAsStateWithLifecycle()
     val libraryState by library.state.collectAsStateWithLifecycle()
 
@@ -119,7 +123,7 @@ private fun MainContent(
         when (state.tab) {
             AppTab.TODAY -> today.load()
             AppTab.LIBRARY -> library.load()
-            AppTab.RECORDS -> Unit
+            AppTab.RECORDS -> records.load()
         }
     }
     // 홈 즐겨찾기의 '전체 보기': 라이브러리를 즐겨찾기만 보이게 연다.
@@ -139,6 +143,12 @@ private fun MainContent(
         PlayerScreen(
             viewModel = player,
             onClose = { router.closePlayer() },
+            // 라이브러리·홈에서 연 동작 상세도 닫고 홈 첫 화면으로.
+            onHome = {
+                today.open(null)
+                library.open(null)
+                router.goHome()
+            },
             onAlarmSettings = { router.closePlayer(openAlarmSettings = true) },
         )
         return
@@ -155,7 +165,27 @@ private fun MainContent(
 
     if (state.meOpen) {
         BackHandler(onBack = router::closeMe)
-        MeScreen(profile = profile, onBack = router::closeMe, onAlarmSettings = router::openAlarmSettings, onSignOut = onSignOut)
+        MeScreen(
+            profile = profile,
+            session = session,
+            consentDocuments = container.consentDocuments,
+            onBack = router::closeMe,
+            onAlarmSettings = router::openAlarmSettings,
+            onSignOut = onSignOut,
+            onSaveProfile = { changed, onSaved ->
+                container.scope.launch { if (container.session.updateProfile(changed)) onSaved() }
+            },
+            onDeleteAccount = {
+                container.scope.launch {
+                    // 탈퇴하면 로그인 화면으로 바뀐다. 다음에 로그인하는 사람은 홈에서 시작한다.
+                    if (container.session.deleteAccount()) {
+                        router.closeMe()
+                        router.select(AppTab.TODAY)
+                    }
+                }
+            },
+            onClearMessage = container.session::clearMessage,
+        )
         return
     }
 
@@ -182,7 +212,7 @@ private fun MainContent(
                 modifier = modifier,
             )
             AppTab.LIBRARY -> LibraryScreen(viewModel = library, onStart = router::startPlayer, modifier = modifier)
-            AppTab.RECORDS -> RecordsScreen(modifier)
+            AppTab.RECORDS -> RecordsScreen(viewModel = records, modifier = modifier)
         }
     }
 }

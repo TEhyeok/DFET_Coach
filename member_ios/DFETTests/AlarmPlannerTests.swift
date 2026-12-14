@@ -8,11 +8,12 @@ final class SnackScheduleTests: XCTestCase {
     private let sessions = SessionCatalog.bundled
 
     func testProgramRotatesFromStartDate() {
-        XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-01")[.morning], "wake-up")
-        // 2027-03-18 = 17일 뒤 = days[3]
-        XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-18")[.lunch], "lower-body")
-        // 시작일보다 앞선 날도 돈다: 2027-02-28 = −1일 = days[6]
-        XCTAssertEqual(program.sessionIDs(dateKey: "2027-02-28")[.afternoon], "desk-unwind")
+        XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-01")[.morning], "w01-morning")
+        // 2027-03-18 = 17일 뒤 = days[17] = 3주차
+        XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-18")[.lunch], "w03-lunch")
+        // 시작일보다 앞선 날도 돈다: 2027-02-28 = −1일 = days[111] = 16주차
+        XCTAssertEqual(program.sessionIDs(dateKey: "2027-02-28")[.afternoon], "w16-afternoon")
+        XCTAssertEqual(program.days.count, 112)
     }
 
     func testPlansUseUserTimesAndOnlySlotsThatAreOn() {
@@ -23,17 +24,21 @@ final class SnackScheduleTests: XCTestCase {
                                         catalog: catalog, sessions: sessions)
         XCTAssertEqual(plans.map(\.slot), [.lunch, .afternoon])
         XCTAssertEqual(plans.first?.time, ClockTime(hour: 13, minute: 10))
-        XCTAssertEqual(plans.last?.routine.id, "desk-unwind")
+        XCTAssertEqual(plans.last?.routine.id, "w03-afternoon")
     }
 
     func testSessionsResolveMovesAndDropUnknownExercises() throws {
         let plans = SnackSchedule.plans(dateKey: "2027-03-18", program: program, settings: AlarmSettings(),
                                         catalog: catalog, sessions: sessions)
         let lower = try XCTUnwrap(plans.first { $0.slot == .lunch }?.routine)
-        XCTAssertEqual(lower.title, "하체 깨우기")
-        XCTAssertEqual(lower.moves.map(\.exercise.id), ["chair-squat", "calf-raise", "march-in-place"])
-        XCTAssertEqual(lower.totalSeconds, 170) // 50 × 3 + 쉬기 10 × 2
+        XCTAssertEqual(lower.title, "근력 운동")
+        XCTAssertEqual(lower.moves.map(\.exercise.id), ["calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"])
+        XCTAssertEqual(lower.totalSeconds, 205) // 40 × 4 + 쉬기 15 × 3
         XCTAssertEqual(lower.minutes, 3)
+        // 3주차(적응)는 1단계: 단계 이름과 그 단계에서 바꾸는 점
+        XCTAssertEqual(lower.moves.map(\.level), [1, 1, 1, 1])
+        XCTAssertEqual(lower.moves.first?.levelLabel, "1단계")
+        XCTAssertEqual(lower.moves.first?.levelText, "두 발로")
 
         let byID = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
         let partial = SnackSession(id: "p", title: "일부", restSeconds: 10,
@@ -109,7 +114,7 @@ final class AlarmPlannerTests: XCTestCase {
     func testAlarmTextHasOnlySnackNameAndTimeAndOpensPlayer() throws {
         let lunch = try XCTUnwrap(upcoming(days: 1).first)
         XCTAssertEqual(lunch.title, "점심 스낵 운동 시간이에요")
-        XCTAssertEqual(lunch.body, "하체 깨우기 3분. 누르면 바로 시작해요.")
+        XCTAssertEqual(lunch.body, "근력 운동 3분. 누르면 바로 시작해요.")
         XCTAssertEqual(lunch.link.absoluteString, "dfet://player?date=2027-03-18&slot=lunch")
         XCTAssertEqual(lunch.fireAt, Date(timeIntervalSince1970: 1_805_340_600)) // 2027-03-18 12:30 KST
     }
@@ -132,7 +137,7 @@ final class AlarmSyncTests: XCTestCase {
         var first = await scheduler.scheduled.first?.id
         XCTAssertEqual(first, "snack-2027-03-18-lunch")
 
-        try await repo.save(SnackLog(date: "2027-03-18", slot: .lunch, sessionID: "lower-body", completed: true))
+        try await repo.save(SnackLog(date: "2027-03-18", slot: .lunch, sessionID: "w03-lunch", completed: true))
         await sync.resync()
         first = await scheduler.scheduled.first?.id
         XCTAssertEqual(first, "snack-2027-03-18-afternoon")

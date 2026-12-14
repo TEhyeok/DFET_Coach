@@ -2,21 +2,21 @@ import Foundation
 
 /// 운동 목록의 '시간' 거르기.
 enum DurationRange: String, CaseIterable, Sendable {
-    case upTo2, from3to4, from5
+    case upTo1, two, from3
 
     var label: String {
         switch self {
-        case .upTo2: "2분 이하"
-        case .from3to4: "3~4분"
-        case .from5: "5분 이상"
+        case .upTo1: "1분"
+        case .two: "2분"
+        case .from3: "3분 이상"
         }
     }
 
     func contains(minutes: Int) -> Bool {
         switch self {
-        case .upTo2: minutes <= 2
-        case .from3to4: (3...4).contains(minutes)
-        case .from5: minutes >= 5
+        case .upTo1: minutes <= 1
+        case .two: minutes == 2
+        case .from3: minutes >= 3
         }
     }
 }

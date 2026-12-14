@@ -1,0 +1,24 @@
+[
+  {
+    "id": "2027-03-18_lunch",
+    "data": {
+      "schemaVersion": 1,
+      "date": "2027-03-18",
+      "slot": "lunch",
+      "exerciseId": "chair-squat",
+      "completed": true,
+      "feeling": "okay",
+      "source": "notification"
+    }
+  },
+  {
+    "id": "4b0f6d2e-8c1a-4f3e-9a57-1d2c3b4a5e6f",
+    "data": {
+      "schemaVersion": 1,
+      "date": "2027-03-18",
+      "exerciseId": "neck-shoulder-stretch",
+      "completed": false,
+      "source": "library"
+    }
+  }
+]

@@ -20,6 +20,8 @@ final class PlayerModel {
     private(set) var completedToday = 0
     private(set) var nextAlarm: SlotPlan?
     private(set) var saveError: String?
+    /// 운동 목록에서 연 운동의 기록 ID(완료할 때 정한다).
+    private(set) var entryID: String?
 
     let request: PlayerRequest
     private let repository: any SnackRepository
@@ -61,24 +63,22 @@ final class PlayerModel {
 
     func complete() async {
         guard let exercise else { return }
+        // 시간대 없는 기록(운동 목록)은 ID를 여기서 정해 두고, 느낌을 고르면 같은 ID로 덮어쓴다.
+        if slotPlan == nil, entryID == nil { entryID = SnackLog.newEntryID() }
         let log = SnackLog(date: request.date, slot: slotPlan?.slot, exerciseID: exercise.id,
-                           completed: true, feeling: nil, source: request.source)
+                           completed: true, feeling: nil, source: request.source, entryID: entryID)
         if await save(log) {
             await loadDoneSummary()
             phase = .done
         }
     }
 
-    /// 완료 화면에서 느낌을 고르거나, 같은 것을 다시 눌러 지운다. 같은 날짜·시간대 기록을 덮어쓴다.
+    /// 완료 화면에서 느낌을 고르거나, 같은 것을 다시 눌러 지운다. 완료 때 저장한 기록을 덮어쓴다.
     func choose(_ option: Feeling) async {
         let picked: Feeling? = feeling == option ? nil : option
-        guard let exercise, let slot = slotPlan?.slot else {
-            // 시간대 없는 기록(운동 목록)은 덮어쓸 열쇠가 없어 화면에만 남긴다. PR 4에서 기록 ID로 고친다.
-            feeling = picked
-            return
-        }
-        let log = SnackLog(date: request.date, slot: slot, exerciseID: exercise.id,
-                           completed: true, feeling: picked, source: request.source)
+        guard let exercise else { return }
+        let log = SnackLog(date: request.date, slot: slotPlan?.slot, exerciseID: exercise.id,
+                           completed: true, feeling: picked, source: request.source, entryID: entryID)
         if await save(log) { feeling = picked }
     }
 

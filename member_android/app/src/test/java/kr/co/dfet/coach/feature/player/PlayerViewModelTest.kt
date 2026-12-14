@@ -14,6 +14,7 @@ import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -80,6 +81,14 @@ class PlayerViewModelTest {
         assertEquals(1, logs.size)
         assertNull(logs.first().slot)
         assertEquals(SnackLog.Source.LIBRARY, logs.first().source)
+        assertNotNull(logs.first().documentId)
+
+        // 느낌은 같은 기록을 고친다(새 기록을 쌓지 않는다).
+        vm.choose(Feeling.EASY)
+        val updated = repo.logs(date)
+        assertEquals(1, updated.size)
+        assertEquals(Feeling.EASY, updated.first().feeling)
+        assertEquals(logs.first().documentId, updated.first().documentId)
     }
 
     @Test

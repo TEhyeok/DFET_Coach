@@ -5,5 +5,5 @@ local.properties
 *.iml
 .kotlin/
 captures/
-# Firebase 설정은 PR 4에서 다룬다.
+# ADR-019: Firebase 설정 파일은 커밋하지 않는다(README의 Firebase 연결).
 app/google-services.json

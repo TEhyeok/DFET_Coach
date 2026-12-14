@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/snack/profile.schema.json",
+  "title": "SnackProfile",
+  "description": "스낵 운동 가입 정보. Firestore users/{uid}/snack/profile. 회원 본인만 읽고 쓴다(보안 규칙의 users 하위 컬렉션 규칙).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "termsVersion", "privacyVersion", "alarmOptIn"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 20, "description": "앞뒤 공백을 뺀 이름" },
+    "birthYear": { "type": "integer", "minimum": 1900, "maximum": 2100, "description": "고르지 않으면 필드가 없다" },
+    "affiliation": { "enum": ["student", "staff", "other"], "description": "학생 / 교직원 / 기타. 고르지 않으면 필드가 없다" },
+    "termsVersion": { "type": "string", "minLength": 1, "description": "동의한 이용약관 버전" },
+    "privacyVersion": { "type": "string", "minLength": 1, "description": "동의한 개인정보 수집·이용 버전" },
+    "alarmOptIn": { "type": "boolean", "description": "가입할 때 운동 알림 받기를 골랐는지. 실제 알림 설정은 기기마다 따로 있다" },
+    "agreedAt": { "description": "동의 시각. 앱이 서버 시각(serverTimestamp)으로 쓴다" }
+  }
+}

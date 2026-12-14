@@ -1,7 +1,8 @@
 import Foundation
 
 /// 회원 #8 운동 알림 설정. 처음에는 꺼져 있고(옵트인), 이용자가 켜야 알림이 온다.
-/// PR 4에서 Firestore `users/{uid}/snack/settings`와 맞춘다. Android `AlarmSettings`와 같다.
+/// 휴대폰마다 알림을 따로 예약하므로 기기에만 저장한다(가입 때 고른 값만 가입 정보 `alarmOptIn`에 남는다).
+/// Android `AlarmSettings`와 같다.
 struct AlarmSettings: Codable, Sendable, Equatable {
     var enabled = false
     var times: [SnackSlot: ClockTime] = AlarmSettings.defaultTimes

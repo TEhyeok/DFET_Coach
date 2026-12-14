@@ -1,0 +1,322 @@
+package kr.co.dfet.coach.feature.account
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kr.co.dfet.coach.app.alarm.SnackNotifications
+import kr.co.dfet.coach.domain.Affiliation
+import kr.co.dfet.coach.domain.DayKey
+import kr.co.dfet.coach.domain.MemberProfile
+import kr.co.dfet.coach.domain.OnboardingDraft
+import kr.co.dfet.coach.domain.OnboardingDraft.Step
+import kr.co.dfet.coach.domain.OnboardingRules
+import kr.co.dfet.coach.domain.SessionUi
+import kr.co.dfet.coach.ui.theme.DfColor
+import kr.co.dfet.coach.ui.theme.DfShape
+import kr.co.dfet.coach.ui.theme.InfoChip
+import java.time.Instant
+
+/**
+ * 회원 #2 기본 정보. 질문 하나씩 넘기고, 넘어갈 때 0.25초 동안 옆으로 민다. iOS `OnboardingView`와 같다.
+ * 알림 받기를 골랐으면 시작하기 전에 휴대폰 알림 권한을 묻는다(거절해도 시작한다).
+ */
+@Composable
+fun OnboardingScreen(viewModel: OnboardingViewModel, ui: SessionUi, onFinish: (MemberProfile) -> Unit) {
+    val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var pending by remember { mutableStateOf<MemberProfile?>(null) }
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pending?.let(onFinish)
+        pending = null
+    }
+    val start: () -> Unit = {
+        draft.profile?.let { profile ->
+            if (profile.alarmOptIn && Build.VERSION.SDK_INT >= 33 && !SnackNotifications.canPost(context)) {
+                pending = profile
+                askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                onFinish(profile)
+            }
+        }
+    }
+    val next: () -> Unit = { if (draft.isLastStep) start() else viewModel.update { it.next() } }
+    BackHandler(enabled = draft.step != Step.NAME) { viewModel.update { it.back() } }
+
+    Column(Modifier.fillMaxSize().background(DfColor.Background).systemBarsPadding().imePadding().padding(20.dp)) {
+        Header(draft, onBack = { viewModel.update { it.back() } })
+        AnimatedContent(
+            targetState = draft.step,
+            transitionSpec = {
+                val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                (slideInHorizontally(tween(250)) { it * direction / 3 } + fadeIn(tween(250))) togetherWith
+                    (slideOutHorizontally(tween(250)) { -it * direction / 3 } + fadeOut(tween(250)))
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            label = "onboarding-step",
+        ) { step ->
+            when (step) {
+                Step.NAME -> NameStep(draft.name, onChange = { name -> viewModel.update { it.copy(name = name) } }, onDone = next)
+                Step.BIRTH_YEAR -> BirthYearStep(draft.birthYear) { year -> viewModel.update { it.copy(birthYear = year) } }
+                Step.AFFILIATION -> AffiliationStep(draft.affiliation) { a -> viewModel.update { it.copy(affiliation = a) } }
+                Step.CONSENT -> ConsentStep(draft, viewModel::update)
+            }
+        }
+        ui.message?.let {
+            Text(it, fontSize = 14.sp, color = ErrorText, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+        }
+        PrimaryButton(
+            text = if (draft.isLastStep) "시작하기" else "다음",
+            onClick = next,
+            enabled = draft.canContinue,
+            working = ui.working,
+        )
+    }
+}
+
+@Composable
+private fun Header(draft: OnboardingDraft, onBack: () -> Unit) {
+    Column(Modifier.padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = onBack,
+                enabled = draft.step != Step.NAME,
+                modifier = Modifier.alpha(if (draft.step == Step.NAME) 0f else 1f),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "이전", tint = DfColor.Text)
+            }
+            Box(Modifier.weight(1f))
+            Text("${draft.stepNumber}/${draft.stepCount}", fontSize = 14.sp, color = DfColor.TextSecondary)
+        }
+        LinearProgressIndicator(
+            progress = { draft.stepNumber / draft.stepCount.toFloat() },
+            color = DfColor.Navy,
+            trackColor = DfColor.Divider,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun StepTitle(title: String, detail: String, optional: Boolean = false) {
+    Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = DfColor.Text)
+            if (optional) InfoChip("선택")
+        }
+        Text(detail, fontSize = 14.sp, color = DfColor.TextSecondary)
+    }
+}
+
+@Composable
+private fun NameStep(name: String, onChange: (String) -> Unit, onDone: () -> Unit) {
+    Column {
+        StepTitle("이름을 알려 주세요", "운동 기록에 이 이름이 보여요.")
+        OutlinedTextField(
+            value = name,
+            onValueChange = onChange,
+            placeholder = { Text("이름") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = { onDone() }),
+            shape = DfShape.Card,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = DfColor.Navy,
+                unfocusedBorderColor = DfColor.Border,
+                focusedContainerColor = DfColor.Surface,
+                unfocusedContainerColor = DfColor.Surface,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            "${name.trim().length}/${OnboardingRules.NAME_MAX_LENGTH}",
+            fontSize = 12.sp,
+            color = DfColor.TextSecondary,
+            modifier = Modifier.align(Alignment.End).padding(top = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun BirthYearStep(selected: Int?, onSelect: (Int?) -> Unit) {
+    val years = remember { OnboardingRules.birthYears(DayKey.of(Instant.now()).take(4).toInt()) }
+    Column {
+        StepTitle("태어난 해를 골라 주세요", "고르지 않아도 돼요.", optional = true)
+        LazyColumn(
+            Modifier.fillMaxWidth().background(DfColor.Surface, DfShape.Card).border(1.dp, DfColor.Border, DfShape.Card),
+        ) {
+            item { ChoiceRow("고르지 않음", selected == null) { onSelect(null) } }
+            items(years, key = { it }) { year -> ChoiceRow("${year}년", selected == year) { onSelect(year) } }
+        }
+    }
+}
+
+@Composable
+private fun AffiliationStep(selected: Affiliation?, onSelect: (Affiliation?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        StepTitle("소속을 골라 주세요", "고르지 않아도 돼요. 다시 누르면 선택이 풀려요.", optional = true)
+        Affiliation.entries.forEach { option ->
+            val on = selected == option
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .background(DfColor.Surface, DfShape.Card)
+                    .border(if (on) 1.5.dp else 1.dp, if (on) DfColor.Navy else DfColor.Border, DfShape.Card)
+                    .clickable(role = Role.RadioButton) { onSelect(if (on) null else option) }
+                    .padding(horizontal = 16.dp),
+            ) {
+                Text(option.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = DfColor.Text, modifier = Modifier.weight(1f))
+                CheckMark(on)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConsentStep(draft: OnboardingDraft, update: ((OnboardingDraft) -> OnboardingDraft) -> Unit) {
+    Column {
+        StepTitle("약관에 동의해 주세요", "필수 항목에 동의해야 시작할 수 있어요.")
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(DfColor.Surface, DfShape.Card)
+                .border(1.dp, DfColor.Border, DfShape.Card)
+                .padding(horizontal = 16.dp),
+        ) {
+            CheckRow("모두 동의해요", draft.allAgreed, bold = true) { update { it.withAllAgreed(!it.allAgreed) } }
+            HorizontalDivider(color = DfColor.Divider)
+            CheckRow("이용약관 동의", draft.agreedTerms, tag = "필수") { update { it.copy(agreedTerms = !it.agreedTerms) } }
+            CheckRow("개인정보 수집·이용 동의", draft.agreedPrivacy, tag = "필수") {
+                update { it.copy(agreedPrivacy = !it.agreedPrivacy) }
+            }
+            CheckRow(
+                "운동 알림 받기",
+                draft.alarmOptIn,
+                tag = "선택",
+                detail = "처음에는 꺼져 있어요. 켜면 정한 시간에 알림이 와요.",
+            ) { update { it.copy(alarmOptIn = !it.alarmOptIn) } }
+        }
+        Text(
+            "혈액·장 검사에 필요한 건강 정보는 지금 받지 않아요. 검사를 신청할 때 따로 동의를 받아요.",
+            fontSize = 13.sp,
+            color = DfColor.TextSecondary,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, on: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp),
+    ) {
+        Text(
+            label,
+            fontSize = 16.sp,
+            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (on) DfColor.Navy else DfColor.Text,
+            modifier = Modifier.weight(1f),
+        )
+        if (on) CheckMark(true)
+    }
+}
+
+@Composable
+private fun CheckRow(
+    title: String,
+    on: Boolean,
+    tag: String? = null,
+    detail: String? = null,
+    bold: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Checkbox, onClick = onClick)
+            .padding(vertical = 14.dp),
+    ) {
+        CheckMark(on)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                tag?.let {
+                    Text("[$it]", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (it == "필수") DfColor.Navy else DfColor.TextSecondary)
+                }
+                Text(title, fontSize = if (bold) 16.sp else 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, color = DfColor.Text)
+            }
+            detail?.let { Text(it, fontSize = 12.sp, color = DfColor.TextSecondary) }
+        }
+    }
+}
+
+/** 선택 표시: 켜지면 남색 체크, 꺼지면 빈 원. */
+@Composable
+private fun CheckMark(on: Boolean) {
+    if (on) {
+        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = DfColor.Navy, modifier = Modifier.size(24.dp))
+    } else {
+        Box(Modifier.size(24.dp).padding(2.dp).border(2.dp, DfColor.Border, CircleShape))
+    }
+}

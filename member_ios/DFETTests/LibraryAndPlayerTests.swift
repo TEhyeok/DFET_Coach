@@ -101,6 +101,14 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(logs.count, 1)
         XCTAssertNil(logs.first?.slot)
         XCTAssertEqual(logs.first?.source, .library)
+        XCTAssertNotNil(logs.first?.documentID)
+
+        // 느낌은 같은 기록을 고친다(새 기록을 쌓지 않는다).
+        await model.choose(.easy)
+        let updated = try await repo.logs(dateKey: "2027-03-18")
+        XCTAssertEqual(updated.count, 1)
+        XCTAssertEqual(updated.first?.feeling, .easy)
+        XCTAssertEqual(updated.first?.documentID, logs.first?.documentID)
     }
 
     func testUnknownExerciseIsNotFound() async {

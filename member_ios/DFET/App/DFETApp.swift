@@ -1,44 +1,34 @@
+@preconcurrency import GoogleSignIn
 import SwiftUI
 
 @main
 struct DFETApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
-    private let services = AppServices()
+    private let services: AppServices
+    @State private var session: SessionModel
+
+    init() {
+        let services = AppServices.make()
+        self.services = services
+        _session = State(initialValue: services.makeSession())
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView(services: services)
                 .environment(appDelegate.router)
-                .onOpenURL { appDelegate.router.open($0) }
+                .environment(session)
+                .task { await session.start() }
+                .onOpenURL { url in
+                    // Google 로그인 창이 돌아오는 주소면 GoogleSignIn이 받는다.
+                    if services.mode == .live, GIDSignIn.sharedInstance.handle(url) { return }
+                    appDelegate.router.open(url)
+                }
         }
         .onChange(of: scenePhase) { _, phase in
-            // 앱을 열 때마다 알림 예약을 오늘 기준으로 다시 맞춘다(예약은 14일치).
-            if phase == .active { Task { await services.alarmSync.resync() } }
+            // 앱을 열 때마다 알림 예약을 오늘 기준으로 다시 맞춘다(예약은 14일치). 로그인 전에는 알림이 없다.
+            if phase == .active, session.profile != nil { Task { await services.alarmSync.resync() } }
         }
     }
-}
-
-/// 의존성을 한곳에서 만든다. PR 4에서 Firestore 저장소로 바꾼다.
-struct AppServices: Sendable {
-    let alarmSettings: any AlarmSettingsStore
-    let repository: any SnackRepository
-    let alarmSync: AlarmSync
-
-    init(alarmSettings: any AlarmSettingsStore = UserDefaultsAlarmSettingsStore(),
-         scheduler: any AlarmScheduler = UserNotificationScheduler()) {
-        self.alarmSettings = alarmSettings
-        let repository = PreviewSnackRepository(settings: alarmSettings)
-        self.repository = repository
-        self.alarmSync = AlarmSync(repository: repository, settings: alarmSettings, scheduler: scheduler)
-    }
-
-    /// 미리보기용: 기기에 아무것도 남기지 않는다.
-    static var preview: AppServices {
-        AppServices(alarmSettings: InMemoryAlarmSettingsStore(AlarmSettings(enabled: true)), scheduler: NoAlarmScheduler())
-    }
-}
-
-struct NoAlarmScheduler: AlarmScheduler {
-    func replace(_ requests: [AlarmRequest]) async {}
 }

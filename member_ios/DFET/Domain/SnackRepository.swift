@@ -1,13 +1,13 @@
 import Foundation
 
-/// 데이터 출처를 감춘다. 지금은 미리보기 데이터, PR 4에서 Firestore 구현을 붙인다.
+/// 데이터 출처를 감춘다. 앱은 Firestore(`Data/FirestoreStores.swift`), 미리보기·테스트는 아래 메모리 저장소.
 /// 날짜는 모두 서울 기준 "yyyy-MM-dd" 키로 주고받는다.
 protocol SnackRepository: Sendable {
     /// 그날의 시간대별 운동(편성 + 이용자가 고른 시각). 켠 시간대만.
     func plans(dateKey: String) async throws -> [SlotPlan]
     func logs(dateKey: String) async throws -> [SnackLog]
     func exercises() async throws -> [Exercise]
-    /// 같은 날짜·시간대 기록은 덮어쓴다. 시간대가 없는 기록(운동 목록)은 쌓인다.
+    /// 같은 문서 ID(`documentID`)의 기록은 덮어쓰고, 나머지는 쌓인다.
     func save(_ log: SnackLog) async throws
     func favoriteIDs() async throws -> Set<String>
     func setFavorite(_ exerciseID: String, _ isFavorite: Bool) async throws
@@ -53,7 +53,7 @@ actor PreviewSnackRepository: SnackRepository {
 
     func save(_ log: SnackLog) async throws {
         var day = try await logs(dateKey: log.date)
-        if let slot = log.slot, let index = day.firstIndex(where: { $0.slot == slot }) {
+        if let id = log.documentID, let index = day.firstIndex(where: { $0.documentID == id }) {
             day[index] = log
         } else {
             day.append(log)

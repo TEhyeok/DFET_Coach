@@ -1,6 +1,31 @@
 import SwiftUI
 
+/// 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → 앱.
 struct RootView: View {
+    let services: AppServices
+    @Environment(SessionModel.self) private var session
+
+    var body: some View {
+        switch session.state {
+        case .loading:
+            LaunchView()
+        case .signedOut:
+            LoginView(usesSystemAppleButton: services.mode == .live)
+        case let .onboarding(user):
+            OnboardingView(model: OnboardingModel(suggestedName: user.displayName))
+                .id(user.uid)
+        case .ready:
+            MainTabs(services: services)
+        case .offline:
+            OfflineView()
+        case .misconfigured:
+            ConfigMissingView()
+        }
+    }
+}
+
+/// 로그인과 기본 정보를 마친 뒤의 네 탭.
+struct MainTabs: View {
     let services: AppServices
     @Environment(AppRouter.self) private var router
 
@@ -21,6 +46,8 @@ struct RootView: View {
                 .tag(AppTab.me)
         }
         .tint(DFColor.navy)
+        // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
+        .task { await services.alarmSync.resync() }
         .fullScreenCover(item: $router.player, onDismiss: {
             router.playerClosed += 1
             // 운동을 마치거나 건너뛰면 그 시간대 알림을 지운다.
@@ -35,6 +62,10 @@ struct RootView: View {
 }
 
 #Preview {
-    RootView(services: .preview)
+    let services = AppServices.preview
+    let session = services.makeSession()
+    return RootView(services: services)
         .environment(AppRouter())
+        .environment(session)
+        .task { await session.start() }
 }

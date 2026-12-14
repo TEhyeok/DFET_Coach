@@ -5,6 +5,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// ADR-019: google-services.json은 커밋하지 않는다. 주인이 app/에 두면 플러그인이 Firebase 설정을 만든다.
+// 없으면(CI 기본) Firebase 없이 빌드되고, 앱은 디버그에서 미리보기 모드, 릴리스에서 설정 오류 화면을 보여 준다.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     // 기존 Flutter 회원 앱과 같은 패키지: 스토어에서 같은 앱의 새 버전으로 교체한다.
     namespace = "kr.co.dfet.coach"
@@ -54,6 +60,17 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    // App Check: 디버그는 디버그 토큰, 릴리스는 Play Integrity(src/debug, src/release의 AppCheckProviders).
+    implementation(libs.firebase.appcheck)
+    debugImplementation(libs.firebase.appcheck.debug)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

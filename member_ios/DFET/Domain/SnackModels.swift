@@ -130,7 +130,7 @@ struct SlotPlan: Identifiable, Sendable, Hashable {
 }
 
 /// 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록. Firestore `users/{uid}/snackLogs/{date}_{slot}`.
-/// 운동 목록에서 따로 한 운동은 시간대가 없어 `slot`이 nil이다.
+/// 운동 목록에서 따로 한 운동은 시간대가 없어 `slot`이 nil이고, 앱이 만든 `entryID`(UUID)로 저장한다.
 struct SnackLog: Codable, Sendable, Hashable {
     enum Source: String, Codable, Sendable { case notification, today, library }
 
@@ -140,4 +140,8 @@ struct SnackLog: Codable, Sendable, Hashable {
     let completed: Bool
     var feeling: Feeling? = nil
     var source: Source = .today
+    /// 시간대 없는 기록의 문서 ID. 완료 뒤 느낌을 고르면 같은 ID로 덮어쓴다.
+    var entryID: String? = nil
+
+    static func newEntryID() -> String { UUID().uuidString.lowercased() }
 }

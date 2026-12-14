@@ -90,7 +90,7 @@ data class SlotPlan(val slot: SnackSlot, val time: ClockTime, val exercise: Exer
 
 /**
  * 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록. Firestore `users/{uid}/snackLogs/{date}_{slot}`.
- * 운동 목록에서 따로 한 운동은 시간대가 없어 [slot]이 null이다.
+ * 운동 목록에서 따로 한 운동은 시간대가 없어 [slot]이 null이고, 앱이 만든 [entryId](UUID)로 저장한다.
  */
 data class SnackLog(
     val date: String,
@@ -99,6 +99,23 @@ data class SnackLog(
     val completed: Boolean,
     val feeling: Feeling? = null,
     val source: Source = Source.TODAY,
+    /** 시간대 없는 기록의 문서 ID. 완료 뒤 느낌을 고르면 같은 ID로 덮어쓴다. */
+    val entryId: String? = null,
 ) {
-    enum class Source { NOTIFICATION, TODAY, LIBRARY }
+    enum class Source(val key: String) {
+        NOTIFICATION("notification"),
+        TODAY("today"),
+        LIBRARY("library");
+
+        companion object {
+            fun fromKey(key: String?): Source? = entries.firstOrNull { it.key == key }
+        }
+    }
+
+    /** 시간대 기록은 `{date}_{slot}`이라 같은 날 같은 시간대를 덮어쓴다. 운동 목록 기록은 [entryId]. */
+    val documentId: String? get() = slot?.let { "${date}_${it.key}" } ?: entryId
+
+    companion object {
+        fun newEntryId(): String = java.util.UUID.randomUUID().toString()
+    }
 }

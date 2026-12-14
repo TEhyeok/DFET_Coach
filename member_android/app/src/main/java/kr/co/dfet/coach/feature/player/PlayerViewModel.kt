@@ -32,6 +32,8 @@ data class PlayerUiState(
     val completedToday: Int = 0,
     val nextAlarm: SlotPlan? = null,
     val saveError: String? = null,
+    /** 운동 목록에서 연 운동의 기록 ID(완료할 때 정한다). */
+    val entryId: String? = null,
 ) {
     /** "점심 스낵 운동 · 3분" 또는 "운동 · 3분" */
     val headerTitle: String
@@ -79,25 +81,25 @@ class PlayerViewModel(
     suspend fun complete() {
         val s = _state.value
         val exercise = s.exercise ?: return
-        val log = SnackLog(request.date, s.slotPlan?.slot, exercise.id, completed = true, source = request.source)
+        // 시간대 없는 기록(운동 목록)은 ID를 여기서 정해 두고, 느낌을 고르면 같은 ID로 덮어쓴다.
+        val entryId = if (s.slotPlan == null) s.entryId ?: SnackLog.newEntryId() else null
+        _state.update { it.copy(entryId = entryId) }
+        val log = SnackLog(request.date, s.slotPlan?.slot, exercise.id, completed = true, source = request.source, entryId = entryId)
         if (save(log)) {
             loadDoneSummary()
             _state.update { it.copy(phase = PlayerPhase.DONE) }
         }
     }
 
-    /** 완료 화면에서 느낌을 고르거나, 같은 것을 다시 눌러 지운다. 같은 날짜·시간대 기록을 덮어쓴다. */
+    /** 완료 화면에서 느낌을 고르거나, 같은 것을 다시 눌러 지운다. 완료 때 저장한 기록을 덮어쓴다. */
     suspend fun choose(option: Feeling) {
         val s = _state.value
         val picked = if (s.feeling == option) null else option
-        val exercise = s.exercise
-        val slot = s.slotPlan?.slot
-        if (exercise == null || slot == null) {
-            // 시간대 없는 기록(운동 목록)은 덮어쓸 열쇠가 없어 화면에만 남긴다. PR 4에서 기록 ID로 고친다.
-            _state.update { it.copy(feeling = picked) }
-            return
-        }
-        val log = SnackLog(request.date, slot, exercise.id, completed = true, feeling = picked, source = request.source)
+        val exercise = s.exercise ?: return
+        val log = SnackLog(
+            request.date, s.slotPlan?.slot, exercise.id, completed = true, feeling = picked,
+            source = request.source, entryId = s.entryId,
+        )
         if (save(log)) _state.update { it.copy(feeling = picked) }
     }
 

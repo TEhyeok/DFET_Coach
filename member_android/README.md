@@ -11,16 +11,37 @@
 
 알림 딥링크 확인: `adb shell am start -a android.intent.action.VIEW -d "dfet://player?date=2027-03-18\&slot=lunch"`
 
+## Firebase 연결 (ADR-019)
+
+설정 파일 `google-services.json`은 커밋하지 않아요. 파일이 있느냐에 따라 앱이 이렇게 돌아요.
+
+| 빌드 | `app/google-services.json` 있음 | 없음 |
+| --- | --- | --- |
+| debug | 실제 Firebase(로그인·기록 저장) | 미리보기: 어떤 로그인 버튼이든 가짜 회원으로 들어가요 |
+| release | 실제 Firebase | '앱 설정이 빠져 있어요' 화면 |
+
+```bash
+# 저장소 루트에서. 기존 Flutter 앱의 Android 설정 파일을 그대로 써요(패키지 이름이 같아요). 내용은 열어 보지 않아도 돼요.
+cp android/app/google-services.json member_android/app/
+```
+
+- 파일이 있을 때만 google-services 플러그인이 켜져요(`app/build.gradle.kts`). 파일을 넣은 뒤 Gradle 동기화를 다시 해요.
+- Google 로그인은 빌드하는 컴퓨터의 디버그 키 SHA-1이 Firebase의 Android 앱(`kr.co.dfet.coach`)에 등록돼 있어야 해요. 맥과 Windows에서 같이 개발하면 둘 다 등록해요. SHA-1은 `./gradlew signingReport`로 봐요.
+- Apple 로그인은 Android에서 웹 로그인 창으로 열려요. Firebase 콘솔의 Apple 제공업체에 서비스 ID·팀 ID·키가 들어 있어야 해요.
+- 디버그 빌드는 App Check 디버그 토큰을 Logcat에 찍어요. App Check를 강제하기 전(DF-386)에는 등록하지 않아도 돼요.
+- 카카오·네이버 로그인은 PR 5에서 붙여요.
+
 ## 구조
 
 | 패키지 (`kr.co.dfet.coach`) | 내용 |
 | --- | --- |
 | `app` | `MainActivity`, 탭, `AppRouter`(딥링크), `AppContainer`(의존성) |
+| `app.data` | Firebase 로그인·Firestore 저장소, 미리보기용 가짜 로그인 |
 | `ui.theme` | 색·모양·카드·칩. iOS `DesignSystem`과 같은 값 |
-| `domain` | 모델, `TodayPlanner`(오늘 상태 규칙), `SnackRepository` |
-| `feature.*` | 화면별 패키지 |
+| `domain` | 모델, `TodayPlanner`(오늘 상태 규칙), `SessionController`(로그인 → 기본 정보 → 앱), `SnackRepository` |
+| `feature.*` | 화면별 패키지(`feature.account`: 로그인·기본 정보) |
 
 - 패키지 이름은 기존 Flutter 회원 앱과 같은 `kr.co.dfet.coach`예요.
 - 최소 Android 8.0(API 26), Kotlin 2.2, Compose BOM 2025.08.
-- 지금은 `PreviewSnackRepository`(가짜 데이터)로 돌아가요. Firebase는 PR 4에서 붙여요.
-- 맥과 Windows에서 같이 개발하면, PR 4부터 각 컴퓨터의 디버그 키 SHA-1을 Firebase에 등록해야 Google 로그인이 돼요.
+- 운동 목록·프로그램은 아직 앱에 넣어 둔 파일(`contracts/snack/fixtures`)을 써요. 관리자 웹에서 고치는 건 PR 7이에요.
+- 디버그(`src/debug`)와 릴리스(`src/release`) 빌드에서 다른 것은 `BuildVariant` 한 곳에 모았어요(미리보기 허용, App Check 방식).

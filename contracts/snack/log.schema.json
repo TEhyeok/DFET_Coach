@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/snack/log.schema.json",
+  "title": "SnackLog",
+  "description": "스낵 운동 기록 하나. Firestore users/{uid}/snackLogs/{id}. 시간대 기록의 id는 {date}_{slot}이라 같은 날 같은 시간대는 덮어쓰고, 운동 목록에서 한 운동(slot 없음)은 앱이 만든 UUID id로 쌓인다(완료 뒤 느낌을 고르면 같은 문서를 고친다).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "date", "exerciseId", "completed", "source"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "서울 날짜" },
+    "slot": { "enum": ["morning", "lunch", "afternoon"], "description": "운동 목록에서 한 운동이면 필드가 없다" },
+    "exerciseId": { "type": "string", "description": "snackExercises id" },
+    "completed": { "type": "boolean", "description": "false면 건너뛴 기록" },
+    "feeling": { "enum": ["easy", "okay", "hard"], "description": "고르지 않으면 필드가 없다" },
+    "source": { "enum": ["notification", "today", "library"], "description": "알림 / 오늘 화면 / 운동 목록 중 어디서 시작했는지" },
+    "savedAt": { "description": "앱이 서버 시각(serverTimestamp)으로 쓴다" }
+  }
+}

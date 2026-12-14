@@ -2,5 +2,6 @@
 *.xcodeproj/
 build/
 DerivedData/
-# Firebase 설정은 PR 4에서 로컬 배치 + CI 시크릿 주입으로 다룬다.
+# Firebase 설정 파일은 커밋하지 않는다(ADR-019). 주인이 Config/에 두면 빌드 스크립트가 번들에 넣는다.
+Config/GoogleService-Info.plist
 DFET/GoogleService-Info.plist

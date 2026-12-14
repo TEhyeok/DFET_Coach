@@ -24,13 +24,19 @@ class ConsentCatalogTest {
     fun savedConsentVersionsMatchTheDocumentsShown() {
         assertEquals(ConsentVersion.TERMS, documents.getValue(ConsentDocument.Kind.TERMS).version)
         assertEquals(ConsentVersion.PRIVACY, documents.getValue(ConsentDocument.Kind.PRIVACY).version)
+        assertEquals(ConsentVersion.OPTIONAL_INFO, documents.getValue(ConsentDocument.Kind.OPTIONAL_INFO).version)
     }
 
+    /** 개인정보 포털 동의서 예시처럼 안내 문장과 법정 고지 네 가지를 둔다(필수·선택 모두). */
     @Test
-    fun privacyDocumentHasTheFourRequiredNotices() {
-        val headings = documents.getValue(ConsentDocument.Kind.PRIVACY).sections.map { it.heading }
-        listOf("수집·이용 목적", "수집 항목", "보유·이용 기간", "동의하지 않을 권리").forEach { notice ->
-            assertTrue(notice, notice in headings)
+    fun privacyDocumentsHaveTheFourRequiredNotices() {
+        listOf(ConsentDocument.Kind.PRIVACY, ConsentDocument.Kind.OPTIONAL_INFO).forEach { kind ->
+            val document = documents.getValue(kind)
+            assertTrue(document.title, !document.intro.isNullOrBlank())
+            val headings = document.sections.map { it.heading }
+            listOf("수집·이용 목적", "수집 항목", "보유 및 이용 기간", "동의를 거부할 권리").forEach { notice ->
+                assertTrue("${document.title}: $notice", notice in headings)
+            }
         }
     }
 }

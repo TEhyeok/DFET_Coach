@@ -9,10 +9,11 @@
   "properties": {
     "schemaVersion": { "const": 1 },
     "name": { "type": "string", "minLength": 1, "maxLength": 20, "description": "앞뒤 공백을 뺀 이름" },
-    "birthYear": { "type": "integer", "minimum": 1900, "maximum": 2100, "description": "고르지 않으면 필드가 없다" },
-    "affiliation": { "enum": ["student", "staff", "other"], "description": "학생 / 교직원 / 기타. 고르지 않으면 필드가 없다" },
+    "birthYear": { "type": "integer", "minimum": 1900, "maximum": 2100, "description": "고르지 않았거나 선택 동의(optionalInfoVersion)가 없으면 필드가 없다" },
+    "affiliation": { "enum": ["student", "staff", "other"], "description": "학생 / 교직원 / 기타. 고르지 않았거나 선택 동의(optionalInfoVersion)가 없으면 필드가 없다" },
     "termsVersion": { "type": "string", "minLength": 1, "description": "동의한 이용약관 버전" },
-    "privacyVersion": { "type": "string", "minLength": 1, "description": "동의한 개인정보 수집·이용 버전" },
+    "privacyVersion": { "type": "string", "minLength": 1, "description": "동의한 개인정보 수집·이용(필수) 버전" },
+    "optionalInfoVersion": { "type": "string", "minLength": 1, "description": "동의한 출생 연도·소속 수집·이용(선택) 버전. 동의하지 않으면 필드가 없다" },
     "alarmOptIn": { "type": "boolean", "description": "가입할 때 운동 알림 받기를 골랐는지. 실제 알림 설정은 기기마다 따로 있다" },
     "agreedAt": { "description": "동의 시각. 앱이 서버 시각(serverTimestamp)으로 쓴다" }
   }

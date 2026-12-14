@@ -24,7 +24,8 @@ final class FakeAuthService: AuthService {
 
 enum AccountFixtures {
     static let member = AuthUser(uid: "member1", email: "member1@example.test", displayName: "테스트 회원", provider: .google)
-    static let profile = MemberProfile(name: "테스트 회원", birthYear: 2004, affiliation: .student, alarmOptIn: true)
+    static let profile = MemberProfile(name: "테스트 회원", birthYear: 2004, affiliation: .student,
+                                       optionalInfoVersion: ConsentVersion.optionalInfo, alarmOptIn: true)
 
     /// `contracts/snack/fixtures/<name>.json` (테스트 번들 리소스).
     static func json(_ name: String) throws -> Any {
@@ -215,13 +216,26 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.profile, MemberProfile(name: "테스트 회원", birthYear: nil, affiliation: nil, alarmOptIn: false))
     }
 
-    func testAgreeAllIncludesTheOptionalAlarm() {
+    func testAgreeAllIncludesTheOptionalItems() {
         let model = OnboardingModel(suggestedName: "테스트 회원", currentYear: 2027)
         model.setAllAgreed(true)
         XCTAssertTrue(model.allAgreed)
         XCTAssertEqual(model.profile?.alarmOptIn, true)
+        XCTAssertEqual(model.profile?.optionalInfoVersion, ConsentVersion.optionalInfo)
         model.setAllAgreed(false)
-        XCTAssertFalse(model.agreedTerms || model.agreedPrivacy || model.alarmOptIn)
+        XCTAssertFalse(model.agreedTerms || model.agreedPrivacy || model.agreedOptionalInfo || model.alarmOptIn)
+    }
+
+    func testBirthYearAndAffiliationAreSavedOnlyWithTheOptionalConsent() {
+        let model = OnboardingModel(suggestedName: "테스트 회원", currentYear: 2027)
+        model.birthYear = 2004
+        model.affiliation = .student
+        model.agreedTerms = true
+        model.agreedPrivacy = true
+        XCTAssertEqual(model.profile, MemberProfile(name: "테스트 회원", alarmOptIn: false))
+        model.agreedOptionalInfo = true
+        XCTAssertEqual(model.profile, MemberProfile(name: "테스트 회원", birthYear: 2004, affiliation: .student,
+                                                    optionalInfoVersion: ConsentVersion.optionalInfo, alarmOptIn: false))
     }
 
     func testBirthYearsAndSuggestedName() {
@@ -243,7 +257,7 @@ final class OnboardingModelTests: XCTestCase {
 final class FirestoreFieldsTests: XCTestCase {
     func testProfileFieldsMatchTheSharedFixture() throws {
         let fixture = try XCTUnwrap(AccountFixtures.json("profile") as? [String: Any])
-        let profile = MemberProfile(name: "테스트 회원", birthYear: 2004, affiliation: .student, alarmOptIn: true)
+        let profile = AccountFixtures.profile
         XCTAssertEqual(NSDictionary(dictionary: profile.fields), NSDictionary(dictionary: fixture))
         XCTAssertEqual(MemberProfile(fields: fixture), profile)
     }
@@ -252,6 +266,7 @@ final class FirestoreFieldsTests: XCTestCase {
         let fields = MemberProfile(name: "테스트 회원", birthYear: nil, affiliation: nil, alarmOptIn: false).fields
         XCTAssertNil(fields["birthYear"])
         XCTAssertNil(fields["affiliation"])
+        XCTAssertNil(fields["optionalInfoVersion"])
     }
 
     func testLogFieldsAndIdsMatchTheSharedFixture() throws {
@@ -314,7 +329,7 @@ final class SignInSupportTests: XCTestCase {
 final class ConsentCatalogTests: XCTestCase {
     func testEveryConsentRowHasADocument() {
         let documents = ConsentCatalog.bundled
-        XCTAssertEqual(Set(documents.keys), [.terms, .privacy, .alarm])
+        XCTAssertEqual(Set(documents.keys), [.terms, .privacy, .optionalInfo, .alarm])
         for document in documents.values {
             XCTAssertFalse(document.title.isEmpty)
             XCTAssertFalse(document.sections.isEmpty)
@@ -326,12 +341,18 @@ final class ConsentCatalogTests: XCTestCase {
     func testSavedConsentVersionsMatchTheDocumentsShown() {
         XCTAssertEqual(ConsentCatalog.bundled[.terms]?.version, ConsentVersion.terms)
         XCTAssertEqual(ConsentCatalog.bundled[.privacy]?.version, ConsentVersion.privacy)
+        XCTAssertEqual(ConsentCatalog.bundled[.optionalInfo]?.version, ConsentVersion.optionalInfo)
     }
 
-    func testPrivacyDocumentHasTheFourRequiredNotices() throws {
-        let headings = try XCTUnwrap(ConsentCatalog.bundled[.privacy]).sections.map(\.heading)
-        for notice in ["수집·이용 목적", "수집 항목", "보유·이용 기간", "동의하지 않을 권리"] {
-            XCTAssertTrue(headings.contains(notice), notice)
+    /// 개인정보 포털 동의서 예시처럼 안내 문장과 법정 고지 네 가지를 둔다(필수·선택 모두).
+    func testPrivacyDocumentsHaveTheFourRequiredNotices() throws {
+        for kind in [ConsentDocument.Kind.privacy, .optionalInfo] {
+            let document = try XCTUnwrap(ConsentCatalog.bundled[kind])
+            XCTAssertNotNil(document.intro, document.title)
+            let headings = document.sections.map(\.heading)
+            for notice in ["수집·이용 목적", "수집 항목", "보유 및 이용 기간", "동의를 거부할 권리"] {
+                XCTAssertTrue(headings.contains(notice), "\(document.title): \(notice)")
+            }
         }
     }
 }

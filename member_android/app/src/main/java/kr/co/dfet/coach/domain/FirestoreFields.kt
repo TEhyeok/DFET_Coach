@@ -15,6 +15,7 @@ object FirestoreFields {
         profile.affiliation?.let { put("affiliation", it.key) }
         put("termsVersion", profile.termsVersion)
         put("privacyVersion", profile.privacyVersion)
+        profile.optionalInfoVersion?.let { put("optionalInfoVersion", it) }
         put("alarmOptIn", profile.alarmOptIn)
     }
 
@@ -28,6 +29,7 @@ object FirestoreFields {
             affiliation = Affiliation.fromKey(fields["affiliation"] as? String),
             termsVersion = terms,
             privacyVersion = privacy,
+            optionalInfoVersion = fields["optionalInfoVersion"] as? String,
             alarmOptIn = fields["alarmOptIn"] as? Boolean ?: false,
         )
     }

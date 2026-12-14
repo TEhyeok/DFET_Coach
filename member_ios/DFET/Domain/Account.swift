@@ -76,10 +76,11 @@ enum Affiliation: String, Codable, Sendable, CaseIterable, Identifiable {
     }
 }
 
-/// 동의한 문서 버전. 약관·개인정보 문서가 준비되면 바꾼다(`contracts/snack/README.md`).
+/// 동의한 문서 버전. `contracts/snack/fixtures/consent.json`의 버전과 같아야 한다(테스트가 확인한다).
 enum ConsentVersion {
     static let terms = "draft-1"
-    static let privacy = "draft-1"
+    static let privacy = "draft-2"
+    static let optionalInfo = "draft-1"
 }
 
 /// 가입 정보. Firestore `users/{uid}/snack/profile`, 형식은 `contracts/snack/profile.schema.json`.
@@ -89,6 +90,8 @@ struct MemberProfile: Sendable, Equatable {
     var affiliation: Affiliation?
     var termsVersion: String = ConsentVersion.terms
     var privacyVersion: String = ConsentVersion.privacy
+    /// 출생 연도·소속 수집·이용(선택)에 동의한 문서 버전. 동의하지 않았으면 nil이고, 출생 연도·소속도 없다.
+    var optionalInfoVersion: String? = nil
     /// 가입할 때 운동 알림 받기를 골랐는지. 실제 알림 설정은 기기마다 따로 있다.
     var alarmOptIn: Bool
 

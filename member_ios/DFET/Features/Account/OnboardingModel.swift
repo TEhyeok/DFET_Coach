@@ -16,6 +16,8 @@ final class OnboardingModel {
     var affiliation: Affiliation?
     var agreedTerms = false
     var agreedPrivacy = false
+    /// 출생 연도·소속 수집·이용(선택). 동의하지 않으면 고른 값을 저장하지 않는다.
+    var agreedOptionalInfo = false
     /// 처음에는 꺼져 있다(옵트인).
     var alarmOptIn = false
     let birthYears: [Int]
@@ -38,12 +40,13 @@ final class OnboardingModel {
         }
     }
 
-    var allAgreed: Bool { agreedTerms && agreedPrivacy && alarmOptIn }
+    var allAgreed: Bool { agreedTerms && agreedPrivacy && agreedOptionalInfo && alarmOptIn }
 
-    /// '모두 동의'는 선택 항목(운동 알림)까지 함께 바꾼다.
+    /// '모두 동의'는 선택 항목(출생 연도·소속, 운동 알림)까지 함께 바꾼다.
     func setAllAgreed(_ on: Bool) {
         agreedTerms = on
         agreedPrivacy = on
+        agreedOptionalInfo = on
         alarmOptIn = on
     }
 
@@ -58,8 +61,15 @@ final class OnboardingModel {
     }
 
     /// 마지막 단계에서 낼 가입 정보. 이름이나 필수 동의가 빠졌으면 nil.
+    /// 출생 연도·소속은 선택 동의를 했을 때만 넣는다.
     var profile: MemberProfile? {
         guard let name = OnboardingRules.normalizedName(name), agreedTerms, agreedPrivacy else { return nil }
-        return MemberProfile(name: name, birthYear: birthYear, affiliation: affiliation, alarmOptIn: alarmOptIn)
+        return MemberProfile(
+            name: name,
+            birthYear: agreedOptionalInfo ? birthYear : nil,
+            affiliation: agreedOptionalInfo ? affiliation : nil,
+            optionalInfoVersion: agreedOptionalInfo ? ConsentVersion.optionalInfo : nil,
+            alarmOptIn: alarmOptIn
+        )
     }
 }

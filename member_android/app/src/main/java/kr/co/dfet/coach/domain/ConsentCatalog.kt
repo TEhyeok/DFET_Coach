@@ -10,12 +10,15 @@ data class ConsentDocument(
     val consentType: Kind,
     val version: String,
     val title: String,
+    /** 본문 위 안내 문장(개인정보 포털 동의서 예시의 표 위 문장). 없을 수 있다. */
+    val intro: String? = null,
     val sections: List<Section>,
 ) {
     @Serializable
     enum class Kind {
         @SerialName("terms") TERMS,
         @SerialName("privacy") PRIVACY,
+        @SerialName("optionalInfo") OPTIONAL_INFO,
         @SerialName("alarm") ALARM,
     }
 

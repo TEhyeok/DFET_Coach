@@ -26,5 +26,6 @@ final class PreviewAuthService: AuthService {
 }
 
 extension MemberProfile {
-    static let preview = MemberProfile(name: "미리보기 회원", birthYear: 2004, affiliation: .student, alarmOptIn: false)
+    static let preview = MemberProfile(name: "미리보기 회원", birthYear: 2004, affiliation: .student,
+                                       optionalInfoVersion: ConsentVersion.optionalInfo, alarmOptIn: false)
 }

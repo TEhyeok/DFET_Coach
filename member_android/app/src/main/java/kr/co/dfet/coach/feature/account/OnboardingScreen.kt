@@ -268,6 +268,13 @@ private fun ConsentStep(
                 update { it.copy(agreedPrivacy = !it.agreedPrivacy) }
             }
             CheckRow(
+                "출생 연도·소속 수집·이용 동의",
+                draft.agreedOptionalInfo,
+                tag = "선택",
+                detail = "동의하지 않으면 고른 출생 연도·소속은 저장하지 않아요.",
+                document = consent[ConsentDocument.Kind.OPTIONAL_INFO],
+            ) { update { it.copy(agreedOptionalInfo = !it.agreedOptionalInfo) } }
+            CheckRow(
                 "운동 알림 받기",
                 draft.alarmOptIn,
                 tag = "선택",
@@ -362,13 +369,14 @@ private fun CheckRow(
     }
 }
 
-/** 펼친 동의 문서: 제목과 본문을 차례로 보여 준다. */
+/** 펼친 동의 문서: 안내 문장, 제목과 본문을 차례로 보여 준다. */
 @Composable
 private fun ConsentText(document: ConsentDocument, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().background(DfColor.Background, RoundedCornerShape(12.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        document.intro?.let { Text(it, fontSize = 13.sp, color = DfColor.Text) }
         document.sections.forEach { section ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(section.heading, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = DfColor.Text)

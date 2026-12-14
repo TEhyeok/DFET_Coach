@@ -34,7 +34,9 @@ private class FakeAuthService(override var currentUser: AuthUser? = null) : Auth
 
 private object AccountFixtures {
     val member = AuthUser("member1", "member1@example.test", "테스트 회원", SignInProvider.GOOGLE)
-    val profile = MemberProfile("테스트 회원", 2004, Affiliation.STUDENT, alarmOptIn = true)
+    val profile = MemberProfile(
+        "테스트 회원", 2004, Affiliation.STUDENT, optionalInfoVersion = ConsentVersion.OPTIONAL_INFO, alarmOptIn = true,
+    )
 
     /** `contracts/snack/fixtures/<name>.json`. 단위 테스트는 app/ 폴더에서 돈다. */
     fun json(name: String): JsonElement = Json.parseToJsonElement(File("../../contracts/snack/fixtures/$name.json").readText())
@@ -189,12 +191,24 @@ class OnboardingDraftTest {
     }
 
     @Test
-    fun agreeAllIncludesTheOptionalAlarm() {
+    fun agreeAllIncludesTheOptionalItems() {
         val all = OnboardingDraft.start("테스트 회원").withAllAgreed(true)
         assertTrue(all.allAgreed)
         assertEquals(true, all.profile?.alarmOptIn)
+        assertEquals(ConsentVersion.OPTIONAL_INFO, all.profile?.optionalInfoVersion)
         val none = all.withAllAgreed(false)
-        assertFalse(none.agreedTerms || none.agreedPrivacy || none.alarmOptIn)
+        assertFalse(none.agreedTerms || none.agreedPrivacy || none.agreedOptionalInfo || none.alarmOptIn)
+    }
+
+    @Test
+    fun birthYearAndAffiliationAreSavedOnlyWithTheOptionalConsent() {
+        val draft = OnboardingDraft.start("테스트 회원")
+            .copy(birthYear = 2004, affiliation = Affiliation.STUDENT, agreedTerms = true, agreedPrivacy = true)
+        assertEquals(MemberProfile("테스트 회원", alarmOptIn = false), draft.profile)
+        assertEquals(
+            MemberProfile("테스트 회원", 2004, Affiliation.STUDENT, optionalInfoVersion = ConsentVersion.OPTIONAL_INFO, alarmOptIn = false),
+            draft.copy(agreedOptionalInfo = true).profile,
+        )
     }
 
     @Test
@@ -228,7 +242,7 @@ class FirestoreFieldsTest {
     @Test
     fun profileFieldsMatchTheSharedFixture() {
         val fixture = AccountFixtures.json("profile").jsonObject
-        val profile = MemberProfile("테스트 회원", 2004, Affiliation.STUDENT, alarmOptIn = true)
+        val profile = AccountFixtures.profile
         assertEquals(fixture, toJson(FirestoreFields.profile(profile)))
         val read = fixture.mapValues { (_, v) -> v.jsonPrimitive.let { it.booleanOrNull ?: it.intOrNull ?: it.content } }
         assertEquals(profile, FirestoreFields.profileFrom(read))
@@ -239,6 +253,7 @@ class FirestoreFieldsTest {
         val fields = FirestoreFields.profile(MemberProfile("테스트 회원", alarmOptIn = false))
         assertFalse("birthYear" in fields)
         assertFalse("affiliation" in fields)
+        assertFalse("optionalInfoVersion" in fields)
     }
 
     @Test

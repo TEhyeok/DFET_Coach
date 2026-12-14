@@ -3,7 +3,7 @@ import Foundation
 /// 가입 화면에서 펼쳐 보는 동의 문서. 형식은 `contracts/snack/consent.schema.json`. Android `ConsentDocument`와 같다.
 struct ConsentDocument: Decodable, Sendable, Equatable {
     enum Kind: String, Decodable, Sendable {
-        case terms, privacy, alarm
+        case terms, privacy, optionalInfo, alarm
     }
 
     struct Section: Decodable, Sendable, Equatable {
@@ -15,6 +15,8 @@ struct ConsentDocument: Decodable, Sendable, Equatable {
     let consentType: Kind
     let version: String
     let title: String
+    /// 본문 위 안내 문장(개인정보 포털 동의서 예시의 표 위 문장). 없을 수 있다.
+    let intro: String?
     let sections: [Section]
 }
 

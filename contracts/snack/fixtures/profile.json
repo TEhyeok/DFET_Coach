@@ -4,6 +4,7 @@
   "birthYear": 2004,
   "affiliation": "student",
   "termsVersion": "draft-1",
-  "privacyVersion": "draft-1",
+  "privacyVersion": "draft-2",
+  "optionalInfoVersion": "draft-1",
   "alarmOptIn": true
 }

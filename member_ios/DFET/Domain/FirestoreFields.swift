@@ -18,6 +18,7 @@ extension MemberProfile {
         ]
         if let birthYear { fields["birthYear"] = birthYear }
         if let affiliation { fields["affiliation"] = affiliation.rawValue }
+        if let optionalInfoVersion { fields["optionalInfoVersion"] = optionalInfoVersion }
         return fields
     }
 
@@ -31,6 +32,7 @@ extension MemberProfile {
             affiliation: (fields["affiliation"] as? String).flatMap(Affiliation.init(rawValue:)),
             termsVersion: termsVersion,
             privacyVersion: privacyVersion,
+            optionalInfoVersion: fields["optionalInfoVersion"] as? String,
             alarmOptIn: fields["alarmOptIn"] as? Bool ?? false
         )
     }

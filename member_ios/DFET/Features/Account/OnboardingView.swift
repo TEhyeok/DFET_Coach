@@ -135,6 +135,10 @@ struct OnboardingView: View {
                              isOn: model.agreedTerms) { model.agreedTerms.toggle() }
                     CheckRow(tag: "필수", title: "개인정보 수집·이용 동의", document: ConsentCatalog.bundled[.privacy],
                              isOn: model.agreedPrivacy) { model.agreedPrivacy.toggle() }
+                    CheckRow(tag: "선택", title: "출생 연도·소속 수집·이용 동의", detail: "동의하지 않으면 고른 출생 연도·소속은 저장하지 않아요.",
+                             document: ConsentCatalog.bundled[.optionalInfo], isOn: model.agreedOptionalInfo) {
+                        model.agreedOptionalInfo.toggle()
+                    }
                     CheckRow(tag: "선택", title: "운동 알림 받기", detail: "처음에는 꺼져 있어요. 켜면 정한 시간에 알림이 와요.",
                              document: ConsentCatalog.bundled[.alarm], isOn: model.alarmOptIn) { model.alarmOptIn.toggle() }
                 }
@@ -249,12 +253,15 @@ private struct CheckRow: View {
     }
 }
 
-/// 펼친 동의 문서: 제목과 본문을 차례로 보여 준다.
+/// 펼친 동의 문서: 안내 문장, 제목과 본문을 차례로 보여 준다.
 private struct ConsentText: View {
     let document: ConsentDocument
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let intro = document.intro {
+                Text(intro).font(.footnote).foregroundStyle(DFColor.text)
+            }
             ForEach(document.sections, id: \.heading) { section in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(section.heading).font(.footnote.weight(.semibold)).foregroundStyle(DFColor.text)

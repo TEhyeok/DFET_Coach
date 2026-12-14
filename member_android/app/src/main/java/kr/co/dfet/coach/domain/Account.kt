@@ -60,10 +60,11 @@ enum class Affiliation(val key: String, val label: String) {
     }
 }
 
-/** 동의한 문서 버전. 약관·개인정보 문서가 준비되면 바꾼다(`contracts/snack/README.md`). */
+/** 동의한 문서 버전. `contracts/snack/fixtures/consent.json`의 버전과 같아야 한다(테스트가 확인한다). */
 object ConsentVersion {
     const val TERMS = "draft-1"
-    const val PRIVACY = "draft-1"
+    const val PRIVACY = "draft-2"
+    const val OPTIONAL_INFO = "draft-1"
 }
 
 /** 가입 정보. Firestore `users/{uid}/snack/profile`, 형식은 `contracts/snack/profile.schema.json`. */
@@ -73,6 +74,8 @@ data class MemberProfile(
     val affiliation: Affiliation? = null,
     val termsVersion: String = ConsentVersion.TERMS,
     val privacyVersion: String = ConsentVersion.PRIVACY,
+    /** 출생 연도·소속 수집·이용(선택)에 동의한 문서 버전. 동의하지 않았으면 null이고, 출생 연도·소속도 없다. */
+    val optionalInfoVersion: String? = null,
     /** 가입할 때 운동 알림 받기를 골랐는지. 실제 알림 설정은 기기마다 따로 있다. */
     val alarmOptIn: Boolean,
 ) {

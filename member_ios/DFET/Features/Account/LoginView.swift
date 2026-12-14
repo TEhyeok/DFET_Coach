@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 회원 #1 로그인. 홈과 같은 어두운 남색 바탕에 네 버튼을 같은 크기로 둔다. 카카오·네이버는 PR 5에서 연다.
+/// 회원 #1 로그인. 위쪽은 실사 사진, 아래쪽 짙은 남색 위에 로고와 네 버튼(같은 크기)을 둔다. 카카오·네이버는 PR 5에서 연다.
 struct LoginView: View {
     /// 실제 Firebase일 때만 시스템 Apple 버튼을 쓴다(미리보기는 가짜 로그인).
     let usesSystemAppleButton: Bool
@@ -16,7 +16,6 @@ struct LoginView: View {
                 Text("정한 시간에 짧게, 스낵 운동").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
                 Text("알림이 오면 자리에서 2~3분만 움직여요.").font(.system(size: 15)).foregroundStyle(DFColor.onNavyMuted)
             }
-            Spacer()
             VStack(spacing: 10) {
                 LoginButton(title: "Google로 계속하기", foreground: DFColor.ink, background: .white) {
                     Task { await session.signIn(.google) }
@@ -28,6 +27,7 @@ struct LoginView: View {
                             note: "준비 중", action: nil)
             }
             .disabled(session.isWorking)
+            .padding(.top, 36)
             if let message = session.message {
                 Text(message)
                     .font(.subheadline)
@@ -44,7 +44,19 @@ struct LoginView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             DFGradient.homeTop
-                .overlay(alignment: .topLeading) { PictogramPattern().offset(x: -24, y: 40) }
+                .overlay {
+                    if let image = DFPhoto.image(DFPhoto.login) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .allowsHitTesting(false)
+                        // 위쪽 인물은 그대로, 아래쪽(로고·버튼 자리)으로 갈수록 짙게.
+                        LinearGradient(stops: [.init(color: DFColor.deep.opacity(0.1), location: 0),
+                                               .init(color: DFColor.deep.opacity(0.55), location: 0.45),
+                                               .init(color: DFColor.black.opacity(0.94), location: 0.72)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+                }
                 .clipped()
                 .ignoresSafeArea()
         }

@@ -167,8 +167,9 @@ private struct CountdownScreen: View {
 
     private func startCard(_ move: Routine.Move) -> some View {
         HStack(spacing: 14) {
-            Pictogram(exerciseID: move.exercise.id, color: .white, lineWidth: 3.6)
-                .frame(width: 34, height: 34)
+            PhotoFill(name: DFPhoto.move(move.exercise.id))
+                .frame(width: 44, height: 55)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(move.seconds)초 · \(move.exercise.difficulty.label)")
                     .font(.system(size: 12, weight: .medium))
@@ -197,46 +198,36 @@ private struct RunScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            stage
-            info.padding(.top, 18)
-            nextRow.padding(.top, 20)
-            Spacer(minLength: 12)
-            controls
-        }
-        .background(DFColor.black.ignoresSafeArea())
-    }
-
-    private var stage: some View {
-        VStack(spacing: 0) {
             progressBars
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
             PlayerHeader(title: "\(model.name) · 남은 시간 \(model.remainingText)", onClose: onClose, closeLabel: "그만하기")
                 .padding(.horizontal, 12)
-            ZStack(alignment: .topLeading) {
-                figure
-                    .frame(maxWidth: .infinity)
-                    .opacity(model.isPaused ? 0.45 : 1)
-                Text(model.focusMove?.exercise.videoURL == nil ? "영상 준비 중" : "시범 영상")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(DFColor.onNavyMuted)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(Color.white.opacity(0.1), in: Capsule())
-                    .padding(.leading, 20)
-                if model.isPaused {
-                    Text("일시정지")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.14), in: Capsule())
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .frame(maxHeight: 300)
+            stage
+            info.padding(.top, 18)
+            nextRow.padding(.top, 20)
+            controls.padding(.top, 12)
         }
-        .background(DFGradient.stage.ignoresSafeArea(edges: .top))
+        .background(DFColor.black.ignoresSafeArea())
+    }
+
+    /// 동작 사진(영상이 생기면 영상). 남는 높이를 모두 쓴다. 쉬는 동안은 다음 동작을 보여 준다.
+    private var stage: some View {
+        ZStack {
+            figure
+                .opacity(model.isPaused ? 0.45 : 1)
+            if model.isPaused {
+                Text("일시정지")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Color.black.opacity(0.4), in: Capsule())
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .animation(.easeOut(duration: 0.3), value: model.focusMove?.exercise.id)
     }
 
     @ViewBuilder
@@ -245,17 +236,9 @@ private struct RunScreen: View {
             if let url = move.exercise.videoURL {
                 ExerciseVideo(url: url)
             } else {
-                VStack(spacing: 0) {
-                    Pictogram(exerciseID: move.exercise.id, color: Color(hex: 0xE8EDF7), lineWidth: 2.2)
-                        .frame(width: 210, height: 210)
-                        .id(move.exercise.id)
-                        .transition(.opacity)
-                    Rectangle()
-                        .fill(Color.white.opacity(0.15))
-                        .frame(width: 270, height: 1)
-                }
-                .padding(.top, 18)
-                .animation(.easeOut(duration: 0.3), value: move.exercise.id)
+                PhotoFit(name: DFPhoto.move(move.exercise.id))
+                    .id(move.exercise.id)
+                    .transition(.opacity)
             }
         }
     }
@@ -318,8 +301,9 @@ private struct RunScreen: View {
     private var nextRow: some View {
         HStack(spacing: 14) {
             if let next = model.nextMove {
-                Pictogram(exerciseID: next.exercise.id, color: DFColor.onDarkFaint, lineWidth: 3.4)
-                    .frame(width: 40, height: 40)
+                PhotoFill(name: DFPhoto.move(next.exercise.id))
+                    .frame(width: 40, height: 50)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(restText)
                         .font(.system(size: 12, weight: .medium))

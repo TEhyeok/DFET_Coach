@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -74,7 +75,9 @@ import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.feature.exercise.ExerciseVideo
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
-import kr.co.dfet.coach.ui.components.Pictogram
+import kr.co.dfet.coach.ui.components.DfPhoto
+import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.PhotoFit
 import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
@@ -267,7 +270,7 @@ private fun StartCard(move: Routine.Move, onStartNow: () -> Unit) {
             .background(Color.White.copy(alpha = 0.06f), DfShape.Tile)
             .padding(start = 18.dp, end = 8.dp, top = 16.dp, bottom = 16.dp),
     ) {
-        Pictogram(move.exercise.id, 34.dp, color = Color.White, lineWidth = 3.6f)
+        PhotoFill(DfPhoto.move(move.exercise.id), Modifier.size(44.dp, 55.dp).clip(RoundedCornerShape(10.dp)), maxSidePx = 240)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 "${move.seconds}초 · ${move.exercise.difficulty.label}",
@@ -295,20 +298,7 @@ private fun StartCard(move: Routine.Move, onStartNow: () -> Unit) {
 @Composable
 private fun RunScreen(state: PlayerUiState, onQuit: () -> Unit, onTogglePause: () -> Unit, onSkip: () -> Unit) {
     LightStatusBarIcons()
-    Column(Modifier.fillMaxSize().background(DfColor.Black)) {
-        // 작은 화면에서도 아래 버튼이 늘 보이게, 위쪽만 스크롤한다.
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Stage(state, onQuit)
-            Info(state, Modifier.padding(top = 18.dp))
-            NextRow(state, Modifier.padding(top = 20.dp))
-        }
-        Controls(state, onQuit, onTogglePause, onSkip, Modifier.padding(top = 12.dp))
-    }
-}
-
-@Composable
-private fun Stage(state: PlayerUiState, onQuit: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(DfBrush.stage).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(DfColor.Black).statusBarsPadding()) {
         ProgressBars(state, Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
         PlayerHeader(
             "${state.name} · 남은 시간 ${state.remainingText}",
@@ -316,32 +306,31 @@ private fun Stage(state: PlayerUiState, onQuit: () -> Unit) {
             Modifier.padding(horizontal = 12.dp),
             closeLabel = "그만하기",
         )
-        Box(Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
-            Box(Modifier.fillMaxWidth().alpha(if (state.isPaused) 0.45f else 1f), contentAlignment = Alignment.TopCenter) {
-                Figure(state.focusMove)
-            }
+        Stage(state, Modifier.weight(1f))
+        Info(state, Modifier.padding(top = 18.dp))
+        NextRow(state, Modifier.padding(top = 20.dp))
+        Controls(state, onQuit, onTogglePause, onSkip, Modifier.padding(top = 12.dp))
+    }
+}
+
+/** 동작 사진(영상이 생기면 영상). 남는 높이를 모두 쓴다. 쉬는 동안은 다음 동작을 보여 준다. */
+@Composable
+private fun Stage(state: PlayerUiState, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth()) {
+        Box(Modifier.matchParentSize().alpha(if (state.isPaused) 0.45f else 1f), contentAlignment = Alignment.Center) {
+            Figure(state.focusMove)
+        }
+        if (state.isPaused) {
             Text(
-                if (state.focusMove?.exercise?.videoUrl == null) "영상 준비 중" else "시범 영상",
-                color = DfColor.OnNavyMuted,
-                fontSize = 11.sp,
+                "일시정지",
+                color = Color.White,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .padding(start = 20.dp)
-                    .background(Color.White.copy(alpha = 0.1f), DfShape.Pill)
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                    .align(Alignment.Center)
+                    .background(Color.Black.copy(alpha = 0.4f), DfShape.Pill)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
             )
-            if (state.isPaused) {
-                Text(
-                    "일시정지",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .background(Color.White.copy(alpha = 0.14f), DfShape.Pill)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                )
-            }
         }
     }
 }
@@ -354,11 +343,8 @@ private fun Figure(move: Routine.Move?) {
         ExerciseVideo(url)
         return
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 18.dp)) {
-        Crossfade(targetState = move.exercise.id, animationSpec = tween(300), label = "pictogram") { id ->
-            Pictogram(id, 210.dp, color = Color(0xFFE8EDF7), lineWidth = 2.2f)
-        }
-        Box(Modifier.width(270.dp).height(1.dp).background(Color.White.copy(alpha = 0.15f)))
+    Crossfade(targetState = move.exercise.id, animationSpec = tween(300), label = "photo", modifier = Modifier.fillMaxSize()) { id ->
+        PhotoFit(DfPhoto.move(id), Modifier.fillMaxSize())
     }
 }
 
@@ -468,7 +454,7 @@ private fun NextRow(state: PlayerUiState, modifier: Modifier = Modifier) {
         ) {
             val next = state.nextMove
             if (next != null) {
-                Pictogram(next.exercise.id, 40.dp, color = DfColor.OnDarkFaint, lineWidth = 3.4f)
+                PhotoFill(DfPhoto.move(next.exercise.id), Modifier.size(40.dp, 50.dp).clip(RoundedCornerShape(10.dp)), maxSidePx = 240)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val rest = state.run.restSeconds
                     Text(

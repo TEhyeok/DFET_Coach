@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +22,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -33,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.domain.SignInRequest
-import kr.co.dfet.coach.ui.components.PictogramPattern
+import kr.co.dfet.coach.ui.components.DfPhoto
+import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.rememberPhotoExists
 import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfLogo
@@ -41,7 +42,7 @@ import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
-/** 회원 #1 로그인. 홈과 같은 어두운 남색 바탕에 네 버튼을 같은 크기로 둔다. 카카오·네이버는 PR 5에서 연다. iOS `LoginView`와 같다. */
+/** 회원 #1 로그인. 위쪽은 실사 사진, 아래쪽 짙은 남색 위에 로고와 네 버튼(같은 크기)을 둔다. 카카오·네이버는 PR 5에서 연다. iOS `LoginView`와 같다. */
 @Composable
 fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
     LightStatusBarIcons()
@@ -51,11 +52,22 @@ fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
             .clipToBounds()
             .drawBehind { drawRect(DfBrush.homeTop(size.height)) },
     ) {
-        PictogramPattern(
-            Modifier
-                .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset(x = (-24).dp, y = 40.dp),
-        )
+        if (rememberPhotoExists(DfPhoto.LOGIN)) {
+            PhotoFill(DfPhoto.LOGIN, Modifier.matchParentSize(), maxSidePx = 1920)
+            // 위쪽은 상태 표시줄 아이콘이 보이게 살짝, 아래쪽(로고·버튼 자리)으로 갈수록 짙게.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to DfColor.Deep.copy(alpha = 0.6f),
+                            0.12f to DfColor.Deep.copy(alpha = 0.1f),
+                            0.45f to DfColor.Deep.copy(alpha = 0.55f),
+                            0.72f to DfColor.Black.copy(alpha = 0.94f),
+                        ),
+                    ),
+            )
+        }
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -66,7 +78,7 @@ fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
             Text("정한 시간에 짧게, 스낵 운동", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Spacer(Modifier.height(10.dp))
             Text("알림이 오면 자리에서 2~3분만 움직여요.", fontSize = 15.sp, color = DfColor.OnNavyMuted)
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(36.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val ready = !ui.working
                 LoginButton("Google로 계속하기", DfColor.Ink, Color.White, enabled = ready) {

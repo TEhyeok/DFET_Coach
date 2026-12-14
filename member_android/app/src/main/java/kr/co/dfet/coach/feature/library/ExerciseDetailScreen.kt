@@ -1,11 +1,11 @@
 package kr.co.dfet.coach.feature.library
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -36,14 +36,14 @@ import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.feature.exercise.ExerciseChips
 import kr.co.dfet.coach.feature.exercise.ExerciseInstructions
 import kr.co.dfet.coach.feature.exercise.ExerciseVideo
-import kr.co.dfet.coach.ui.components.Pictogram
-import kr.co.dfet.coach.ui.theme.DfBrush
+import kr.co.dfet.coach.ui.components.DfPhoto
+import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.InkButton
 
 /**
- * 회원 #6 동작 상세: 그림(영상이 생기면 영상), 시간·난이도·표시, 하는 방법, 주의사항. 하트로 즐겨찾기.
+ * 회원 #6 동작 상세: 동작 사진(영상이 생기면 영상), 시간·난이도·표시, 하는 방법, 주의사항. 하트로 즐겨찾기.
  * 하트는 바로 바뀌고, 저장에 실패하면 되돌아가며 [favoriteSaveFailed] 안내를 보여 준다. iOS `ExerciseDetailView`와 같다.
  */
 @Composable
@@ -111,7 +111,7 @@ fun ExerciseDetailScreen(
     }
 }
 
-/** 영상이 있으면 영상, 없으면 어두운 카드에 동작 그림. */
+/** 영상이 있으면 영상, 없으면 동작 사진(잘리지 않게 4:5 전체). */
 @Composable
 private fun Figure(exercise: Exercise) {
     val url = exercise.videoUrl
@@ -119,25 +119,13 @@ private fun Figure(exercise: Exercise) {
         ExerciseVideo(url, Modifier.clip(DfShape.Hero))
         return
     }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
+    PhotoFill(
+        DfPhoto.move(exercise.id),
+        Modifier
             .padding(top = 8.dp)
             .fillMaxWidth()
-            .height(240.dp)
-            .background(DfBrush.darkCard, DfShape.Hero),
-    ) {
-        Pictogram(exercise.id, 170.dp, color = Color(0xFFE8EDF7), lineWidth = 2.4f)
-        Text(
-            "영상 준비 중",
-            color = DfColor.OnNavyMuted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(14.dp)
-                .background(Color.White.copy(alpha = 0.1f), DfShape.Pill)
-                .padding(horizontal = 9.dp, vertical = 4.dp),
-        )
-    }
+            .aspectRatio(4f / 5f)
+            .clip(DfShape.Hero),
+        maxSidePx = 1350,
+    )
 }

@@ -43,7 +43,7 @@ object DfColor {
     val Navy = Color(0xFF141F3A)
     val NavySoft = Color(0xFF22345F)
 
-    /** 홈 위쪽·플레이어 무대가 시작하는 밝은 남색. */
+    /** 홈 위쪽이 시작하는 밝은 남색. */
     val NavyTop = Color(0xFF1B2A52)
     val Deep = Color(0xFF0E1730)
     val Black = Color(0xFF05070D)
@@ -86,14 +86,11 @@ object DfBrush {
         start = Offset(0f, 0f), end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
     )
 
-    /** 라이브러리 첫 카드·상세 그림 자리(150°). */
+    /** 사진·영상 자리 바탕(150°). */
     val darkCard = Brush.linearGradient(
         listOf(DfColor.NavySoft, DfColor.Black),
         start = Offset(0f, 0f), end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
     )
-
-    /** 플레이어 무대(위 → 아래). */
-    val stage = Brush.verticalGradient(0f to DfColor.NavyTop, 0.7f to DfColor.Deep, 1f to DfColor.Black)
 
     /** 카운트다운 바탕(가운데가 밝다). */
     fun countdown(size: Size, radius: Float) = Brush.radialGradient(

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 회원 #3 홈. GetSet 시안: 어두운 위쪽(인사말·시간대) → 오늘의 스낵 카드(바로 시작) → 나의 즐겨찾기.
+/// 회원 #3 홈. GetSet 시안: 어두운 위쪽(시간대 사진, 인사말·시간대) → 오늘의 스낵 카드(바로 시작) → 나의 즐겨찾기.
 struct TodayView: View {
     @State var model: TodayModel
     @Environment(AppRouter.self) private var router
@@ -12,11 +12,13 @@ struct TodayView: View {
                     greeting
                         .padding(.horizontal, 24)
                         .padding(.top, 6)
-                        .padding(.bottom, 26)
+                        // 카드가 없으면 비스듬한 아래 변이 시간대 칸에 걸리지 않게 더 띄운다.
+                        .padding(.bottom, model.hero == nil ? 46 : 26)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(alignment: .top) {
-                            // 인사말 아래로 64pt 더 내려와 카드 윗부분이 어두운 면에 걸친다.
-                            HomeBackdrop().padding(.bottom, -64)
+                            // 오늘의 스낵 카드가 있을 때만 인사말 아래로 64pt 더 내려와 카드 윗부분이 어두운 면에 걸친다.
+                            HomeBackdrop(photo: DFPhoto.home(at: model.now))
+                                .padding(.bottom, model.hero == nil ? 0 : -64)
                         }
                     VStack(alignment: .leading, spacing: 0) {
                         if let error = model.loadError {
@@ -42,7 +44,8 @@ struct TodayView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { DFLogo() }
+                // iOS 26은 왼쪽·오른쪽 항목을 유리 단추에 넣어 글자 로고가 "D..."로 잘린다. 제목 자리(가운데)에 둔다.
+                ToolbarItem(placement: .principal) { DFLogo() }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         MeView()
@@ -176,20 +179,17 @@ struct TodayView: View {
     }
 
     private func moveTile(_ exercise: Exercise) -> some View {
-        VStack(spacing: 2) {
-            Pictogram(exerciseID: exercise.id, color: DFColor.onDark, lineWidth: 3.6)
-                .frame(width: 34, height: 34)
+        VStack(spacing: 6) {
+            PhotoFill(name: DFPhoto.move(exercise.id))
+                .aspectRatio(4 / 5, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
             Text(exercise.title)
                 .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(DFColor.onDark)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .foregroundStyle(DFColor.onDark)
-        .padding(.horizontal, 4)
-        .padding(.top, 8)
-        .padding(.bottom, 7)
         .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var alarmsOffRow: some View {
@@ -237,49 +237,37 @@ struct TodayView: View {
                 SegmentedPills(selection: $model.favoriteOrder)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(model.sortedFavorites) { exercise in
-                        NavigationLink(value: exercise) { favoriteCard(exercise) }
+                        NavigationLink(value: exercise) { LibraryCard(exercise: exercise) }
                             .buttonStyle(.plain)
                     }
                 }
             }
         }
     }
-
-    private func favoriteCard(_ exercise: Exercise) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Pictogram(exerciseID: exercise.id, color: DFColor.navy, lineWidth: 3.4)
-                .frame(width: 40, height: 40)
-            Text(exercise.title)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(DFColor.ink)
-                .lineLimit(1)
-                .padding(.top, 2)
-            Text("\(exercise.bodyPart.label) · \(exercise.durationMinutes)분")
-                .font(.system(size: 12))
-                .foregroundStyle(DFColor.mute)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .topTrailing) {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 14))
-                .foregroundStyle(DFColor.ink)
-                .padding(12)
-                .accessibilityHidden(true)
-        }
-        .background(Color.white, in: RoundedRectangle(cornerRadius: DFRadius.card))
-        .overlay(RoundedRectangle(cornerRadius: DFRadius.card).stroke(DFColor.line))
-        .accessibilityElement(children: .combine)
-    }
 }
 
-/// 홈 위쪽 어두운 면: 그라데이션 + 옅은 동작 그림 무늬, 아래 변은 비스듬하다.
+/// 홈 위쪽 어두운 면: 시간대 사진(없으면 남색 그라데이션)에 남색 막을 덮어 흰 글자가 잘 읽힌다. 아래 변은 비스듬하다.
 struct HomeBackdrop: View {
+    let photo: String
+
     var body: some View {
-        // 무늬는 overlay로 얹어 크기에 영향을 주지 않게 한다.
+        // 사진은 overlay로 얹어 크기에 영향을 주지 않게 한다. 인물은 오른쪽에 있다.
         DFGradient.homeTop
-            .overlay(alignment: .topLeading) {
-                PictogramPattern().offset(x: -24, y: -8)
+            .overlay(alignment: .trailing) {
+                if let image = DFPhoto.image(photo) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .allowsHitTesting(false)
+                    // 인사말이 있는 왼쪽은 짙게, 인물 쪽은 옅게.
+                    LinearGradient(stops: [.init(color: DFColor.navyTop.opacity(0.92), location: 0),
+                                           .init(color: DFColor.navyTop.opacity(0.6), location: 0.55),
+                                           .init(color: DFColor.deep.opacity(0.25), location: 1)],
+                                   startPoint: .leading, endPoint: .trailing)
+                    // 위쪽은 내비게이션 막대 색으로 녹여 이어지게 한다.
+                    LinearGradient(colors: [DFColor.navyTop, DFColor.navyTop.opacity(0)],
+                                   startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3))
+                }
             }
             .clipShape(SlantedBottom(slant: 46))
             .accessibilityHidden(true)

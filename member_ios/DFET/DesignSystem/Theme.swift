@@ -5,7 +5,7 @@ import SwiftUI
 enum DFColor {
     static let navy = Color(hex: 0x141F3A)
     static let navySoft = Color(hex: 0x22345F)
-    /// 홈 위쪽·플레이어 무대가 시작하는 밝은 남색.
+    /// 홈 위쪽이 시작하는 밝은 남색.
     static let navyTop = Color(hex: 0x1B2A52)
     static let deep = Color(hex: 0x0E1730)
     static let black = Color(hex: 0x05070D)
@@ -50,18 +50,10 @@ enum DFGradient {
                        startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    /// 라이브러리 첫 카드·상세 그림 자리(150°).
+    /// 사진·영상 자리 바탕(150°).
     static var darkCard: LinearGradient {
         LinearGradient(colors: [DFColor.navySoft, DFColor.black],
                        startPoint: UnitPoint(x: 0.25, y: 0), endPoint: UnitPoint(x: 0.75, y: 1))
-    }
-
-    /// 플레이어 무대(위 → 아래).
-    static var stage: LinearGradient {
-        LinearGradient(stops: [.init(color: DFColor.navyTop, location: 0),
-                               .init(color: DFColor.deep, location: 0.7),
-                               .init(color: DFColor.black, location: 1)],
-                       startPoint: .top, endPoint: .bottom)
     }
 
     /// 카운트다운 바탕(가운데가 밝다).

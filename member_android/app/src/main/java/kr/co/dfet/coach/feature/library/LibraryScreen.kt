@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -64,8 +66,8 @@ import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.ExerciseTag
 import kr.co.dfet.coach.domain.LibraryFilter
 import kr.co.dfet.coach.domain.LibraryTab
-import kr.co.dfet.coach.ui.components.Pictogram
-import kr.co.dfet.coach.ui.theme.DfBrush
+import kr.co.dfet.coach.ui.components.DfPhoto
+import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
@@ -130,8 +132,8 @@ private fun LibraryContent(
         message?.let { text ->
             item(span = { GridItemSpan(maxLineSpan) }) { Text(text, color = DfColor.Mute, fontSize = 14.sp) }
         }
-        itemsIndexed(state.visible, key = { _, exercise -> exercise.id }) { index, exercise ->
-            LibraryCard(exercise, highlighted = index == 0, onClick = { onOpen(exercise) })
+        items(state.visible, key = { it.id }) { exercise ->
+            LibraryCard(exercise, onClick = { onOpen(exercise) })
         }
     }
 }
@@ -262,24 +264,27 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** 라이브러리 카드. 첫 카드만 어둡게 강조한다. */
+/** 라이브러리 카드: 동작 사진(4:5) 위 아래쪽에 이름과 부위·난이도, 오른쪽 위에 시간. 홈 즐겨찾기도 이 카드를 쓴다. */
 @Composable
-private fun LibraryCard(exercise: Exercise, highlighted: Boolean, onClick: () -> Unit) {
+fun LibraryCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .height(172.dp)
+            .aspectRatio(4f / 5f)
             .clip(DfShape.Tile)
-            .then(if (highlighted) Modifier.background(DfBrush.darkCard) else Modifier.background(DfColor.Background))
-            .clickable(onClick = onClick)
-            .padding(14.dp),
+            .clickable(onClick = onClick),
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Pictogram(exercise.id, 58.dp, color = if (highlighted) Color.White else DfColor.Navy, lineWidth = 3f)
-            Spacer(Modifier.weight(1f))
+        PhotoFill(DfPhoto.move(exercise.id), Modifier.matchParentSize())
+        // 아래쪽 글자를 읽기 쉽게 어둡게 깐다.
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to DfColor.Black.copy(alpha = 0.85f))),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
             Text(
                 exercise.title,
-                color = if (highlighted) Color.White else DfColor.Ink,
+                color = Color.White,
                 fontSize = 16.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Black,
@@ -288,8 +293,9 @@ private fun LibraryCard(exercise: Exercise, highlighted: Boolean, onClick: () ->
             )
             Text(
                 "${exercise.bodyPart.label} · ${exercise.difficulty.label}",
-                color = if (highlighted) DfColor.OnNavyMuted else DfColor.Mute,
+                color = DfColor.OnDark,
                 fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(top = 3.dp),
             )
         }
@@ -300,7 +306,8 @@ private fun LibraryCard(exercise: Exercise, highlighted: Boolean, onClick: () ->
             fontWeight = FontWeight.Black,
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .background(if (highlighted) DfColor.Lime else Color.White, DfShape.Pill)
+                .padding(12.dp)
+                .background(Color.White, DfShape.Pill)
                 .padding(horizontal = 9.dp, vertical = 4.dp),
         )
     }

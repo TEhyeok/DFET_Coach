@@ -39,6 +39,8 @@ android {
     }
     // 미리보기 운동 데이터: iOS와 같은 파일(contracts/snack/fixtures/exercises.json)을 assets로 넣는다.
     sourceSets["main"].assets.srcDir("../../contracts/snack/fixtures")
+    // 동작·홈·로그인 실사 사진: iOS와 같은 파일(contracts/snack/photos)을 assets 맨 위에 넣는다.
+    sourceSets["main"].assets.srcDir("../../contracts/snack/photos")
 }
 
 kotlin {

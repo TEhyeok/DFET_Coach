@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 회원 #6 동작 상세: 그림(영상이 생기면 영상), 시간·난이도·표시, 하는 방법, 주의사항. 하트로 즐겨찾기.
+/// 회원 #6 동작 상세: 동작 사진(영상이 생기면 영상), 시간·난이도·표시, 하는 방법, 주의사항. 하트로 즐겨찾기.
 struct ExerciseDetailView: View {
     let exercise: Exercise
     @State private var isFavorite: Bool
@@ -76,22 +76,10 @@ struct ExerciseDetailView: View {
             ExerciseVideo(url: url)
                 .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))
         } else {
-            RoundedRectangle(cornerRadius: DFRadius.hero)
-                .fill(DFGradient.darkCard)
-                .frame(height: 240)
-                .overlay {
-                    Pictogram(exerciseID: exercise.id, color: Color(hex: 0xE8EDF7), lineWidth: 2.4)
-                        .frame(width: 170, height: 170)
-                }
-                .overlay(alignment: .topLeading) {
-                    Text("영상 준비 중")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(DFColor.onNavyMuted)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(Color.white.opacity(0.1), in: Capsule())
-                        .padding(14)
-                }
+            // 동작이 잘리지 않게 사진 전체(4:5)를 보여 준다.
+            PhotoFill(name: DFPhoto.move(exercise.id))
+                .aspectRatio(4 / 5, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))
                 .padding(.top, 8)
         }
     }

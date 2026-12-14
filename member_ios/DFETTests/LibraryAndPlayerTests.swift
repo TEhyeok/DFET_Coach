@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import DFET
 
@@ -13,11 +14,19 @@ final class ExerciseCatalogTests: XCTestCase {
         XCTAssertFalse(all.contains { $0.steps.isEmpty })
     }
 
-    func testEveryExerciseHasItsOwnPictogram() {
-        let kinds = ExerciseCatalog.bundled.map { PictogramKind(exerciseID: $0.id) }
-        XCTAssertFalse(kinds.contains(.standing))
-        XCTAssertEqual(Set(kinds).count, kinds.count)
-        XCTAssertEqual(PictogramKind(exerciseID: "new-move"), .standing)
+    func testEveryBundledExerciseHasAPhoto() {
+        for exercise in ExerciseCatalog.bundled {
+            XCTAssertNotNil(DFPhoto.image(DFPhoto.move(exercise.id)), exercise.id)
+        }
+        XCTAssertNil(DFPhoto.image(DFPhoto.move("new-move")), "사진이 없는 운동은 남색 자리 표시")
+    }
+
+    func testHomePhotoFollowsTimeOfDay() {
+        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 6, minute: 0)), "hero-home-morning.jpg")
+        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 10, minute: 59)), "hero-home-morning.jpg")
+        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 11, minute: 0)), "hero-home-lunch.jpg")
+        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 14, minute: 59)), "hero-home-lunch.jpg")
+        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 15, minute: 0)), "hero-home-afternoon.jpg")
     }
 }
 

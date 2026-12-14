@@ -162,9 +162,9 @@ struct LibraryView: View {
                 .padding(.top, 8)
         }
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            ForEach(Array(model.visible.enumerated()), id: \.element.id) { index, exercise in
+            ForEach(model.visible) { exercise in
                 NavigationLink(value: exercise) {
-                    LibraryCard(exercise: exercise, highlighted: index == 0)
+                    LibraryCard(exercise: exercise)
                 }
                 .buttonStyle(.plain)
             }
@@ -172,47 +172,45 @@ struct LibraryView: View {
     }
 }
 
-/// 라이브러리 카드. 첫 카드만 어둡게 강조한다.
+/// 라이브러리 카드: 동작 사진(4:5) 위 아래쪽에 이름과 부위·난이도, 오른쪽 위에 시간.
 struct LibraryCard: View {
     let exercise: Exercise
-    var highlighted = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Pictogram(exerciseID: exercise.id, color: highlighted ? .white : DFColor.navy, lineWidth: 3)
-                .frame(width: 58, height: 58)
-            Spacer(minLength: 6)
-            Text(exercise.title)
-                .font(.system(size: 16, weight: .black))
-                .foregroundStyle(highlighted ? .white : DFColor.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
-            Text("\(exercise.bodyPart.label) · \(exercise.difficulty.label)")
-                .font(.system(size: 12))
-                .foregroundStyle(highlighted ? DFColor.onNavyMuted : DFColor.mute)
-                .padding(.top, 3)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 172, maxHeight: 172, alignment: .topLeading)
-        .background {
-            if highlighted {
-                RoundedRectangle(cornerRadius: DFRadius.tile).fill(DFGradient.darkCard)
-            } else {
-                RoundedRectangle(cornerRadius: DFRadius.tile).fill(DFColor.background)
+        PhotoFill(name: DFPhoto.move(exercise.id))
+            .aspectRatio(4 / 5, contentMode: .fit)
+            .overlay {
+                // 아래쪽 글자를 읽기 쉽게 어둡게 깐다.
+                LinearGradient(stops: [.init(color: .clear, location: 0.45),
+                                       .init(color: DFColor.black.opacity(0.85), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            Text("\(exercise.durationMinutes)분")
-                .font(.system(size: 12, weight: .black))
-                .monospacedDigit()
-                .foregroundStyle(DFColor.ink)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(highlighted ? DFColor.lime : Color.white, in: Capsule())
-                .padding(12)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: DFRadius.tile))
-        .accessibilityElement(children: .combine)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(exercise.title)
+                        .font(.system(size: 16, weight: .black))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                    Text("\(exercise.bodyPart.label) · \(exercise.difficulty.label)")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(DFColor.onDark)
+                }
+                .padding(14)
+            }
+            .overlay(alignment: .topTrailing) {
+                Text("\(exercise.durationMinutes)분")
+                    .font(.system(size: 12, weight: .black))
+                    .monospacedDigit()
+                    .foregroundStyle(DFColor.ink)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Color.white, in: Capsule())
+                    .padding(12)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: DFRadius.tile))
+            .contentShape(RoundedRectangle(cornerRadius: DFRadius.tile))
+            .accessibilityElement(children: .combine)
     }
 }
 

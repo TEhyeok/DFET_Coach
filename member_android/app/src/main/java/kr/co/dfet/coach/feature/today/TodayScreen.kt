@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,14 +18,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -72,10 +72,12 @@ import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.domain.TodayPlanner
 import kr.co.dfet.coach.feature.library.ExerciseDetailScreen
+import kr.co.dfet.coach.feature.library.LibraryCard
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
-import kr.co.dfet.coach.ui.components.Pictogram
-import kr.co.dfet.coach.ui.components.PictogramPattern
+import kr.co.dfet.coach.ui.components.DfPhoto
+import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.rememberPhotoExists
 import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfLogo
@@ -84,7 +86,7 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 import kr.co.dfet.coach.ui.theme.LimeButton
 
-/** 회원 #3 홈. GetSet 시안: 어두운 위쪽(인사말·시간대) → 오늘의 스낵 카드(바로 시작) → 나의 즐겨찾기. iOS `TodayView`와 같다. */
+/** 회원 #3 홈. GetSet 시안: 어두운 위쪽(시간대 사진, 인사말·시간대) → 오늘의 스낵 카드(바로 시작) → 나의 즐겨찾기. iOS `TodayView`와 같다. */
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
@@ -156,10 +158,12 @@ private fun TodayContent(
                 .verticalScroll(rememberScrollState()),
         ) {
             Box {
+                // 오늘의 스낵 카드가 있을 때만 인사말 아래로 64dp 더 그려 카드 윗부분이 어두운 면에 걸친다.
                 HomeBackdrop(
+                    DfPhoto.home(state.now),
                     Modifier
                         .matchParentSize()
-                        .overflowBottom(64.dp),
+                        .overflowBottom(if (state.hero != null) 64.dp else 0.dp),
                 )
                 Greeting(state)
             }
@@ -181,7 +185,9 @@ private fun TodayContent(
 @Composable
 private fun Greeting(state: TodayUiState) {
     val greeting = state.greeting
-    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 26.dp)) {
+    // 카드가 없으면 비스듬한 아래 변이 시간대 칸에 걸리지 않게 더 띄운다.
+    val bottom = if (state.hero != null) 26.dp else 46.dp
+    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = bottom)) {
         Text(state.dateTitle, color = DfColor.OnNavyMuted, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         Text(
             buildAnnotatedString {
@@ -282,12 +288,14 @@ private fun HeroCard(state: SlotState, caption: String?, onStart: () -> Unit) {
 private fun MoveTile(exercise: Exercise, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier
-            .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(14.dp))
-            .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier,
     ) {
-        Pictogram(exercise.id, 34.dp, color = DfColor.OnDark, lineWidth = 3.6f)
+        PhotoFill(
+            DfPhoto.move(exercise.id),
+            Modifier.fillMaxWidth().aspectRatio(4f / 5f).clip(RoundedCornerShape(12.dp)),
+            maxSidePx = 400,
+        )
         Text(
             exercise.title, color = DfColor.OnDark, fontSize = 11.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -346,35 +354,10 @@ private fun Favorites(
         SegmentedPills(state.favoriteOrder, onOrder)
         state.sortedFavorites.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { FavoriteCard(it, { onOpen(it) }, Modifier.weight(1f)) }
+                row.forEach { LibraryCard(it, { onOpen(it) }, Modifier.weight(1f)) }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-    }
-}
-
-@Composable
-private fun FavoriteCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .clip(DfShape.Card)
-            .background(Color.White)
-            .border(1.dp, DfColor.Line, DfShape.Card)
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Pictogram(exercise.id, 40.dp, color = DfColor.Navy, lineWidth = 3.4f)
-            Text(
-                exercise.title, color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
-            )
-            Text("${exercise.bodyPart.label} · ${exercise.durationMinutes}분", color = DfColor.Mute, fontSize = 12.sp)
-        }
-        Icon(
-            Icons.Filled.Favorite, contentDescription = null, tint = DfColor.Ink,
-            modifier = Modifier.align(Alignment.TopEnd).size(16.dp),
-        )
     }
 }
 
@@ -404,19 +387,31 @@ private fun SegmentedPills(selected: LibraryTab, onSelect: (LibraryTab) -> Unit)
     }
 }
 
-/** 홈 위쪽 어두운 면: 그라데이션 + 옅은 동작 그림 무늬, 아래 변은 비스듬하다. */
+/** 홈 위쪽 어두운 면: 시간대 사진(없으면 남색 그라데이션)에 남색 막을 덮어 흰 글자가 잘 읽힌다. 아래 변은 비스듬하다. */
 @Composable
-private fun HomeBackdrop(modifier: Modifier = Modifier) {
+private fun HomeBackdrop(photo: String, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(SlantedBottomShape(46.dp))
             .drawBehind { drawRect(DfBrush.homeTop(size.height)) },
     ) {
-        PictogramPattern(
-            Modifier
-                .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .offset(x = (-24).dp, y = (-8).dp),
-        )
+        // 인물은 오른쪽에 있다. 사진이 없으면 아무것도 그리지 않는다.
+        if (rememberPhotoExists(photo)) {
+            PhotoFill(photo, Modifier.matchParentSize(), alignment = Alignment.CenterEnd, maxSidePx = 1600)
+            // 인사말이 있는 왼쪽은 짙게, 인물 쪽은 옅게. 위쪽은 막대 색으로 녹인다.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0f to DfColor.NavyTop.copy(alpha = 0.92f),
+                            0.55f to DfColor.NavyTop.copy(alpha = 0.6f),
+                            1f to DfColor.Deep.copy(alpha = 0.25f),
+                        ),
+                    )
+                    .background(Brush.verticalGradient(0f to DfColor.NavyTop, 0.3f to DfColor.NavyTop.copy(alpha = 0f))),
+            )
+        }
     }
 }
 

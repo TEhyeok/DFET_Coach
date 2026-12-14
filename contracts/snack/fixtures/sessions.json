@@ -1,0 +1,47 @@
+{
+  "contract": "snack-sessions",
+  "version": 1,
+  "note": "미리보기·테스트용 스낵 4개(자리 표시). 한 스낵은 동작 3개이고, 동작 사이에 10초 쉬어요.",
+  "sessions": [
+    {
+      "id": "wake-up",
+      "title": "몸 깨우기",
+      "restSeconds": 10,
+      "moves": [
+        { "exerciseId": "shoulder-roll", "seconds": 40 },
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40 },
+        { "exerciseId": "march-in-place", "seconds": 40 }
+      ]
+    },
+    {
+      "id": "lower-body",
+      "title": "하체 깨우기",
+      "restSeconds": 10,
+      "moves": [
+        { "exerciseId": "chair-squat", "seconds": 50 },
+        { "exerciseId": "calf-raise", "seconds": 50 },
+        { "exerciseId": "march-in-place", "seconds": 50 }
+      ]
+    },
+    {
+      "id": "upper-body",
+      "title": "상체 깨우기",
+      "restSeconds": 10,
+      "moves": [
+        { "exerciseId": "wall-push-up", "seconds": 50 },
+        { "exerciseId": "shoulder-roll", "seconds": 50 },
+        { "exerciseId": "march-in-place", "seconds": 50 }
+      ]
+    },
+    {
+      "id": "desk-unwind",
+      "title": "앉은 몸 풀기",
+      "restSeconds": 10,
+      "moves": [
+        { "exerciseId": "seated-back-twist", "seconds": 40 },
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40 },
+        { "exerciseId": "calf-raise", "seconds": 40 }
+      ]
+    }
+  ]
+}

@@ -24,7 +24,7 @@ struct RootView: View {
     }
 }
 
-/// 로그인과 기본 정보를 마친 뒤의 네 탭.
+/// 로그인과 기본 정보를 마친 뒤의 세 탭(홈, 라이브러리, 기록). 탭 막대는 `DFTabBar`.
 struct MainTabs: View {
     let services: AppServices
     @Environment(AppRouter.self) private var router
@@ -33,27 +33,22 @@ struct MainTabs: View {
         @Bindable var router = router
         TabView(selection: $router.selectedTab) {
             TodayView(model: TodayModel(repository: services.repository, alarmSettings: services.alarmSettings))
-                .tabItem { Label("오늘", systemImage: "house") }
                 .tag(AppTab.today)
             LibraryView(model: LibraryModel(repository: services.repository))
-                .tabItem { Label("운동", systemImage: "play.circle") }
                 .tag(AppTab.library)
             RecordsView()
-                .tabItem { Label("기록", systemImage: "calendar") }
                 .tag(AppTab.records)
-            MeView()
-                .tabItem { Label("내 정보", systemImage: "person") }
-                .tag(AppTab.me)
         }
-        .tint(DFColor.navy)
+        .tint(DFColor.ink)
         // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
         .task { await services.alarmSync.resync() }
         .fullScreenCover(item: $router.player, onDismiss: {
-            router.playerClosed += 1
-            // 운동을 마치거나 건너뛰면 그 시간대 알림을 지운다.
+            router.playerDidClose()
+            // 스낵을 마치면 그 시간대 알림을 지운다.
             Task { await services.alarmSync.resync() }
         }) { request in
-            PlayerView(model: PlayerModel(request: request, repository: services.repository))
+            PlayerView(model: PlayerModel(request: request, repository: services.repository,
+                                          alarmSettings: services.alarmSettings))
         }
         .sheet(isPresented: $router.alarmSettingsOpen, onDismiss: { router.alarmSettingsClosed += 1 }) {
             AlarmSettingsView(model: AlarmSettingsModel(store: services.alarmSettings, sync: services.alarmSync))

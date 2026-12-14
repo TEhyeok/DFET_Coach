@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 회원 #5 운동 목록. 와이어프레임 Library 화면을 따른다.
+/// 회원 #5 라이브러리. GetSet 시안: 검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드.
 struct LibraryView: View {
     @State var model: LibraryModel
     @Environment(AppRouter.self) private var router
@@ -8,140 +8,215 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    bodyPartChips
-                    filterMenus
-                    if model.filter == LibraryFilter(), !model.thisWeek.isEmpty { thisWeek }
-                    Text("전체 운동").font(.headline).padding(.top, 4)
-                    if let error = model.loadError {
-                        Text(error).font(.subheadline).foregroundStyle(DFColor.textSecondary)
-                    } else if model.visible.isEmpty {
-                        Text("조건에 맞는 운동이 없어요.").font(.subheadline).foregroundStyle(DFColor.textSecondary)
-                    }
-                    ForEach(model.visible) { exercise in row(exercise) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("라이브러리")
+                        .font(.system(size: 30, weight: .black))
+                        .kerning(-0.8)
+                        .foregroundStyle(DFColor.ink)
+                        .padding(.top, 12)
+                        .accessibilityAddTraits(.isHeader)
+                    searchRow.padding(.top, 16)
+                    tabs.padding(.top, 18)
+                    chips.padding(.top, 14)
+                    grid.padding(.top, 14)
                 }
-                .padding(.horizontal, DFSpace.l)
-                .padding(.bottom, DFSpace.l)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
             }
-            .background(DFColor.background)
-            .navigationTitle("운동")
-            .searchable(text: $model.filter.query, prompt: "운동 이름 검색")
+            .scrollDismissesKeyboard(.immediately)
+            .background(Color.white)
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Exercise.self) { exercise in
-                ExerciseDetailView(exercise: exercise) {
-                    router.startPlayer(date: model.dateKey, exerciseID: exercise.id)
-                }
+                ExerciseDetailView(
+                    exercise: exercise,
+                    isFavorite: model.favorites.contains(exercise.id),
+                    setFavorite: { on in await model.setFavorite(exercise, on) },
+                    onStart: { router.startPlayer(date: model.dateKey, exerciseID: exercise.id) }
+                )
             }
             .task { await model.load() }
+            .onChange(of: router.pendingFavoritesOnly, initial: true) { _, pending in
+                guard pending else { return }
+                model.filter.favoritesOnly = true
+                router.pendingFavoritesOnly = false
+            }
+            .dfTabBar()
         }
     }
 
-    private var bodyPartChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+    private var searchRow: some View {
+        HStack(spacing: 8) {
             HStack(spacing: 8) {
-                chip("전체", on: model.filter.bodyPart == nil) { model.filter.bodyPart = nil }
-                ForEach(BodyPart.allCases, id: \.self) { part in
-                    chip(part.label, on: model.filter.bodyPart == part) { model.filter.bodyPart = part }
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(DFColor.mute)
+                    .accessibilityHidden(true)
+                TextField("동작 이름으로 찾기", text: $model.filter.query)
+                    .font(.system(size: 15))
+                    .foregroundStyle(DFColor.ink)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                if !model.filter.query.isEmpty {
+                    Button {
+                        model.filter.query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(DFColor.tabInactive)
+                    }
+                    .accessibilityLabel("검색어 지우기")
                 }
             }
+            .padding(.horizontal, 14)
+            .frame(height: 46)
+            .background(DFColor.background, in: RoundedRectangle(cornerRadius: 14))
+
+            let favoritesOnly = model.filter.favoritesOnly
+            Button {
+                model.filter.favoritesOnly.toggle()
+            } label: {
+                Image(systemName: favoritesOnly ? "heart.fill" : "heart")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(favoritesOnly ? Color.white : DFColor.ink)
+                    .frame(width: 46, height: 46)
+                    .background(favoritesOnly ? DFColor.ink : DFColor.background, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .accessibilityLabel("즐겨찾기만 보기")
+            .accessibilityAddTraits(favoritesOnly ? [.isSelected] : [])
         }
-        .accessibilityLabel("부위")
+    }
+
+    private var tabs: some View {
+        HStack(spacing: 22) {
+            ForEach(LibraryTab.allCases, id: \.self) { tab in
+                let on = model.tab == tab
+                Button {
+                    model.select(tab)
+                } label: {
+                    VStack(spacing: 9) {
+                        Text(tab.label)
+                            .font(.system(size: 16, weight: on ? .bold : .medium))
+                            .foregroundStyle(on ? DFColor.ink : DFColor.mute)
+                        Rectangle()
+                            .fill(on ? DFColor.ink : Color.clear)
+                            .frame(height: 2)
+                    }
+                    .fixedSize()
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .background(alignment: .bottom) {
+            Rectangle().fill(DFColor.line).frame(height: 1)
+        }
+    }
+
+    @ViewBuilder
+    private var chips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                switch model.tab {
+                case .bodyPart:
+                    chip("전체", on: model.filter.bodyPart == nil) { model.filter.bodyPart = nil }
+                    ForEach(BodyPart.allCases, id: \.self) { part in
+                        chip(part.label, on: model.filter.bodyPart == part) { model.filter.bodyPart = part }
+                    }
+                case .situation:
+                    chip("전체", on: model.filter.tag == nil) { model.filter.tag = nil }
+                    ForEach(ExerciseTag.allCases, id: \.self) { tag in
+                        chip(tag.label, on: model.filter.tag == tag) { model.filter.tag = tag }
+                    }
+                case .duration:
+                    chip("전체", on: model.filter.duration == nil) { model.filter.duration = nil }
+                    ForEach(DurationRange.allCases, id: \.self) { range in
+                        chip(range.label, on: model.filter.duration == range) { model.filter.duration = range }
+                    }
+                }
+            }
+            .padding(.vertical, 1)
+        }
+        .scrollClipDisabled()
     }
 
     private func chip(_ label: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14)
-                .frame(height: 38)
-                .foregroundStyle(on ? .white : DFColor.text)
-                .background(on ? DFColor.navy : DFColor.surface, in: Capsule())
-                .overlay(Capsule().stroke(on ? DFColor.navy : DFColor.border))
-        }
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private var filterMenus: some View {
-        HStack(spacing: 8) {
-            menu("시간", selection: $model.filter.duration, options: DurationRange.allCases, label: \.label)
-            menu("난이도", selection: $model.filter.difficulty, options: Difficulty.allCases, label: \.label)
-            menu("장소", selection: $model.filter.tag, options: ExerciseTag.allCases, label: \.label)
-            Spacer(minLength: 0)
-            Toggle(isOn: $model.filter.favoritesOnly) { Text("즐겨찾기").font(.footnote) }
-                .toggleStyle(.button)
-                .tint(DFColor.navy)
-        }
-    }
-
-    private func menu<T: Hashable>(_ title: String, selection: Binding<T?>, options: [T], label: KeyPath<T, String>) -> some View {
-        Menu {
-            Button("전체") { selection.wrappedValue = nil }
-            ForEach(options, id: \.self) { option in
-                Button(option[keyPath: label]) { selection.wrappedValue = option }
-            }
-        } label: {
-            Text((selection.wrappedValue.map { $0[keyPath: label] } ?? title) + " ▾")
-                .font(.footnote)
-                .padding(.horizontal, 10)
+                .font(.system(size: 14, weight: on ? .bold : .medium))
+                .foregroundStyle(DFColor.ink)
+                .padding(.horizontal, 15)
                 .frame(height: 36)
-                .foregroundStyle(DFColor.text)
-                .background(DFColor.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(DFColor.border))
+                .background(on ? DFColor.lime : Color.white, in: Capsule())
+                .overlay(Capsule().stroke(on ? Color.clear : DFColor.line, lineWidth: 1))
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
-    private var thisWeek: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("이번 주 운동").font(.headline)
-            HStack(spacing: 8) {
-                ForEach(model.thisWeek) { plan in
-                    NavigationLink(value: plan.exercise) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Rectangle().fill(DFColor.chipMuted).frame(height: 60)
-                            VStack(alignment: .leading) {
-                                Text(plan.slot.label).font(.caption).foregroundStyle(DFColor.textSecondary)
-                                Text(plan.exercise.title).font(.footnote.weight(.semibold)).lineLimit(2)
-                            }
-                            .padding(.horizontal, 10).padding(.vertical, 8)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(DFColor.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(DFColor.border))
-                    }
-                    .foregroundStyle(DFColor.text)
+    @ViewBuilder
+    private var grid: some View {
+        if let error = model.loadError {
+            Text(error).font(.system(size: 14)).foregroundStyle(DFColor.mute)
+        } else if model.visible.isEmpty, !model.all.isEmpty {
+            Text(model.filter.favoritesOnly ? "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요." : "조건에 맞는 동작이 없어요.")
+                .font(.system(size: 14))
+                .foregroundStyle(DFColor.mute)
+                .padding(.top, 8)
+        }
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            ForEach(Array(model.visible.enumerated()), id: \.element.id) { index, exercise in
+                NavigationLink(value: exercise) {
+                    LibraryCard(exercise: exercise, highlighted: index == 0)
                 }
+                .buttonStyle(.plain)
             }
         }
     }
+}
 
-    private func row(_ exercise: Exercise) -> some View {
-        let isFavorite = model.favorites.contains(exercise.id)
-        return HStack(spacing: 12) {
-            NavigationLink(value: exercise) {
-                HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 10).fill(DFColor.chipMuted)
-                        .frame(width: 64, height: 64)
-                        .overlay(Image(systemName: "play.fill").foregroundStyle(DFColor.textSecondary))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(exercise.title).font(.subheadline.weight(.semibold))
-                        Text(exercise.summary).font(.footnote).foregroundStyle(DFColor.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-            .foregroundStyle(DFColor.text)
-            Button {
-                Task { await model.toggleFavorite(exercise) }
-            } label: {
-                Image(systemName: isFavorite ? "heart.fill" : "heart")
-                    .frame(width: 44, height: 44)
-                    .foregroundStyle(isFavorite ? DFColor.navy : DFColor.textSecondary)
-            }
-            .accessibilityLabel(isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 추가")
+/// 라이브러리 카드. 첫 카드만 어둡게 강조한다.
+struct LibraryCard: View {
+    let exercise: Exercise
+    var highlighted = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Pictogram(exerciseID: exercise.id, color: highlighted ? .white : DFColor.navy, lineWidth: 3)
+                .frame(width: 58, height: 58)
+            Spacer(minLength: 6)
+            Text(exercise.title)
+                .font(.system(size: 16, weight: .black))
+                .foregroundStyle(highlighted ? .white : DFColor.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            Text("\(exercise.bodyPart.label) · \(exercise.difficulty.label)")
+                .font(.system(size: 12))
+                .foregroundStyle(highlighted ? DFColor.onNavyMuted : DFColor.mute)
+                .padding(.top, 3)
         }
-        .padding(10)
-        .background(DFColor.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(DFColor.border))
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 172, maxHeight: 172, alignment: .topLeading)
+        .background {
+            if highlighted {
+                RoundedRectangle(cornerRadius: DFRadius.tile).fill(DFGradient.darkCard)
+            } else {
+                RoundedRectangle(cornerRadius: DFRadius.tile).fill(DFColor.background)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            Text("\(exercise.durationMinutes)분")
+                .font(.system(size: 12, weight: .black))
+                .monospacedDigit()
+                .foregroundStyle(DFColor.ink)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(highlighted ? DFColor.lime : Color.white, in: Capsule())
+                .padding(12)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: DFRadius.tile))
+        .accessibilityElement(children: .combine)
     }
+}
+
+#Preview {
+    LibraryView(model: LibraryModel(repository: PreviewSnackRepository()))
+        .environment(AppRouter())
 }

@@ -5,14 +5,14 @@ final class TodayPlannerTests: XCTestCase {
     private let e = ExerciseCatalog.bundled
     private var plans: [SlotPlan] {
         [
-            SlotPlan(slot: .lunch, time: ClockTime(hour: 12, minute: 30), exercise: e[1]),
-            SlotPlan(slot: .morning, time: ClockTime(hour: 9, minute: 0), exercise: e[0]),
-            SlotPlan(slot: .afternoon, time: ClockTime(hour: 16, minute: 0), exercise: e[2]),
+            SlotPlan(slot: .lunch, time: ClockTime(hour: 12, minute: 30), routine: .single(e[1])),
+            SlotPlan(slot: .morning, time: ClockTime(hour: 9, minute: 0), routine: .single(e[0])),
+            SlotPlan(slot: .afternoon, time: ClockTime(hour: 16, minute: 0), routine: .single(e[2])),
         ]
     }
 
     private func done(_ slot: SnackSlot) -> SnackLog {
-        SnackLog(date: "2027-03-18", slot: slot, exerciseID: "x", completed: true)
+        SnackLog(date: "2027-03-18", slot: slot, sessionID: "x", completed: true)
     }
 
     func testBeforeFirstSlotEverythingIsUpcomingAndHeroIsFirst() {
@@ -41,7 +41,7 @@ final class TodayPlannerTests: XCTestCase {
     }
 
     func testIncompleteLogDoesNotCountAsDone() {
-        let skipped = SnackLog(date: "2027-03-18", slot: .morning, exerciseID: "x", completed: false)
+        let skipped = SnackLog(date: "2027-03-18", slot: .morning, sessionID: "x", completed: false)
         let states = TodayPlanner.states(plans: plans, logs: [skipped], now: ClockTime(hour: 10, minute: 0))
         XCTAssertEqual(states.first?.status, .now)
     }
@@ -56,5 +56,22 @@ final class TodayPlannerTests: XCTestCase {
         let logs = SnackSlot.allCases.map(done)
         let states = TodayPlanner.states(plans: plans, logs: logs, now: ClockTime(hour: 20, minute: 0))
         XCTAssertNil(TodayPlanner.hero(in: states))
+    }
+
+    func testGreetingFollowsTheHeroThenTheDayEnd() {
+        let lunchNow = TodayPlanner.states(plans: plans, logs: [done(.morning)], now: ClockTime(hour: 12, minute: 30))
+        XCTAssertEqual(TodayPlanner.greeting(states: lunchNow),
+                       HomeGreeting(title: "점심 스낵 시간이에요", highlight: "3분", rest: "만 움직여요"))
+        XCTAssertEqual(TodayPlanner.heroCaption(states: lunchNow), "오늘의 스낵 · 2/3")
+
+        let early = TodayPlanner.states(plans: plans, logs: [], now: ClockTime(hour: 8, minute: 0))
+        XCTAssertEqual(TodayPlanner.greeting(states: early).title, "아침 스낵은 09:00에 해요")
+
+        let allDone = TodayPlanner.states(plans: plans, logs: SnackSlot.allCases.map(done), now: ClockTime(hour: 20, minute: 0))
+        XCTAssertEqual(TodayPlanner.greeting(states: allDone),
+                       HomeGreeting(title: "오늘 스낵을 마쳤어요", highlight: "3번", rest: " 움직였어요"))
+        XCTAssertNil(TodayPlanner.heroCaption(states: allDone))
+
+        XCTAssertEqual(TodayPlanner.greeting(states: []).title, "오늘 정해진 스낵이 없어요")
     }
 }

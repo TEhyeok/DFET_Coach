@@ -20,7 +20,7 @@ data class AlarmRequest(
  * - 알림이 꺼져 있으면 없다.
  * - 고른 요일만, 켠 시간대만(하루 최대 3번).
  * - 이미 지난 시각, '오늘은 쉬기'를 켠 날, 오늘 이미 기록(완료·건너뛰기)이 있는 시간대는 뺀다.
- * - 문구에는 운동 이름과 시간만 넣는다(건강 정보 없음).
+ * - 문구에는 스낵 이름과 시간만 넣는다(건강 정보 없음).
  */
 object AlarmPlanner {
     const val ID_PREFIX = "snack-"
@@ -56,7 +56,7 @@ object AlarmPlanner {
         date = date,
         slot = plan.slot,
         fireAt = at,
-        title = title(plan.slot, plan.exercise.durationMinutes),
-        body = "${plan.exercise.title} ${plan.exercise.durationMinutes}분. 누르면 영상이 바로 열려요.",
+        title = title(plan.slot, plan.routine.minutes),
+        body = "${plan.routine.title} ${plan.routine.minutes}분. 누르면 바로 시작해요.",
     )
 }

@@ -23,6 +23,13 @@ struct SlotState: Identifiable, Sendable, Equatable {
     var id: SnackSlot { plan.slot }
 }
 
+/// 홈 위 큰 인사말 두 줄. 둘째 줄의 `highlight`만 라임색이다.
+struct HomeGreeting: Equatable, Sendable {
+    let title: String
+    let highlight: String
+    let rest: String
+}
+
 /// 오늘 상태 계산. 화면·플랫폼과 무관한 순수 로직이라 Android `TodayPlanner.kt`와 같은 규칙을 따른다.
 ///
 /// 규칙
@@ -59,5 +66,27 @@ enum TodayPlanner {
 
     static func nextAlarm(in states: [SlotState], now: ClockTime) -> SlotPlan? {
         states.map(\.plan).first { $0.time > now }
+    }
+
+    /// 홈 인사말: 지금 할 스낵 → 다음 스낵 → 오늘 다 함 → 오늘 스낵 없음.
+    static func greeting(states: [SlotState]) -> HomeGreeting {
+        if let hero = hero(in: states) {
+            let plan = hero.plan
+            let title = hero.status == .now
+                ? "\(plan.slot.label) 스낵 시간이에요"
+                : "\(plan.slot.label) 스낵은 \(plan.time.text)에 해요"
+            return HomeGreeting(title: title, highlight: "\(plan.routine.minutes)분", rest: "만 움직여요")
+        }
+        if states.isEmpty {
+            return HomeGreeting(title: "오늘 정해진 스낵이 없어요", highlight: "라이브러리", rest: "에서 골라 봐요")
+        }
+        let done = states.filter { $0.status == .done }.count
+        return HomeGreeting(title: "오늘 스낵을 마쳤어요", highlight: "\(done)번", rest: " 움직였어요")
+    }
+
+    /// 오늘의 스낵 카드 위 "오늘의 스낵 · 2/3": 오늘 시간대 중 몇 번째인지.
+    static func heroCaption(states: [SlotState]) -> String? {
+        guard let hero = hero(in: states), let index = states.firstIndex(of: hero) else { return nil }
+        return "오늘의 스낵 · \(index + 1)/\(states.count)"
     }
 }

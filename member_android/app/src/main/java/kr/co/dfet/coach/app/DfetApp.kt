@@ -1,22 +1,34 @@
 package kr.co.dfet.coach.app
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
@@ -39,6 +51,8 @@ import kr.co.dfet.coach.feature.player.PlayerViewModel
 import kr.co.dfet.coach.feature.records.RecordsScreen
 import kr.co.dfet.coach.feature.today.TodayScreen
 import kr.co.dfet.coach.feature.today.TodayViewModel
+import kr.co.dfet.coach.ui.components.LineIcon
+import kr.co.dfet.coach.ui.components.LineIconView
 import kr.co.dfet.coach.ui.theme.DfColor
 
 /** 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → 앱. iOS `RootView`와 같다. */
@@ -49,7 +63,8 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
     val signOut: () -> Unit = {
         container.scope.launch {
             container.session.signOut()
-            // 다음에 로그인하는 사람은 오늘 탭에서 시작한다.
+            // 다음에 로그인하는 사람은 홈에서 시작한다.
+            router.closeMe()
             router.select(AppTab.TODAY)
         }
     }
@@ -76,7 +91,11 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
     }
 }
 
-/** 로그인과 기본 정보를 마친 뒤의 네 탭. 화면 상태는 회원마다 따로 둔다(다른 계정으로 다시 로그인해도 섞이지 않게). */
+/**
+ * 로그인과 기본 정보를 마친 뒤의 세 탭(홈, 라이브러리, 기록). iOS `MainTabs`와 같다.
+ * 탭 화면 상태는 회원마다 따로 둔다(다른 계정으로 다시 로그인해도 섞이지 않게).
+ * 플레이어·알림 설정·내 정보는 탭 위에 전체 화면으로 열고, 탭 안의 동작 상세에서는 아래 탭을 숨긴다.
+ */
 @Composable
 private fun MainContent(
     router: AppRouter,
@@ -86,10 +105,30 @@ private fun MainContent(
     onSignOut: () -> Unit,
 ) {
     val state by router.state.collectAsStateWithLifecycle()
+    val today: TodayViewModel = viewModel(key = "today-${user.uid}", factory = TodayViewModel.factory(container))
+    val library: LibraryViewModel = viewModel(key = "library-${user.uid}", factory = LibraryViewModel.factory(container))
+    val todayState by today.state.collectAsStateWithLifecycle()
+    val libraryState by library.state.collectAsStateWithLifecycle()
+
     // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
     LaunchedEffect(user.uid) { container.alarmSync.resync() }
-    // 운동을 마치거나 건너뛰면 그 시간대 알림을 지운다.
+    // 스낵을 마치면 그 시간대 알림을 지운다.
     LaunchedEffect(state.playerClosed) { if (state.playerClosed > 0) container.alarmSync.resync() }
+    // 탭에 들어오거나 플레이어·알림 설정이 닫히면 그 탭을 다시 읽는다(다른 탭에서 하트를 바꿨을 수 있다).
+    LaunchedEffect(state.tab, state.playerClosed, state.alarmSettingsClosed) {
+        when (state.tab) {
+            AppTab.TODAY -> today.load()
+            AppTab.LIBRARY -> library.load()
+            AppTab.RECORDS -> Unit
+        }
+    }
+    // 홈 즐겨찾기의 '전체 보기': 라이브러리를 즐겨찾기만 보이게 연다.
+    LaunchedEffect(state.pendingFavoritesOnly) {
+        if (state.pendingFavoritesOnly) {
+            library.showFavoritesOnly()
+            router.favoritesShown()
+        }
+    }
 
     state.player?.let { request ->
         // 요청마다 새 플레이어 상태를 만든다(같은 운동을 다시 열어도 처음부터).
@@ -100,7 +139,7 @@ private fun MainContent(
         PlayerScreen(
             viewModel = player,
             onClose = { router.closePlayer() },
-            onRecords = { router.closePlayer(goTo = AppTab.RECORDS) },
+            onAlarmSettings = { router.closePlayer(openAlarmSettings = true) },
         )
         return
     }
@@ -114,65 +153,72 @@ private fun MainContent(
         return
     }
 
+    if (state.meOpen) {
+        BackHandler(onBack = router::closeMe)
+        MeScreen(profile = profile, onBack = router::closeMe, onAlarmSettings = router::openAlarmSettings, onSignOut = onSignOut)
+        return
+    }
+
+    val detailOpen = when (state.tab) {
+        AppTab.TODAY -> todayState.selected != null
+        AppTab.LIBRARY -> libraryState.selected != null
+        AppTab.RECORDS -> false
+    }
     Scaffold(
-        containerColor = DfColor.Background,
-        bottomBar = {
-            NavigationBar(containerColor = DfColor.Surface) {
-                AppTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = state.tab == tab,
-                        onClick = { router.select(tab) },
-                        icon = { Icon(tab.icon(), contentDescription = null) },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DfColor.Navy,
-                            selectedTextColor = DfColor.Navy,
-                            indicatorColor = DfColor.Divider,
-                            unselectedIconColor = DfColor.TextSecondary,
-                            unselectedTextColor = DfColor.TextSecondary,
-                        ),
-                    )
-                }
-            }
-        },
+        containerColor = Color.White,
+        // 화면마다 상태 표시줄을 직접 다룬다(홈은 남색이 위까지 올라간다).
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = { if (!detailOpen) DfTabBar(state.tab, router::select) },
     ) { padding ->
-        val modifier = Modifier.padding(padding)
+        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         when (state.tab) {
-            AppTab.TODAY -> {
-                val today: TodayViewModel = viewModel(key = "today-${user.uid}", factory = TodayViewModel.factory(container))
-                // 플레이어·알림 설정이 닫히면 다시 읽는다.
-                LaunchedEffect(state.playerClosed, state.alarmSettingsClosed) {
-                    if (state.playerClosed + state.alarmSettingsClosed > 0) today.load()
-                }
-                TodayScreen(
-                    viewModel = today,
-                    onStart = router::startPlayer,
-                    onAlarmSettings = router::openAlarmSettings,
-                    modifier = modifier,
-                )
-            }
-            AppTab.LIBRARY -> {
-                val library: LibraryViewModel = viewModel(
-                    key = "library-${user.uid}",
-                    factory = LibraryViewModel.factory(container),
-                )
-                LibraryScreen(viewModel = library, onStart = router::startPlayer, modifier = modifier)
-            }
-            AppTab.RECORDS -> RecordsScreen(modifier)
-            AppTab.ME -> MeScreen(
-                profile = profile,
+            AppTab.TODAY -> TodayScreen(
+                viewModel = today,
+                onStart = router::startPlayer,
+                onStartExercise = router::startPlayer,
                 onAlarmSettings = router::openAlarmSettings,
-                onSignOut = onSignOut,
+                onMe = router::openMe,
+                onShowFavorites = router::showFavorites,
                 modifier = modifier,
             )
+            AppTab.LIBRARY -> LibraryScreen(viewModel = library, onStart = router::startPlayer, modifier = modifier)
+            AppTab.RECORDS -> RecordsScreen(modifier)
         }
     }
 }
 
-private fun AppTab.icon(): ImageVector = when (this) {
-    AppTab.TODAY -> Icons.Filled.Home
-    AppTab.LIBRARY -> Icons.Filled.PlayArrow
-    AppTab.RECORDS -> Icons.Filled.DateRange
-    AppTab.ME -> Icons.Filled.Person
+/** 아래 탭 3개(홈, 라이브러리, 기록). 고른 탭은 잉크색 굵은 글씨 + 라임 점. iOS `DFTabBar`와 같다. */
+@Composable
+private fun DfTabBar(current: AppTab, onSelect: (AppTab) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(DfColor.Line))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 10.dp, bottom = 4.dp)) {
+            AppTab.entries.forEach { tab ->
+                val on = tab == current
+                val color = if (on) DfColor.Ink else DfColor.TabInactive
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .selectable(selected = on, role = Role.Tab) { onSelect(tab) },
+                ) {
+                    LineIconView(tab.icon, 24.dp, color, lineWidth = if (on) 2.2f else 1.8f)
+                    Text(tab.label, color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                    Canvas(Modifier.size(7.dp).alpha(if (on) 1f else 0f)) {
+                        val radius = 2.5.dp.toPx()
+                        drawCircle(DfColor.Lime, radius)
+                        drawCircle(DfColor.Ink, radius, style = Stroke(1.5.dp.toPx()))
+                    }
+                }
+            }
+        }
+    }
 }
 
+private val AppTab.icon: LineIcon
+    get() = when (this) {
+        AppTab.TODAY -> LineIcon.HOME
+        AppTab.LIBRARY -> LineIcon.GRID
+        AppTab.RECORDS -> LineIcon.CHART
+    }

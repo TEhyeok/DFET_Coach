@@ -9,14 +9,15 @@ import java.time.Instant
 class SnackScheduleTest {
     private val program = Fixtures.program
     private val catalog = Fixtures.exercises
+    private val sessions = Fixtures.sessions
 
     @Test
     fun programRotatesFromStartDate() {
-        assertEquals("shoulder-roll", program.exerciseIds("2027-03-01")[SnackSlot.MORNING])
+        assertEquals("wake-up", program.sessionIds("2027-03-01")[SnackSlot.MORNING])
         // 2027-03-18 = 17일 뒤 = days[3]
-        assertEquals("chair-squat", program.exerciseIds("2027-03-18")[SnackSlot.LUNCH])
+        assertEquals("lower-body", program.sessionIds("2027-03-18")[SnackSlot.LUNCH])
         // 시작일보다 앞선 날도 돈다: 2027-02-28 = −1일 = days[6]
-        assertEquals("seated-back-twist", program.exerciseIds("2027-02-28")[SnackSlot.MORNING])
+        assertEquals("desk-unwind", program.sessionIds("2027-02-28")[SnackSlot.AFTERNOON])
     }
 
     @Test
@@ -25,10 +26,33 @@ class SnackScheduleTest {
             times = AlarmSettings.DEFAULT_TIMES + (SnackSlot.LUNCH to ClockTime(13, 10)),
             slotsOn = setOf(SnackSlot.LUNCH, SnackSlot.AFTERNOON),
         )
-        val plans = SnackSchedule.plans("2027-03-18", program, settings, catalog)
+        val plans = SnackSchedule.plans("2027-03-18", program, settings, catalog, sessions)
         assertEquals(listOf(SnackSlot.LUNCH, SnackSlot.AFTERNOON), plans.map { it.slot })
         assertEquals(ClockTime(13, 10), plans.first().time)
-        assertEquals("march-in-place", plans.last().exercise.id)
+        assertEquals("desk-unwind", plans.last().routine.id)
+    }
+
+    @Test
+    fun sessionsResolveMovesAndDropUnknownExercises() {
+        val lower = SnackSchedule.plans("2027-03-18", program, AlarmSettings(), catalog, sessions)
+            .first { it.slot == SnackSlot.LUNCH }.routine
+        assertEquals("하체 깨우기", lower.title)
+        assertEquals(listOf("chair-squat", "calf-raise", "march-in-place"), lower.moves.map { it.exercise.id })
+        assertEquals(170, lower.totalSeconds) // 50 × 3 + 쉬기 10 × 2
+        assertEquals(3, lower.minutes)
+
+        val partial = SnackSession("p", "일부", 10, listOf(SnackSession.Move("nope", 30), SnackSession.Move("calf-raise", 30)))
+        assertEquals(listOf("calf-raise"), partial.routine(catalog.associateBy { it.id })?.moves?.map { it.exercise.id })
+        assertEquals(null, SnackSession("q", "없음", 10, listOf(SnackSession.Move("nope", 30))).routine(emptyMap()))
+        assertEquals(60, Routine.single(catalog.first { it.id == "calf-raise" }).totalSeconds)
+    }
+
+    @Test
+    fun everyFixtureSessionAndProgramDayResolves() {
+        val ids = catalog.map { it.id }.toSet()
+        assertTrue(sessions.all { s -> s.moves.all { it.exerciseId in ids } })
+        val sessionIds = sessions.map { it.id }.toSet()
+        assertTrue(program.days.all { day -> day.values.all { it in sessionIds } })
     }
 
     @Test
@@ -51,7 +75,9 @@ class AlarmPlannerTest {
         now: Instant = thursdayNoon,
         logged: Set<SnackSlot> = emptySet(),
         days: Int = 7,
-    ) = AlarmPlanner.upcoming(settings, DayKey.of(now), now, logged, { SnackSchedule.plans(it, program, settings, catalog) }, days)
+    ) = AlarmPlanner.upcoming(
+        settings, DayKey.of(now), now, logged, { SnackSchedule.plans(it, program, settings, catalog, Fixtures.sessions) }, days,
+    )
 
     @Test
     fun offMeansNoAlarms() = assertTrue(upcoming(settings = AlarmSettings()).isEmpty())
@@ -79,10 +105,10 @@ class AlarmPlannerTest {
     }
 
     @Test
-    fun alarmTextHasOnlyExerciseNameAndTimeAndOpensPlayer() {
+    fun alarmTextHasOnlySnackNameAndTimeAndOpensPlayer() {
         val lunch = upcoming(days = 1).first()
         assertEquals("점심 스낵 운동 시간이에요", lunch.title)
-        assertEquals("의자 스쿼트 3분. 누르면 영상이 바로 열려요.", lunch.body)
+        assertEquals("하체 깨우기 3분. 누르면 바로 시작해요.", lunch.body)
         assertEquals("dfet://player?date=2027-03-18&slot=lunch", lunch.link)
         assertEquals(DayKey.instant("2027-03-18", ClockTime(12, 30)), lunch.fireAt)
         assertEquals("2027-03-18T03:30:00Z", lunch.fireAt.toString())
@@ -95,14 +121,14 @@ class AlarmSyncTest {
     @Test
     fun resyncDropsTodaysLoggedSlotAndClearsWhenOff() = kotlinx.coroutines.test.runTest {
         val store = InMemoryAlarmSettingsStore(AlarmSettings(enabled = true))
-        val repo = PreviewSnackRepository(Fixtures.exercises, Fixtures.program, store, seedCompleted = emptySet())
+        val repo = PreviewSnackRepository(Fixtures.exercises, Fixtures.sessions, Fixtures.program, store, seedCompleted = emptySet())
         var scheduled: List<AlarmRequest> = emptyList()
         val sync = AlarmSync(repo, store, { scheduled = it }, { thursdayNoon })
 
         sync.resync()
         assertEquals("snack-2027-03-18-lunch", scheduled.first().id)
 
-        repo.save(SnackLog("2027-03-18", SnackSlot.LUNCH, "chair-squat", completed = true))
+        repo.save(SnackLog("2027-03-18", SnackSlot.LUNCH, sessionId = "lower-body", completed = true))
         sync.resync()
         assertEquals("snack-2027-03-18-afternoon", scheduled.first().id)
 

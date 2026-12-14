@@ -272,7 +272,7 @@ final class FirestoreFieldsTests: XCTestCase {
     func testLogFieldsAndIdsMatchTheSharedFixture() throws {
         let entries = try XCTUnwrap(AccountFixtures.json("logs") as? [[String: Any]])
         let logs = [
-            SnackLog(date: "2027-03-18", slot: .lunch, exerciseID: "chair-squat", completed: true,
+            SnackLog(date: "2027-03-18", slot: .lunch, sessionID: "lower-body", completed: true,
                      feeling: .okay, source: .notification),
             SnackLog(date: "2027-03-18", slot: nil, exerciseID: "neck-shoulder-stretch", completed: false,
                      source: .library, entryID: "4b0f6d2e-8c1a-4f3e-9a57-1d2c3b4a5e6f"),

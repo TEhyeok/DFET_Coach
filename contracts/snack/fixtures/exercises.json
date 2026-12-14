@@ -122,6 +122,26 @@
       "caution": "허리에 통증이 있으면 비트는 범위를 줄여요.",
       "videoUrl": null,
       "thumbnailUrl": null
+    },
+    {
+      "id": "calf-raise",
+      "title": "까치발 들기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "책상을 가볍게 짚고 발을 골반 너비로 벌려요.",
+        "발뒤꿈치를 천천히 들어 까치발로 2초 버텨요.",
+        "천천히 내려와요. 15번 반복해요."
+      ],
+      "caution": "발목이 아프면 높이를 낮추거나 멈춰요.",
+      "videoUrl": null,
+      "thumbnailUrl": null
     }
   ]
 }

@@ -85,21 +85,61 @@ data class ClockTime(val hour: Int, val minute: Int) : Comparable<ClockTime> {
     override fun compareTo(other: ClockTime): Int = minutesOfDay.compareTo(other.minutesOfDay)
 }
 
-/** 오늘 한 시간대의 편성: 언제, 어떤 운동. */
-data class SlotPlan(val slot: SnackSlot, val time: ClockTime, val exercise: Exercise)
+/** 스낵 한 번에 하는 동작 묶음. 형식은 `contracts/snack/session.schema.json`. */
+@Serializable
+data class SnackSession(
+    val id: String,
+    val title: String,
+    val restSeconds: Int,
+    val moves: List<Move>,
+) {
+    @Serializable
+    data class Move(val exerciseId: String, val seconds: Int)
+
+    /** 운동 정보를 붙인다. 목록에 없는 운동은 빼고, 남는 동작이 없으면 null. */
+    fun routine(exercises: Map<String, Exercise>): Routine? {
+        val resolved = moves.mapNotNull { move -> exercises[move.exerciseId]?.let { Routine.Move(it, move.seconds) } }
+        return if (resolved.isEmpty()) null else Routine(id, title, restSeconds, resolved)
+    }
+}
+
+/** 실제로 할 동작 순서. 시간대 스낵이면 편성의 동작 묶음, 운동 목록에서 열면 운동 하나. */
+data class Routine(
+    val id: String,
+    val title: String,
+    val restSeconds: Int,
+    val moves: List<Move>,
+) {
+    data class Move(val exercise: Exercise, val seconds: Int)
+
+    /** 동작 시간 + 동작 사이 쉬는 시간. */
+    val totalSeconds: Int get() = moves.sumOf { it.seconds } + restSeconds * maxOf(0, moves.size - 1)
+
+    val minutes: Int get() = maxOf(1, Math.round(totalSeconds / 60.0).toInt())
+
+    companion object {
+        /** 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다. */
+        fun single(exercise: Exercise) = Routine(exercise.id, exercise.title, 0, listOf(Move(exercise, exercise.durationSeconds)))
+    }
+}
+
+/** 오늘 한 시간대의 편성: 언제, 어떤 스낵. */
+data class SlotPlan(val slot: SnackSlot, val time: ClockTime, val routine: Routine)
 
 /**
  * 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록. Firestore `users/{uid}/snackLogs/{date}_{slot}`.
- * 운동 목록에서 따로 한 운동은 시간대가 없어 [slot]이 null이고, 앱이 만든 [entryId](UUID)로 저장한다.
+ * 시간대 기록은 스낵([sessionId])을 남긴다. 운동 목록에서 따로 한 운동은 시간대가 없어 [slot]이 null이고,
+ * 운동([exerciseId])을 남기며 앱이 만든 [entryId](UUID)로 저장한다.
  */
 data class SnackLog(
     val date: String,
     val slot: SnackSlot?,
-    val exerciseId: String,
+    val sessionId: String? = null,
+    val exerciseId: String? = null,
     val completed: Boolean,
     val feeling: Feeling? = null,
     val source: Source = Source.TODAY,
-    /** 시간대 없는 기록의 문서 ID. 완료 뒤 느낌을 고르면 같은 ID로 덮어쓴다. */
+    /** 시간대 없는 기록의 문서 ID. */
     val entryId: String? = null,
 ) {
     enum class Source(val key: String) {

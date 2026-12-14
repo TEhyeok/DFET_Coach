@@ -1,19 +1,19 @@
 {
   "contract": "snack-program",
   "version": 1,
-  "note": "미리보기·테스트용 1주 편성(자리 표시). 2027-03-01(월)이 days[0]이에요.",
+  "note": "미리보기·테스트용 1주 편성(자리 표시). 2027-03-01(월)이 days[0]이에요. 값은 fixtures/sessions.json의 스낵 id예요.",
   "program": {
     "id": "basic-week",
     "title": "1주 기본 편성",
     "startDate": "2027-03-01",
     "days": [
-      { "morning": "shoulder-roll", "lunch": "chair-squat", "afternoon": "march-in-place" },
-      { "morning": "neck-shoulder-stretch", "lunch": "wall-push-up", "afternoon": "seated-back-twist" },
-      { "morning": "seated-back-twist", "lunch": "march-in-place", "afternoon": "shoulder-roll" },
-      { "morning": "neck-shoulder-stretch", "lunch": "chair-squat", "afternoon": "march-in-place" },
-      { "morning": "shoulder-roll", "lunch": "wall-push-up", "afternoon": "seated-back-twist" },
-      { "morning": "neck-shoulder-stretch", "lunch": "march-in-place", "afternoon": "shoulder-roll" },
-      { "morning": "seated-back-twist", "lunch": "chair-squat", "afternoon": "neck-shoulder-stretch" }
+      { "morning": "wake-up", "lunch": "lower-body", "afternoon": "desk-unwind" },
+      { "morning": "wake-up", "lunch": "upper-body", "afternoon": "desk-unwind" },
+      { "morning": "desk-unwind", "lunch": "lower-body", "afternoon": "wake-up" },
+      { "morning": "wake-up", "lunch": "lower-body", "afternoon": "desk-unwind" },
+      { "morning": "wake-up", "lunch": "upper-body", "afternoon": "desk-unwind" },
+      { "morning": "desk-unwind", "lunch": "upper-body", "afternoon": "wake-up" },
+      { "morning": "wake-up", "lunch": "lower-body", "afternoon": "desk-unwind" }
     ]
   }
 }

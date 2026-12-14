@@ -1,115 +1,257 @@
 import Foundation
 import Observation
 
-/// 회원 #4 운동 플레이어의 상태. 완료는 이용자가 직접 누른다(영상 끝까지 안 봐도 됨).
+/// 회원 #4 스낵 플레이어: 짧은 카운트다운 → 동작마다 타이머(끝나면 저절로 다음 동작) → 완료.
+/// 마지막 구간이 끝나면(넘기기로 끝나도) 완료로 저장한다. 중간에 그만두면 기록을 남기지 않는다.
+/// 느낌 고르기는 완료 화면에서 빼고 기록 화면(PR 6)으로 옮긴다.
 @MainActor
 @Observable
 final class PlayerModel {
     enum Phase: Equatable {
         case loading
-        case ready
         case notFound
+        case countdown
+        case running
         case done
     }
 
+    /// 완료 화면의 오늘·이번 주 요약.
+    struct Summary: Equatable {
+        /// 오늘 마친 시간대 스낵 수와 오늘 시간대 수.
+        let doneSlots: Int
+        let plannedSlots: Int
+        /// 오늘 마친 기록 수(라이브러리에서 한 동작 포함).
+        let todayCount: Int
+        let streak: Int
+        let weekCount: Int
+        let week: [SnackStats.Day]
+        /// 알림이 켜져 있고 오늘 알림이 남았으면 다음 시간대.
+        let next: SlotPlan?
+        let alarmsOn: Bool
+    }
+
+    /// 시작 전 카운트다운(2 → 1).
+    static let countdownSeconds = 1.5
+    /// 한 번에 더하는 시간의 상한. 앱이 멈췄다 돌아와도 타이머가 훌쩍 넘어가지 않는다.
+    static let maxStep = 0.5
+
     private(set) var phase: Phase = .loading
-    private(set) var exercise: Exercise?
-    private(set) var slotPlan: SlotPlan?
-    private(set) var feeling: Feeling?
-    /// 완료 뒤: 오늘 몇 번째 운동인지, 다음 알림.
-    private(set) var completedToday = 0
-    private(set) var nextAlarm: SlotPlan?
+    private(set) var routine: Routine?
+    /// 시간대 스낵이면 그 시간대. 라이브러리에서 연 동작이면 nil.
+    private(set) var slot: SnackSlot?
+    private(set) var run = SnackRun(moveSeconds: [], restSeconds: 0)
+    private(set) var countdownLeft = PlayerModel.countdownSeconds
+    private(set) var isPaused = false
+    private(set) var summary: Summary?
     private(set) var saveError: String?
-    /// 운동 목록에서 연 운동의 기록 ID(완료할 때 정한다).
-    private(set) var entryID: String?
+    private var entryID: String?
+    private var saved = false
+    private var finishing = false
 
     let request: PlayerRequest
     private let repository: any SnackRepository
+    private let alarmSettings: any AlarmSettingsStore
     private let clock: @Sendable () -> Date
 
-    init(request: PlayerRequest, repository: any SnackRepository, clock: @escaping @Sendable () -> Date = { Date() }) {
+    init(request: PlayerRequest, repository: any SnackRepository, alarmSettings: any AlarmSettingsStore,
+         clock: @escaping @Sendable () -> Date = { Date() }) {
         self.request = request
         self.repository = repository
+        self.alarmSettings = alarmSettings
         self.clock = clock
     }
 
-    /// "점심 스낵 운동 · 3분" 또는 "운동 · 3분"
-    var headerTitle: String {
-        guard let exercise else { return "운동" }
-        let prefix = slotPlan.map { "\($0.slot.label) 스낵 운동" } ?? "운동"
-        return "\(prefix) · \(exercise.durationMinutes)분"
+    /// 타이머가 흘러야 하는지(카운트다운·진행 중이고 멈추지 않았을 때).
+    var isTicking: Bool { (phase == .countdown || phase == .running) && !isPaused }
+
+    /// "점심 스낵" 또는 "의자 스쿼트"
+    var name: String {
+        if let slot { return "\(slot.label) 스낵" }
+        return routine?.title ?? "운동"
     }
 
-    var doneTitle: String {
-        slotPlan.map { "\($0.slot.label) 운동을 마쳤어요" } ?? "운동을 마쳤어요"
+    /// "점심 스낵 · 3분"
+    var title: String {
+        guard let routine else { return name }
+        return "\(name) · \(routine.minutes)분"
     }
+
+    /// 카운트다운 숫자(2 → 1).
+    var countdownNumber: Int {
+        max(1, Int((countdownLeft / (Self.countdownSeconds / 2)).rounded(.up)))
+    }
+
+    var moveCount: Int { routine?.moves.count ?? 0 }
+
+    /// 지금 보여 줄 동작: 동작 중이면 그 동작, 쉬는 중이면 다음에 할 동작.
+    var focusIndex: Int {
+        switch run.position?.segment {
+        case let .move(index): index
+        case let .rest(next): next
+        case nil: max(0, moveCount - 1)
+        }
+    }
+
+    var isResting: Bool {
+        if case .rest = run.position?.segment { return true }
+        return false
+    }
+
+    var focusMove: Routine.Move? { move(at: focusIndex) }
+    /// 지금 동작 다음에 올 동작.
+    var nextMove: Routine.Move? { move(at: focusIndex + 1) }
+
+    /// 지금 몇 번째 구간인지. 구간이 바뀔 때 진동을 준다.
+    var segmentIndex: Int { run.segments.filter { $0.end <= run.elapsed }.count }
+
+    /// 동작 안내 한 줄: 동작 설명을 진행에 맞춰 차례로 보여 준다. 쉬는 중에는 첫 줄(준비 자세).
+    var tip: String? {
+        guard let steps = focusMove?.exercise.steps, !steps.isEmpty else { return nil }
+        guard !isResting, let position = run.position else { return steps[0] }
+        let index = min(steps.count - 1, Int(position.progress * Double(steps.count)))
+        return steps[index]
+    }
+
+    /// 남은 전체 시간 "2:04".
+    var remainingText: String { Self.clockText(Int(run.remainingTotal.rounded(.up))) }
+
+    /// 운동한 시간 "3:00".
+    var activeText: String { Self.clockText(Int(run.activeSeconds.rounded())) }
 
     func load() async {
-        let date = request.date
         do {
             switch request.target {
             case let .slot(slot):
-                let plans = try await repository.plans(dateKey: date)
-                slotPlan = plans.first { $0.slot == slot }
-                exercise = slotPlan?.exercise
+                let plan = try await repository.plans(dateKey: request.date).first { $0.slot == slot }
+                self.slot = plan?.slot
+                routine = plan?.routine
             case let .exercise(id):
-                exercise = try await repository.exercises().first { $0.id == id }
+                routine = try await repository.exercises().first { $0.id == id }.map(Routine.single)
             }
-            phase = exercise == nil ? .notFound : .ready
         } catch {
+            routine = nil
+        }
+        guard let routine else {
             phase = .notFound
+            return
         }
+        run = SnackRun(routine: routine)
+        countdownLeft = Self.countdownSeconds
+        phase = .countdown
     }
 
-    func complete() async {
-        guard let exercise else { return }
-        // 시간대 없는 기록(운동 목록)은 ID를 여기서 정해 두고, 느낌을 고르면 같은 ID로 덮어쓴다.
-        if slotPlan == nil, entryID == nil { entryID = SnackLog.newEntryID() }
-        let log = SnackLog(date: request.date, slot: slotPlan?.slot, exerciseID: exercise.id,
-                           completed: true, feeling: nil, source: request.source, entryID: entryID)
-        if await save(log) {
-            await loadDoneSummary()
-            phase = .done
+    /// 실제로 흐른 시간만큼 앞으로. 화면이 0.1초마다 부른다.
+    func tick(_ seconds: Double) async {
+        guard isTicking else { return }
+        var step = min(max(0, seconds), Self.maxStep)
+        if phase == .countdown {
+            let used = min(step, countdownLeft)
+            countdownLeft -= used
+            step -= used
+            guard countdownLeft <= 0 else { return }
+            phase = .running
         }
+        run.advance(by: step)
+        if run.isFinished { await finish() }
     }
 
-    /// 완료 화면에서 느낌을 고르거나, 같은 것을 다시 눌러 지운다. 완료 때 저장한 기록을 덮어쓴다.
-    func choose(_ option: Feeling) async {
-        let picked: Feeling? = feeling == option ? nil : option
-        guard let exercise else { return }
-        let log = SnackLog(date: request.date, slot: slotPlan?.slot, exerciseID: exercise.id,
-                           completed: true, feeling: picked, source: request.source, entryID: entryID)
-        if await save(log) { feeling = picked }
+    /// 카운트다운의 '바로 시작'.
+    func startNow() {
+        guard phase == .countdown else { return }
+        countdownLeft = 0
+        phase = .running
     }
 
-    /// 건너뛰기: 시간대 운동이면 '완료 안 함' 기록을 남긴다. 성공하면 true.
-    func skip() async -> Bool {
-        guard let exercise, let slot = slotPlan?.slot else { return true }
-        return await save(SnackLog(date: request.date, slot: slot, exerciseID: exercise.id,
-                                   completed: false, source: request.source))
+    func togglePause() {
+        if isPaused { resume() } else { pause() }
     }
 
-    private func save(_ log: SnackLog) async -> Bool {
+    func pause() {
+        guard phase == .countdown || phase == .running else { return }
+        isPaused = true
+    }
+
+    func resume() {
+        isPaused = false
+    }
+
+    /// '다음': 지금 구간(동작이나 쉬는 시간)을 끝내고 다음 구간으로. 마지막 동작이면 완료.
+    func skip() async {
+        guard phase == .running else { return }
+        run.skip()
+        if run.isFinished { await finish() }
+    }
+
+    /// 완료 화면의 '다시 저장'.
+    func retrySave() async {
+        await save()
+        if saved { await loadSummary() }
+    }
+
+    private func move(at index: Int) -> Routine.Move? {
+        guard let moves = routine?.moves, moves.indices.contains(index) else { return nil }
+        return moves[index]
+    }
+
+    private func finish() async {
+        guard phase == .running, !finishing else { return }
+        finishing = true
+        isPaused = false
+        await save()
+        await loadSummary()
+        phase = .done
+    }
+
+    private func save() async {
+        guard let routine, !saved else { return }
+        let log: SnackLog
+        if let slot {
+            log = SnackLog(date: request.date, slot: slot, sessionID: routine.id, completed: true, source: request.source)
+        } else {
+            // 시간대 없는 기록(라이브러리)은 ID를 한 번 정해 두고, 다시 저장해도 같은 문서에 쓴다.
+            if entryID == nil { entryID = SnackLog.newEntryID() }
+            log = SnackLog(date: request.date, slot: nil, exerciseID: routine.id, completed: true,
+                           source: request.source, entryID: entryID)
+        }
         do {
             try await repository.save(log)
+            saved = true
             saveError = nil
-            return true
         } catch {
-            saveError = "기록을 저장하지 못했어요. 다시 눌러 주세요."
-            return false
+            saveError = "기록을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 저장해 주세요."
         }
     }
 
-    private func loadDoneSummary() async {
-        let date = request.date
-        guard let logs = try? await repository.logs(dateKey: date),
-              let plans = try? await repository.plans(dateKey: date) else { return }
-        completedToday = logs.filter(\.completed).count
+    private func loadSummary() async {
+        let today = request.date
+        let since = DayKey.plusDays(today, -(SnackStats.lookbackDays - 1))
+        let settings = alarmSettings.load()
+        guard let plans = try? await repository.plans(dateKey: today),
+              let logs = try? await repository.logs(from: since, to: today) else { return }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = DayKey.timeZone
         let c = calendar.dateComponents([.hour, .minute], from: clock())
         let now = ClockTime(hour: c.hour ?? 0, minute: c.minute ?? 0)
-        let states = TodayPlanner.states(plans: plans, logs: logs, now: now)
-        nextAlarm = TodayPlanner.nextAlarm(in: states, now: now)
+        let todayLogs = logs.filter { $0.date == today }
+        let states = TodayPlanner.states(plans: plans, logs: todayLogs, now: now)
+        let days = SnackStats.doneDays(logs)
+        // 알림 요일이 아니거나 쉬는 날이면 오늘 남은 알림이 없다(AlarmPlanner와 같은 조건).
+        let alarmsToday = settings.enabled && settings.weekdays.contains(DayKey.isoWeekday(today)) && !settings.isResting(today)
+        summary = Summary(
+            doneSlots: states.filter { $0.status == .done }.count,
+            plannedSlots: plans.count,
+            todayCount: todayLogs.filter(\.completed).count,
+            streak: SnackStats.streak(todayKey: today, doneDays: days, since: since),
+            weekCount: SnackStats.weekCount(todayKey: today, logs: logs),
+            week: SnackStats.week(todayKey: today, doneDays: days),
+            next: alarmsToday ? TodayPlanner.nextAlarm(in: states, now: now) : nil,
+            alarmsOn: settings.enabled
+        )
+    }
+
+    /// 초 → "m:ss"
+    static func clockText(_ seconds: Int) -> String {
+        let s = max(0, seconds)
+        return String(format: "%d:%02d", s / 60, s % 60)
     }
 }

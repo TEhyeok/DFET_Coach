@@ -260,9 +260,9 @@ class FirestoreFieldsTest {
     fun logFieldsAndIdsMatchTheSharedFixture() {
         val entries = AccountFixtures.json("logs") as JsonArray
         val logs = listOf(
-            SnackLog("2027-03-18", SnackSlot.LUNCH, "chair-squat", completed = true, feeling = Feeling.OKAY,
+            SnackLog("2027-03-18", SnackSlot.LUNCH, sessionId = "lower-body", completed = true, feeling = Feeling.OKAY,
                 source = SnackLog.Source.NOTIFICATION),
-            SnackLog("2027-03-18", null, "neck-shoulder-stretch", completed = false, source = SnackLog.Source.LIBRARY,
+            SnackLog("2027-03-18", null, exerciseId = "neck-shoulder-stretch", completed = false, source = SnackLog.Source.LIBRARY,
                 entryId = "4b0f6d2e-8c1a-4f3e-9a57-1d2c3b4a5e6f"),
         )
         assertEquals(logs.size, entries.size)

@@ -38,7 +38,8 @@ object FirestoreFields {
         put("schemaVersion", SCHEMA_VERSION)
         put("date", log.date)
         log.slot?.let { put("slot", it.key) }
-        put("exerciseId", log.exerciseId)
+        log.sessionId?.let { put("sessionId", it) }
+        log.exerciseId?.let { put("exerciseId", it) }
         put("completed", log.completed)
         log.feeling?.let { put("feeling", it.key) }
         put("source", log.source.key)
@@ -46,12 +47,12 @@ object FirestoreFields {
 
     fun logFrom(fields: Map<String, Any?>): SnackLog? {
         val date = fields["date"] as? String ?: return null
-        val exerciseId = fields["exerciseId"] as? String ?: return null
         val completed = fields["completed"] as? Boolean ?: return null
         return SnackLog(
             date = date,
             slot = SnackSlot.fromKey(fields["slot"] as? String),
-            exerciseId = exerciseId,
+            sessionId = fields["sessionId"] as? String,
+            exerciseId = fields["exerciseId"] as? String,
             completed = completed,
             feeling = Feeling.entries.firstOrNull { it.key == fields["feeling"] },
             source = SnackLog.Source.fromKey(fields["source"] as? String) ?: SnackLog.Source.TODAY,

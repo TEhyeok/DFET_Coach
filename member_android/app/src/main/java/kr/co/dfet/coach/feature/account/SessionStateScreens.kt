@@ -20,26 +20,31 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
+import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
+import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 internal val ErrorText = Color(0xFFB42318)
 
-/** 로그인 상태를 확인하는 짧은 순간. */
+/** 로그인 상태를 확인하는 짧은 순간. 로그인 화면과 같은 어두운 바탕. */
 @Composable
 fun LaunchScreen() {
+    LightStatusBarIcons()
     Column(
-        Modifier.fillMaxSize().background(DfColor.Background),
+        Modifier.fillMaxSize().drawBehind { drawRect(DfBrush.homeTop(size.height)) },
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("D-FET", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = DfColor.Navy)
-        CircularProgressIndicator(color = DfColor.Navy)
+        DfLogo(size = 34)
+        CircularProgressIndicator(color = Color.White)
     }
 }
 
@@ -75,7 +80,7 @@ private fun CenteredMessage(title: String, detail: String, actions: @Composable 
     }
 }
 
-/** 화면 아래 큰 남색 버튼(다음·시작하기·다시 시도). */
+/** 화면 아래 큰 잉크(거의 검정) 버튼(다음·시작하기·다시 시도). iOS `PrimaryButtonStyle`과 같다. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -89,17 +94,17 @@ fun PrimaryButton(
         enabled = enabled && !working,
         shape = DfShape.Button,
         colors = ButtonDefaults.buttonColors(
-            containerColor = DfColor.Navy,
+            containerColor = DfColor.Ink,
             contentColor = Color.White,
             disabledContainerColor = DfColor.Border,
             disabledContentColor = Color.White,
         ),
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 54.dp),
     ) {
         if (working) {
             CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
         } else {
-            Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

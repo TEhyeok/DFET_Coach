@@ -8,43 +8,52 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,10 +63,14 @@ import kr.co.dfet.coach.domain.DurationRange
 import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.ExerciseTag
 import kr.co.dfet.coach.domain.LibraryFilter
-import kr.co.dfet.coach.domain.SlotPlan
+import kr.co.dfet.coach.domain.LibraryTab
+import kr.co.dfet.coach.ui.components.Pictogram
+import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
+import kr.co.dfet.coach.ui.theme.DfShape
+import kr.co.dfet.coach.ui.theme.DfetTheme
 
-/** 회원 #5 운동 목록. 운동을 누르면 회원 #6 상세가 같은 탭 안에서 열린다. */
+/** 회원 #5 라이브러리. GetSet 시안: 검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드. 카드를 누르면 같은 탭 안에서 상세가 열린다. */
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel,
@@ -69,139 +82,164 @@ fun LibraryScreen(
         BackHandler { viewModel.open(null) }
         ExerciseDetailScreen(
             exercise = exercise,
+            isFavorite = exercise.id in state.favorites,
+            onFavoriteChange = { on -> viewModel.setFavorite(exercise, on) },
             onBack = { viewModel.open(null) },
             onStart = { onStart(viewModel.dateKey, exercise.id) },
             modifier = modifier,
+            favoriteSaveFailed = state.favoriteSaveFailed,
         )
         return
     }
-    LibraryContent(state, viewModel::setFilter, viewModel::open, viewModel::toggleFavorite, modifier)
+    LibraryContent(state, viewModel::select, viewModel::setFilter, viewModel::open, modifier)
 }
 
 @Composable
 private fun LibraryContent(
     state: LibraryUiState,
+    onTab: (LibraryTab) -> Unit,
     onFilter: (LibraryFilter) -> Unit,
     onOpen: (Exercise) -> Unit,
-    onToggleFavorite: (Exercise) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val filter = state.filter
-    LazyColumn(
-        modifier = modifier.fillMaxSize().background(DfColor.Background),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize().background(Color.White).statusBarsPadding().imePadding(),
     ) {
-        item { Text("운동", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = DfColor.Text) }
-        item {
-            OutlinedTextField(
-                value = filter.query,
-                onValueChange = { onFilter(filter.copy(query = it)) },
-                placeholder = { Text("운동 이름 검색") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = DfColor.Surface,
-                    focusedContainerColor = DfColor.Surface,
-                    unfocusedBorderColor = DfColor.Border,
-                ),
-                modifier = Modifier.fillMaxWidth(),
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                "라이브러리",
+                color = DfColor.Ink,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = (-0.8).sp,
+                modifier = Modifier.padding(top = 12.dp).semantics { heading() },
             )
         }
-        item { BodyPartChips(filter.bodyPart) { onFilter(filter.copy(bodyPart = it)) } }
-        item { FilterMenus(filter, onFilter) }
-        if (filter.isEmpty && state.thisWeek.isNotEmpty()) {
-            item { ThisWeek(state.thisWeek, onOpen) }
+        item(span = { GridItemSpan(maxLineSpan) }) { SearchRow(state.filter, onFilter, Modifier.padding(top = 4.dp)) }
+        item(span = { GridItemSpan(maxLineSpan) }) { Tabs(state.tab, onTab, Modifier.padding(top = 6.dp)) }
+        item(span = { GridItemSpan(maxLineSpan) }) { Chips(state.tab, state.filter, onFilter) }
+        val message = state.loadError ?: when {
+            state.visible.isNotEmpty() || state.all.isEmpty() -> null
+            state.filter.favoritesOnly -> "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."
+            else -> "조건에 맞는 동작이 없어요."
         }
-        item {
-            Text("전체 운동", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DfColor.Text, modifier = Modifier.padding(top = 4.dp))
+        message?.let { text ->
+            item(span = { GridItemSpan(maxLineSpan) }) { Text(text, color = DfColor.Mute, fontSize = 14.sp) }
         }
-        val message = state.loadError ?: if (state.visible.isEmpty()) "조건에 맞는 운동이 없어요." else null
-        message?.let { item { Text(it, fontSize = 14.sp, color = DfColor.TextSecondary) } }
-        items(state.visible, key = { it.id }) { exercise ->
-            ExerciseRow(exercise, exercise.id in state.favorites, onOpen, onToggleFavorite)
+        itemsIndexed(state.visible, key = { _, exercise -> exercise.id }) { index, exercise ->
+            LibraryCard(exercise, highlighted = index == 0, onClick = { onOpen(exercise) })
         }
     }
 }
 
 @Composable
-private fun BodyPartChips(selected: BodyPart?, onSelect: (BodyPart?) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        PartChip("전체", selected == null) { onSelect(null) }
-        BodyPart.entries.forEach { part -> PartChip(part.label, selected == part) { onSelect(part) } }
-    }
-}
-
-@Composable
-private fun PartChip(label: String, on: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = on,
-        onClick = onClick,
-        label = { Text(label, fontWeight = FontWeight.SemiBold) },
-        shape = RoundedCornerShape(999.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = DfColor.Surface,
-            labelColor = DfColor.Text,
-            selectedContainerColor = DfColor.Navy,
-            selectedLabelColor = Color.White,
-        ),
-        modifier = Modifier.height(38.dp),
-    )
-}
-
-@Composable
-private fun FilterMenus(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        MenuButton("시간", filter.duration, DurationRange.entries, { it.label }) { onFilter(filter.copy(duration = it)) }
-        MenuButton("난이도", filter.difficulty, Difficulty.entries, { it.label }) { onFilter(filter.copy(difficulty = it)) }
-        MenuButton("장소", filter.tag, ExerciseTag.entries, { it.label }) { onFilter(filter.copy(tag = it)) }
-        Spacer(Modifier.weight(1f))
-        PartChip("즐겨찾기", filter.favoritesOnly) { onFilter(filter.copy(favoritesOnly = !filter.favoritesOnly)) }
-    }
-}
-
-@Composable
-private fun <T> MenuButton(title: String, selected: T?, options: List<T>, label: (T) -> String, onPick: (T?) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Text(
-            text = (selected?.let(label) ?: title) + " ▾",
-            fontSize = 13.sp,
-            color = DfColor.Text,
+private fun SearchRow(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
-                .background(DfColor.Surface, RoundedCornerShape(10.dp))
-                .border(1.dp, DfColor.Border, RoundedCornerShape(10.dp))
-                .clickable(role = Role.DropdownList) { open = true }
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-        )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("전체") }, onClick = { onPick(null); open = false })
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(label(option)) }, onClick = { onPick(option); open = false })
+                .weight(1f)
+                .height(46.dp)
+                .background(DfColor.Background, RoundedCornerShape(14.dp))
+                .padding(start = 14.dp, end = 4.dp),
+        ) {
+            Icon(Icons.Filled.Search, contentDescription = null, tint = DfColor.Mute, modifier = Modifier.size(20.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (filter.query.isEmpty()) Text("동작 이름으로 찾기", color = DfColor.Mute, fontSize = 15.sp)
+                BasicTextField(
+                    value = filter.query,
+                    onValueChange = { onFilter(filter.copy(query = it)) },
+                    singleLine = true,
+                    textStyle = TextStyle(color = DfColor.Ink, fontSize = 15.sp),
+                    cursorBrush = SolidColor(DfColor.Ink),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "동작 이름으로 찾기" },
+                )
+            }
+            if (filter.query.isNotEmpty()) {
+                IconButton(onClick = { onFilter(filter.copy(query = "")) }, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Filled.Clear, contentDescription = "검색어 지우기", tint = DfColor.TabInactive)
+                }
+            } else {
+                Spacer(Modifier.width(10.dp))
+            }
+        }
+        val on = filter.favoritesOnly
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (on) DfColor.Ink else DfColor.Background)
+                .toggleable(value = on, role = Role.Switch) { onFilter(filter.copy(favoritesOnly = it)) }
+                .semantics { contentDescription = "즐겨찾기만 보기" },
+        ) {
+            Icon(
+                if (on) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = null,
+                tint = if (on) Color.White else DfColor.Ink,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** 밑줄 탭(부위별·상황별·시간별). 밑줄은 글자 폭만큼. */
+@Composable
+private fun Tabs(current: LibraryTab, onSelect: (LibraryTab) -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth()) {
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(DfColor.Line))
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            LibraryTab.entries.forEach { tab ->
+                val on = tab == current
+                Column(
+                    Modifier
+                        .width(IntrinsicSize.Max)
+                        .selectable(selected = on, role = Role.Tab) { onSelect(tab) },
+                ) {
+                    Text(
+                        tab.label,
+                        color = if (on) DfColor.Ink else DfColor.Mute,
+                        fontSize = 16.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 9.dp),
+                    )
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (on) DfColor.Ink else Color.Transparent))
+                }
             }
         }
     }
 }
 
+/** 지금 탭의 칩. '전체'가 먼저 오고, 고른 칩은 라임. */
 @Composable
-private fun ThisWeek(plans: List<SlotPlan>, onOpen: (Exercise) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("이번 주 운동", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DfColor.Text)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            plans.forEach { plan ->
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(DfColor.Surface, RoundedCornerShape(12.dp))
-                        .border(1.dp, DfColor.Border, RoundedCornerShape(12.dp))
-                        .clickable { onOpen(plan.exercise) },
-                ) {
-                    Box(Modifier.fillMaxWidth().height(60.dp).background(DfColor.ChipMuted, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)))
-                    Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                        Text(plan.slot.label, fontSize = 12.sp, color = DfColor.TextSecondary)
-                        Text(plan.exercise.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = DfColor.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
+private fun Chips(tab: LibraryTab, filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 1.dp),
+    ) {
+        when (tab) {
+            LibraryTab.BODY_PART -> {
+                Chip("전체", filter.bodyPart == null) { onFilter(filter.copy(bodyPart = null)) }
+                BodyPart.entries.forEach { part ->
+                    Chip(part.label, filter.bodyPart == part) { onFilter(filter.copy(bodyPart = part)) }
+                }
+            }
+            LibraryTab.SITUATION -> {
+                Chip("전체", filter.tag == null) { onFilter(filter.copy(tag = null)) }
+                ExerciseTag.entries.forEach { tag ->
+                    Chip(tag.label, filter.tag == tag) { onFilter(filter.copy(tag = tag)) }
+                }
+            }
+            LibraryTab.DURATION -> {
+                Chip("전체", filter.duration == null) { onFilter(filter.copy(duration = null)) }
+                DurationRange.entries.forEach { range ->
+                    Chip(range.label, filter.duration == range) { onFilter(filter.copy(duration = range)) }
                 }
             }
         }
@@ -209,35 +247,76 @@ private fun ThisWeek(plans: List<SlotPlan>, onOpen: (Exercise) -> Unit) {
 }
 
 @Composable
-private fun ExerciseRow(exercise: Exercise, isFavorite: Boolean, onOpen: (Exercise) -> Unit, onToggleFavorite: (Exercise) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        color = DfColor.Ink,
+        fontSize = 14.sp,
+        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
         modifier = Modifier
+            .clip(DfShape.Pill)
+            .background(if (on) DfColor.Lime else Color.White)
+            .border(1.dp, if (on) Color.Transparent else DfColor.Line, DfShape.Pill)
+            .selectable(selected = on, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 8.dp),
+    )
+}
+
+/** 라이브러리 카드. 첫 카드만 어둡게 강조한다. */
+@Composable
+private fun LibraryCard(exercise: Exercise, highlighted: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
             .fillMaxWidth()
-            .background(DfColor.Surface, RoundedCornerShape(14.dp))
-            .border(1.dp, DfColor.Border, RoundedCornerShape(14.dp))
-            .padding(10.dp),
+            .height(172.dp)
+            .clip(DfShape.Tile)
+            .then(if (highlighted) Modifier.background(DfBrush.darkCard) else Modifier.background(DfColor.Background))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f).heightIn(min = 64.dp).clickable { onOpen(exercise) },
-        ) {
-            Box(Modifier.size(64.dp).background(DfColor.ChipMuted, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = DfColor.TextSecondary)
-            }
-            Column {
-                Text(exercise.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = DfColor.Text)
-                Text(exercise.summary, fontSize = 13.sp, color = DfColor.TextSecondary)
-            }
-        }
-        IconButton(onClick = { onToggleFavorite(exercise) }) {
-            Icon(
-                if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                contentDescription = if (isFavorite) "즐겨찾기에서 빼기" else "즐겨찾기에 추가",
-                tint = if (isFavorite) DfColor.Navy else DfColor.TextSecondary,
+        Column(Modifier.fillMaxSize()) {
+            Pictogram(exercise.id, 58.dp, color = if (highlighted) Color.White else DfColor.Navy, lineWidth = 3f)
+            Spacer(Modifier.weight(1f))
+            Text(
+                exercise.title,
+                color = if (highlighted) Color.White else DfColor.Ink,
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${exercise.bodyPart.label} · ${exercise.difficulty.label}",
+                color = if (highlighted) DfColor.OnNavyMuted else DfColor.Mute,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 3.dp),
             )
         }
+        Text(
+            "${exercise.durationMinutes}분",
+            color = DfColor.Ink,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .background(if (highlighted) DfColor.Lime else Color.White, DfShape.Pill)
+                .padding(horizontal = 9.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun LibraryPreview() {
+    val ex = { id: String, title: String, sec: Int, part: BodyPart, d: Difficulty -> Exercise(id, title, sec, part, d) }
+    val all = listOf(
+        ex("chair-squat", "의자 스쿼트", 180, BodyPart.LOWER_BODY, Difficulty.NORMAL),
+        ex("wall-push-up", "벽 푸시업", 120, BodyPart.UPPER_BODY, Difficulty.EASY),
+        ex("calf-raise", "까치발 들기", 60, BodyPart.LOWER_BODY, Difficulty.EASY),
+        ex("seated-back-twist", "앉아서 허리 돌리기", 150, BodyPart.BACK, Difficulty.EASY),
+    )
+    DfetTheme {
+        LibraryContent(LibraryUiState(all = all, favorites = setOf("chair-squat")), {}, {}, {})
     }
 }

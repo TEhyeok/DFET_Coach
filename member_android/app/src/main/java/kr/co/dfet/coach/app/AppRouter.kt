@@ -9,11 +9,11 @@ import kr.co.dfet.coach.domain.DeepLink
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 
+/** 아래 탭 3개. 내 정보는 홈 오른쪽 위 톱니바퀴로 들어간다. */
 enum class AppTab(val route: String, val label: String) {
-    TODAY("today", "오늘"),
-    LIBRARY("library", "운동"),
+    TODAY("today", "홈"),
+    LIBRARY("library", "라이브러리"),
     RECORDS("records", "기록"),
-    ME("me", "내 정보"),
 }
 
 /** 플레이어를 여는 요청. 알림·오늘은 '그날 그 시간대', 운동 목록은 '운동 하나'를 연다. */
@@ -26,6 +26,7 @@ data class PlayerRequest(val date: String, val target: Target, val source: Snack
 
 /**
  * [playerClosed]·[alarmSettingsClosed]는 그 화면이 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다.
+ * [meOpen]은 홈에서 들어간 내 정보, [pendingFavoritesOnly]는 홈 즐겨찾기 '전체 보기'(라이브러리가 받으면 끈다).
  */
 data class RouterState(
     val tab: AppTab = AppTab.TODAY,
@@ -33,6 +34,8 @@ data class RouterState(
     val playerClosed: Int = 0,
     val alarmSettingsOpen: Boolean = false,
     val alarmSettingsClosed: Int = 0,
+    val meOpen: Boolean = false,
+    val pendingFavoritesOnly: Boolean = false,
 )
 
 /** 탭 선택과 플레이어 열기를 한곳에서 다룬다. 알림·딥링크·버튼이 모두 여기로 들어온다. iOS `AppRouter`와 같다. */
@@ -61,9 +64,22 @@ class AppRouter : ViewModel() {
         it.copy(player = PlayerRequest(date, PlayerRequest.Target.Exercise(exerciseId), SnackLog.Source.LIBRARY))
     }
 
-    fun closePlayer(goTo: AppTab? = null) = _state.update {
-        it.copy(player = null, playerClosed = it.playerClosed + 1, tab = goTo ?: it.tab)
+    /** 플레이어를 닫는다. 완료 화면의 '알림 받기'면 이어서 알림 설정을 연다. */
+    fun closePlayer(openAlarmSettings: Boolean = false) = _state.update {
+        it.copy(
+            player = null,
+            playerClosed = it.playerClosed + 1,
+            alarmSettingsOpen = it.alarmSettingsOpen || openAlarmSettings,
+        )
     }
+
+    fun openMe() = _state.update { it.copy(meOpen = true) }
+
+    fun closeMe() = _state.update { it.copy(meOpen = false) }
+
+    fun showFavorites() = _state.update { it.copy(tab = AppTab.LIBRARY, pendingFavoritesOnly = true) }
+
+    fun favoritesShown() = _state.update { it.copy(pendingFavoritesOnly = false) }
 
     fun openAlarmSettings() = _state.update { it.copy(alarmSettingsOpen = true) }
 

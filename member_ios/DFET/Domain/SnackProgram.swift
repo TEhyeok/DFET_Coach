@@ -1,15 +1,15 @@
 import Foundation
 
 /// 스낵 운동 편성. 형식은 `contracts/snack/program.schema.json`.
-/// 그날 운동 = days[(그날 − startDate 일수) mod days 개수]. Android `SnackProgram`과 같다.
+/// 그날 스낵 = days[(그날 − startDate 일수) mod days 개수]. Android `SnackProgram`과 같다.
 struct SnackProgram: Decodable, Sendable, Equatable {
     let id: String
     let title: String
     let startDate: String
     let days: [[SnackSlot: String]]
 
-    /// 그날 시간대별 운동 ID.
-    func exerciseIDs(dateKey: String) -> [SnackSlot: String] {
+    /// 그날 시간대별 스낵(동작 묶음) ID.
+    func sessionIDs(dateKey: String) -> [SnackSlot: String] {
         guard !days.isEmpty else { return [:] }
         let n = days.count
         let index = ((DayKey.daysBetween(startDate, dateKey) % n) + n) % n
@@ -36,15 +36,18 @@ struct SnackProgram: Decodable, Sendable, Equatable {
     }()
 }
 
-/// 편성 + 이용자 시각 → 그날의 시간대별 운동.
+/// 편성 + 이용자 시각 → 그날의 시간대별 스낵.
 enum SnackSchedule {
-    static func plans(dateKey: String, program: SnackProgram, settings: AlarmSettings, catalog: [Exercise]) -> [SlotPlan] {
-        let byID = Dictionary(uniqueKeysWithValues: catalog.map { ($0.id, $0) })
-        let ids = program.exerciseIDs(dateKey: dateKey)
+    static func plans(dateKey: String, program: SnackProgram, settings: AlarmSettings,
+                      catalog: [Exercise], sessions: [SnackSession]) -> [SlotPlan] {
+        let exercises = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let ids = program.sessionIDs(dateKey: dateKey)
         return SnackSlot.allCases
             .filter { settings.slotsOn.contains($0) }
             .compactMap { slot in
-                ids[slot].flatMap { byID[$0] }.map { SlotPlan(slot: slot, time: settings.time(slot), exercise: $0) }
+                ids[slot].flatMap { byID[$0] }?.routine(exercises: exercises)
+                    .map { SlotPlan(slot: slot, time: settings.time(slot), routine: $0) }
             }
             .sorted { $0.time < $1.time }
     }

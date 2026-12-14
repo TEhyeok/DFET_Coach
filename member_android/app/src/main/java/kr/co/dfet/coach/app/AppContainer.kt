@@ -24,6 +24,7 @@ import kr.co.dfet.coach.domain.ExerciseCatalog
 import kr.co.dfet.coach.domain.InMemoryProfileStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
 import kr.co.dfet.coach.domain.ProfileStore
+import kr.co.dfet.coach.domain.SessionCatalog
 import kr.co.dfet.coach.domain.SessionController
 import kr.co.dfet.coach.domain.SnackProgram
 import kr.co.dfet.coach.domain.SnackRepository
@@ -79,15 +80,16 @@ class AppContainer(
         private fun create(app: Context): AppContainer {
             fun asset(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
             val catalog = ExerciseCatalog.decode(asset(ExerciseCatalog.ASSET_NAME))
+            val sessions = SessionCatalog.decode(asset(SessionCatalog.ASSET_NAME))
             val program = SnackProgram.decode(asset(SnackProgram.ASSET_NAME))
             val consent = ConsentCatalog.decode(asset(ConsentCatalog.ASSET_NAME))
             val settings = PrefsAlarmSettingsStore(app)
             val scheduler = AndroidAlarmScheduler(app)
-            val preview = PreviewSnackRepository(catalog, program, settings)
+            val preview = PreviewSnackRepository(catalog, sessions, program, settings)
             return when {
                 FirebaseSetup.configureIfPossible(app) -> AppContainer(
                     Mode.LIVE,
-                    FirestoreSnackRepository(catalog, program, settings) { FirebaseAuth.getInstance().currentUser?.uid },
+                    FirestoreSnackRepository(catalog, sessions, program, settings) { FirebaseAuth.getInstance().currentUser?.uid },
                     settings, scheduler, FirebaseAuthService(app, CurrentActivity::get), FirestoreProfileStore(), consent,
                 )
                 BuildVariant.PREVIEW_WITHOUT_FIREBASE ->

@@ -5,9 +5,10 @@ import Observation
 @Observable
 final class LibraryModel {
     private(set) var all: [Exercise] = []
-    private(set) var thisWeek: [SlotPlan] = []
     private(set) var favorites: Set<String> = []
     private(set) var loadError: String?
+    /// 찾는 길(부위별·상황별·시간별). 바꾸면 고른 칩을 지운다.
+    private(set) var tab: LibraryTab = .bodyPart
     var filter = LibraryFilter()
 
     private let repository: any SnackRepository
@@ -21,14 +22,17 @@ final class LibraryModel {
     var visible: [Exercise] { filter.apply(all, favorites: favorites) }
     var dateKey: String { DayKey.string(from: clock()) }
 
+    func select(_ tab: LibraryTab) {
+        guard tab != self.tab else { return }
+        self.tab = tab
+        filter = filter.withoutChips
+    }
+
     func load() async {
-        let key = dateKey
         do {
             async let exercises = repository.exercises()
-            async let plans = repository.plans(dateKey: key)
             async let favs = repository.favoriteIDs()
             all = try await exercises
-            thisWeek = try await plans
             favorites = try await favs
             loadError = nil
         } catch {
@@ -36,13 +40,16 @@ final class LibraryModel {
         }
     }
 
-    func toggleFavorite(_ exercise: Exercise) async {
-        let on = !favorites.contains(exercise.id)
+    /// 상세 화면의 하트. 바로 바꾸고, 저장에 실패하면 되돌린 뒤 false.
+    func setFavorite(_ exercise: Exercise, _ on: Bool) async -> Bool {
+        let before = favorites
         if on { favorites.insert(exercise.id) } else { favorites.remove(exercise.id) }
         do {
             try await repository.setFavorite(exercise.id, on)
+            return true
         } catch {
-            if on { favorites.remove(exercise.id) } else { favorites.insert(exercise.id) }
+            favorites = before
+            return false
         }
     }
 }

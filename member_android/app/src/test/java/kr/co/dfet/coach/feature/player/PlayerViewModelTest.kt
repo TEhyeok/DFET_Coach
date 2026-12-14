@@ -7,13 +7,17 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kr.co.dfet.coach.app.PlayerRequest
-import kr.co.dfet.coach.domain.Feeling
+import kr.co.dfet.coach.domain.AlarmSettings
+import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.Fixtures
+import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
+import kr.co.dfet.coach.domain.SnackStats
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -25,78 +29,164 @@ import java.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelTest {
     private val date = "2027-03-18"
-    private val clock = { Instant.ofEpochSecond(1_805_342_400) } // 2027-03-18 13:00 KST
+    private val clock = { Instant.ofEpochSecond(1_805_342_400) } // 2027-03-18(목) 13:00 KST
+    private val alarms = InMemoryAlarmSettingsStore(AlarmSettings(enabled = true))
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun repo(vararg done: SnackSlot) = PreviewSnackRepository(Fixtures.exercises, Fixtures.program, seedCompleted = done.toSet())
+    private fun repo(vararg done: SnackSlot, settings: AlarmSettingsStore = alarms) =
+        PreviewSnackRepository(Fixtures.exercises, Fixtures.sessions, Fixtures.program, settings, seedCompleted = done.toSet())
 
-    private fun slot(s: SnackSlot, source: SnackLog.Source) = PlayerRequest(date, PlayerRequest.Target.Slot(s), source)
+    private fun player(
+        target: PlayerRequest.Target,
+        repo: PreviewSnackRepository,
+        source: SnackLog.Source = SnackLog.Source.TODAY,
+        settings: AlarmSettingsStore = alarms,
+    ) = PlayerViewModel(PlayerRequest(date, target, source), repo, settings, clock)
+
+    private val PlayerViewModel.now: PlayerUiState get() = state.value
+
+    /** 화면처럼 0.5초씩 시간을 흘린다. */
+    private fun PlayerViewModel.advance(seconds: Double) =
+        repeat((seconds / PlayerViewModel.MAX_STEP).toInt()) { tick(PlayerViewModel.MAX_STEP) }
 
     @Test
-    fun completeSlotSavesLogAndShowsSummary() = runTest {
+    fun slotSnackCountsDownMovesOnByItselfAndSavesWhenDone() = runTest {
         val repo = repo(SnackSlot.MORNING)
-        val vm = PlayerViewModel(slot(SnackSlot.LUNCH, SnackLog.Source.NOTIFICATION), repo, clock)
-        vm.load()
-        assertEquals(PlayerPhase.READY, vm.state.value.phase)
-        assertEquals("chair-squat", vm.state.value.exercise?.id)
-        assertEquals("점심 스낵 운동 · 3분", vm.state.value.headerTitle)
+        val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo, SnackLog.Source.NOTIFICATION)
+        assertEquals(PlayerPhase.COUNTDOWN, vm.now.phase)
+        assertEquals("점심 스낵 · 3분", vm.now.title)
+        assertEquals(listOf("chair-squat", "calf-raise", "march-in-place"), vm.now.routine?.moves?.map { it.exercise.id })
+        assertEquals(2, vm.now.countdownNumber)
+        vm.advance(1.0)
+        assertEquals(1, vm.now.countdownNumber)
+        vm.advance(0.5)
+        assertEquals(PlayerPhase.RUNNING, vm.now.phase)
+        assertEquals(0, vm.now.focusIndex)
+        assertEquals(50, vm.now.run.position?.secondsLeft)
+        assertEquals("calf-raise", vm.now.nextMove?.exercise?.id)
+        assertEquals("2:50", vm.now.remainingText)
 
-        vm.complete()
-        assertEquals(PlayerPhase.DONE, vm.state.value.phase)
-        assertEquals(2, vm.state.value.completedToday)
-        assertEquals(SnackSlot.AFTERNOON, vm.state.value.nextAlarm?.slot)
+        // 50초가 지나면 저절로 쉬는 시간: 다음 동작을 미리 보여 준다.
+        vm.advance(50.0)
+        assertTrue(vm.now.isResting)
+        assertEquals("calf-raise", vm.now.focusMove?.exercise?.id)
+        assertEquals(vm.now.focusMove?.exercise?.steps?.first(), vm.now.tip)
+        vm.advance(10.0)
+        assertFalse(vm.now.isResting)
+        assertEquals(1, vm.now.focusIndex)
 
-        vm.choose(Feeling.HARD)
+        // 기록은 끝날 때 한 번만 남는다.
+        assertNull(repo.logs(date).firstOrNull { it.slot == SnackSlot.LUNCH })
+        vm.advance(110.0)
+        assertEquals(PlayerPhase.DONE, vm.now.phase)
         val lunch = repo.logs(date).first { it.slot == SnackSlot.LUNCH }
+        assertEquals("lower-body", lunch.sessionId)
+        assertNull(lunch.exerciseId)
         assertTrue(lunch.completed)
-        assertEquals(Feeling.HARD, lunch.feeling)
         assertEquals(SnackLog.Source.NOTIFICATION, lunch.source)
 
-        vm.choose(Feeling.HARD) // 다시 누르면 지운다
-        assertNull(repo.logs(date).first { it.slot == SnackSlot.LUNCH }.feeling)
+        val summary = requireNotNull(vm.now.summary)
+        assertEquals(2, summary.doneSlots)
+        assertEquals(3, summary.plannedSlots)
+        assertEquals(2, summary.todayCount)
+        assertEquals(SnackSlot.AFTERNOON, summary.next?.slot)
+        assertTrue(summary.alarmsOn)
+        // 미리보기 저장소는 지난 날마다 아침을 채운다: 4주 내내 했고, 이번 주(월~목) 아침 4 + 오늘 점심 1.
+        assertEquals(SnackStats.LOOKBACK_DAYS, summary.streak)
+        assertEquals(5, summary.weekCount)
+        assertEquals(listOf(true, true, true, true, false, false, false), summary.week.map { it.done })
+        assertEquals("2:50", vm.now.activeText)
     }
 
     @Test
-    fun skipSavesIncompleteLog() = runTest {
-        val repo = repo()
-        val vm = PlayerViewModel(slot(SnackSlot.MORNING, SnackLog.Source.TODAY), repo, clock)
-        vm.load()
-        assertTrue(vm.skip())
-        assertEquals(false, repo.logs(date).first { it.slot == SnackSlot.MORNING }.completed)
+    fun tipFollowsTheMoveProgress() = runTest {
+        val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo())
+        vm.startNow()
+        val steps = vm.now.focusMove?.exercise?.steps.orEmpty()
+        assertEquals(steps.first(), vm.now.tip)
+        vm.advance(20.0) // 50초 중 20초: 두 번째 줄
+        assertEquals(steps[1], vm.now.tip)
     }
 
     @Test
-    fun libraryExerciseHasNoSlot() = runTest {
+    fun pauseHoldsTimeAndSkipMovesOnToTheEnd() = runTest {
         val repo = repo()
-        val vm = PlayerViewModel(
-            PlayerRequest(date, PlayerRequest.Target.Exercise("wall-push-up"), SnackLog.Source.LIBRARY), repo, clock,
-        )
-        vm.load()
-        assertEquals("운동 · 2분", vm.state.value.headerTitle)
-        vm.complete()
+        val vm = player(PlayerRequest.Target.Slot(SnackSlot.MORNING), repo)
+        vm.startNow()
+        assertEquals(PlayerPhase.RUNNING, vm.now.phase)
+
+        vm.togglePause()
+        assertFalse(vm.now.isTicking)
+        vm.tick(0.5)
+        assertEquals(0.0, vm.now.run.elapsed, 0.0)
+        vm.togglePause()
+        vm.tick(0.5)
+        assertEquals(0.5, vm.now.run.elapsed, 0.0)
+
+        vm.skip() // 첫 동작 → 쉬는 시간
+        assertTrue(vm.now.isResting)
+        assertEquals(1, vm.now.focusIndex)
+        // 남은 구간을 모두 넘겨도 끝까지 간 것이라 완료로 저장한다.
+        repeat(4) { vm.skip() }
+        assertEquals(PlayerPhase.DONE, vm.now.phase)
+        val morning = repo.logs(date).first { it.slot == SnackSlot.MORNING }
+        assertEquals("wake-up", morning.sessionId)
+        assertTrue(morning.completed)
+    }
+
+    @Test
+    fun longGapCountsAsAtMostHalfASecond() = runTest {
+        val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo())
+        vm.startNow()
+        vm.tick(30.0)
+        assertEquals(PlayerViewModel.MAX_STEP, vm.now.run.elapsed, 0.0)
+    }
+
+    @Test
+    fun libraryExerciseRunsOnceWithoutSlot() = runTest {
+        val repo = repo()
+        val vm = player(PlayerRequest.Target.Exercise("wall-push-up"), repo, SnackLog.Source.LIBRARY)
+        assertEquals("벽 푸시업 · 2분", vm.now.title)
+        assertEquals(1, vm.now.moveCount)
+        assertNull(vm.now.nextMove)
+        vm.startNow()
+        vm.skip()
+        assertEquals(PlayerPhase.DONE, vm.now.phase)
         val logs = repo.logs(date)
         assertEquals(1, logs.size)
         assertNull(logs.first().slot)
+        assertEquals("wall-push-up", logs.first().exerciseId)
+        assertNull(logs.first().sessionId)
         assertEquals(SnackLog.Source.LIBRARY, logs.first().source)
         assertNotNull(logs.first().documentId)
+        assertEquals(1, vm.now.summary?.todayCount)
+    }
 
-        // 느낌은 같은 기록을 고친다(새 기록을 쌓지 않는다).
-        vm.choose(Feeling.EASY)
-        val updated = repo.logs(date)
-        assertEquals(1, updated.size)
-        assertEquals(Feeling.EASY, updated.first().feeling)
-        assertEquals(logs.first().documentId, updated.first().documentId)
+    @Test
+    fun alarmsOffAsksToTurnThemOn() = runTest {
+        val off = InMemoryAlarmSettingsStore(AlarmSettings(enabled = false))
+        val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo(settings = off), settings = off)
+        vm.startNow()
+        repeat(5) { vm.skip() }
+        val summary = requireNotNull(vm.now.summary)
+        assertFalse(summary.alarmsOn)
+        assertNull(summary.next)
+        assertEquals(1, summary.streak)
     }
 
     @Test
     fun unknownExerciseIsNotFound() = runTest {
-        val vm = PlayerViewModel(
-            PlayerRequest(date, PlayerRequest.Target.Exercise("nope"), SnackLog.Source.LIBRARY), repo(), clock,
-        )
-        vm.load()
-        assertEquals(PlayerPhase.NOT_FOUND, vm.state.value.phase)
+        val vm = player(PlayerRequest.Target.Exercise("nope"), repo(), SnackLog.Source.LIBRARY)
+        assertEquals(PlayerPhase.NOT_FOUND, vm.now.phase)
+    }
+
+    @Test
+    fun clockText() {
+        assertEquals("2:50", PlayerViewModel.clockText(170))
+        assertEquals("0:09", PlayerViewModel.clockText(9))
+        assertEquals("0:00", PlayerViewModel.clockText(-3))
     }
 }

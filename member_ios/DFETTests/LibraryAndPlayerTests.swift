@@ -4,13 +4,20 @@ import XCTest
 final class ExerciseCatalogTests: XCTestCase {
     func testBundledFixtureDecodes() {
         let all = ExerciseCatalog.bundled
-        XCTAssertEqual(all.count, 6)
-        XCTAssertEqual(Set(all.map(\.id)).count, 6, "ids are unique")
+        XCTAssertEqual(all.count, 7)
+        XCTAssertEqual(Set(all.map(\.id)).count, 7, "ids are unique")
         let squat = all.first { $0.id == "chair-squat" }
         XCTAssertEqual(squat?.bodyPart, .lowerBody)
         XCTAssertEqual(squat?.summary, "3분 · 하체 · 보통 · 의자 필요")
         XCTAssertNil(squat?.videoURL)
         XCTAssertFalse(all.contains { $0.steps.isEmpty })
+    }
+
+    func testEveryExerciseHasItsOwnPictogram() {
+        let kinds = ExerciseCatalog.bundled.map { PictogramKind(exerciseID: $0.id) }
+        XCTAssertFalse(kinds.contains(.standing))
+        XCTAssertEqual(Set(kinds).count, kinds.count)
+        XCTAssertEqual(PictogramKind(exerciseID: "new-move"), .standing)
     }
 }
 
@@ -33,88 +40,200 @@ final class LibraryFilterTests: XCTestCase {
     }
 
     func testDurationBuckets() {
-        XCTAssertEqual(ids(LibraryFilter(duration: .upTo2)), ["wall-push-up", "shoulder-roll"])
+        XCTAssertEqual(ids(LibraryFilter(duration: .upTo2)), ["wall-push-up", "shoulder-roll", "calf-raise"])
         XCTAssertEqual(ids(LibraryFilter(duration: .from3to4)),
                        ["neck-shoulder-stretch", "chair-squat", "march-in-place", "seated-back-twist"])
         XCTAssertEqual(ids(LibraryFilter(duration: .from5)), [])
     }
 
-    func testTagAndDifficultyCombine() {
-        XCTAssertEqual(ids(LibraryFilter(difficulty: .easy, tag: .atDesk)),
-                       ["neck-shoulder-stretch", "shoulder-roll", "seated-back-twist"])
+    func testTagAndBodyPartCombine() {
+        XCTAssertEqual(ids(LibraryFilter(bodyPart: .neckShoulder, tag: .atDesk)),
+                       ["neck-shoulder-stretch", "shoulder-roll"])
     }
 
     func testFavoritesOnly() {
         XCTAssertEqual(ids(LibraryFilter(favoritesOnly: true), favorites: ["march-in-place"]), ["march-in-place"])
     }
+
+    func testSwitchingTabsClearsChipsButKeepsQueryAndFavorites() {
+        let filter = LibraryFilter(query: "스쿼트", bodyPart: .lowerBody, tag: .quiet, favoritesOnly: true)
+        XCTAssertEqual(filter.withoutChips, LibraryFilter(query: "스쿼트", favoritesOnly: true))
+    }
+
+    func testFavoritesSortByTab() {
+        let picked = all.filter { ["march-in-place", "calf-raise", "neck-shoulder-stretch"].contains($0.id) }
+        XCTAssertEqual(LibraryTab.bodyPart.sorted(picked).map(\.id), ["neck-shoulder-stretch", "calf-raise", "march-in-place"])
+        XCTAssertEqual(LibraryTab.duration.sorted(picked).map(\.id), ["calf-raise", "neck-shoulder-stretch", "march-in-place"])
+        // 상황: 자리에서(목·어깨 스트레칭) → 조용히(까치발 들기) → 준비물 없음(제자리 걷기)
+        XCTAssertEqual(LibraryTab.situation.sorted(picked).map(\.id), ["neck-shoulder-stretch", "calf-raise", "march-in-place"])
+    }
+
+    @MainActor
+    func testLibraryModelTabSwitchClearsChips() async {
+        let model = LibraryModel(repository: PreviewSnackRepository())
+        await model.load()
+        model.filter.bodyPart = .lowerBody
+        model.filter.query = "스쿼트"
+        XCTAssertEqual(model.visible.map(\.id), ["chair-squat"])
+        model.select(.situation)
+        XCTAssertNil(model.filter.bodyPart)
+        XCTAssertEqual(model.filter.query, "스쿼트")
+    }
 }
 
+/// Android `PlayerViewModelTest.kt`와 같은 경우를 검사한다.
 @MainActor
 final class PlayerModelTests: XCTestCase {
-    // 2027-03-18 13:00 KST
+    // 2027-03-18(목) 13:00 KST
     private let clock: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_805_342_400) }
+    private let alarms = InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))
 
-    func testCompleteSlotSavesLogAndShowsSummary() async throws {
-        let repo = PreviewSnackRepository(completedSlots: [.morning])
-        let model = PlayerModel(request: PlayerRequest(date: "2027-03-18", target: .slot(.lunch), source: .notification),
-                                repository: repo, clock: clock)
+    private func player(_ target: PlayerRequest.Target, repo: PreviewSnackRepository,
+                        source: SnackLog.Source = .today, alarms: (any AlarmSettingsStore)? = nil) -> PlayerModel {
+        PlayerModel(request: PlayerRequest(date: "2027-03-18", target: target, source: source),
+                    repository: repo, alarmSettings: alarms ?? self.alarms, clock: clock)
+    }
+
+    /// 화면처럼 0.5초씩 시간을 흘린다.
+    private func advance(_ model: PlayerModel, _ seconds: Double) async {
+        for _ in 0..<Int(seconds / PlayerModel.maxStep) { await model.tick(PlayerModel.maxStep) }
+    }
+
+    func testSlotSnackCountsDownMovesOnByItselfAndSavesWhenDone() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [.morning])
+        let model = player(.slot(.lunch), repo: repo, source: .notification)
         await model.load()
-        XCTAssertEqual(model.phase, .ready)
-        XCTAssertEqual(model.exercise?.id, "chair-squat")
-        XCTAssertEqual(model.headerTitle, "점심 스낵 운동 · 3분")
+        XCTAssertEqual(model.phase, .countdown)
+        XCTAssertEqual(model.title, "점심 스낵 · 3분")
+        XCTAssertEqual(model.routine?.moves.map(\.exercise.id), ["chair-squat", "calf-raise", "march-in-place"])
+        XCTAssertEqual(model.countdownNumber, 2)
+        await advance(model, 1)
+        XCTAssertEqual(model.countdownNumber, 1)
+        await advance(model, 0.5)
+        XCTAssertEqual(model.phase, .running)
+        XCTAssertEqual(model.focusIndex, 0)
+        XCTAssertEqual(model.run.position?.secondsLeft, 50)
+        XCTAssertEqual(model.nextMove?.exercise.id, "calf-raise")
+        XCTAssertEqual(model.remainingText, "2:50")
 
-        await model.complete()
+        // 50초가 지나면 저절로 쉬는 시간: 다음 동작을 미리 보여 준다.
+        await advance(model, 50)
+        XCTAssertTrue(model.isResting)
+        XCTAssertEqual(model.focusMove?.exercise.id, "calf-raise")
+        XCTAssertEqual(model.tip, model.focusMove?.exercise.steps.first)
+        await advance(model, 10)
+        XCTAssertFalse(model.isResting)
+        XCTAssertEqual(model.focusIndex, 1)
+
+        // 기록은 끝날 때 한 번만 남는다.
+        var lunch = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
+        XCTAssertNil(lunch)
+        await advance(model, 110)
         XCTAssertEqual(model.phase, .done)
-        XCTAssertEqual(model.completedToday, 2)
-        XCTAssertEqual(model.nextAlarm?.slot, .afternoon)
-
-        await model.choose(.hard)
-        let lunch = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
+        lunch = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
+        XCTAssertEqual(lunch?.sessionID, "lower-body")
+        XCTAssertNil(lunch?.exerciseID)
         XCTAssertEqual(lunch?.completed, true)
-        XCTAssertEqual(lunch?.feeling, .hard)
         XCTAssertEqual(lunch?.source, .notification)
 
-        await model.choose(.hard) // 다시 누르면 지운다
-        let cleared = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
-        XCTAssertNil(cleared?.feeling)
+        let summary = try XCTUnwrap(model.summary)
+        XCTAssertEqual(summary.doneSlots, 2)
+        XCTAssertEqual(summary.plannedSlots, 3)
+        XCTAssertEqual(summary.todayCount, 2)
+        XCTAssertEqual(summary.next?.slot, .afternoon)
+        XCTAssertTrue(summary.alarmsOn)
+        // 미리보기 저장소는 지난 날마다 아침을 채운다: 4주 내내 했고, 이번 주(월~목) 아침 4 + 오늘 점심 1.
+        XCTAssertEqual(summary.streak, SnackStats.lookbackDays)
+        XCTAssertEqual(summary.weekCount, 5)
+        XCTAssertEqual(summary.week.map(\.done), [true, true, true, true, false, false, false])
+        XCTAssertEqual(model.activeText, "2:50")
     }
 
-    func testSkipSavesIncompleteLog() async throws {
-        let repo = PreviewSnackRepository(completedSlots: [])
-        let model = PlayerModel(request: PlayerRequest(date: "2027-03-18", target: .slot(.morning), source: .today),
-                                repository: repo, clock: clock)
+    func testTipFollowsTheMoveProgress() async {
+        let model = player(.slot(.lunch), repo: PreviewSnackRepository(settings: alarms, completedSlots: []))
         await model.load()
-        let closed = await model.skip()
-        XCTAssertTrue(closed)
+        model.startNow()
+        let steps = model.focusMove?.exercise.steps ?? []
+        XCTAssertEqual(model.tip, steps.first)
+        await advance(model, 20) // 50초 중 20초: 두 번째 줄
+        XCTAssertEqual(model.tip, steps[1])
+    }
+
+    func testPauseHoldsTimeAndSkipMovesOnToTheEnd() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        let model = player(.slot(.morning), repo: repo)
+        await model.load()
+        model.startNow()
+        XCTAssertEqual(model.phase, .running)
+
+        model.togglePause()
+        XCTAssertFalse(model.isTicking)
+        await model.tick(0.5)
+        XCTAssertEqual(model.run.elapsed, 0)
+        model.togglePause()
+        await model.tick(0.5)
+        XCTAssertEqual(model.run.elapsed, 0.5)
+
+        await model.skip() // 첫 동작 → 쉬는 시간
+        XCTAssertTrue(model.isResting)
+        XCTAssertEqual(model.focusIndex, 1)
+        // 남은 구간을 모두 넘겨도 끝까지 간 것이라 완료로 저장한다.
+        for _ in 0..<4 { await model.skip() }
+        XCTAssertEqual(model.phase, .done)
         let morning = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .morning }
-        XCTAssertEqual(morning?.completed, false)
+        XCTAssertEqual(morning?.sessionID, "wake-up")
+        XCTAssertEqual(morning?.completed, true)
     }
 
-    func testLibraryExerciseHasNoSlot() async throws {
-        let repo = PreviewSnackRepository(completedSlots: [])
-        let model = PlayerModel(request: PlayerRequest(date: "2027-03-18", target: .exercise("wall-push-up"), source: .library),
-                                repository: repo, clock: clock)
+    func testLongGapCountsAsAtMostHalfASecond() async {
+        let model = player(.slot(.lunch), repo: PreviewSnackRepository(settings: alarms, completedSlots: []))
         await model.load()
-        XCTAssertEqual(model.headerTitle, "운동 · 2분")
-        await model.complete()
+        model.startNow()
+        await model.tick(30)
+        XCTAssertEqual(model.run.elapsed, PlayerModel.maxStep)
+    }
+
+    func testLibraryExerciseRunsOnceWithoutSlot() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        let model = player(.exercise("wall-push-up"), repo: repo, source: .library)
+        await model.load()
+        XCTAssertEqual(model.title, "벽 푸시업 · 2분")
+        XCTAssertEqual(model.moveCount, 1)
+        XCTAssertNil(model.nextMove)
+        model.startNow()
+        await model.skip()
+        XCTAssertEqual(model.phase, .done)
         let logs = try await repo.logs(dateKey: "2027-03-18")
         XCTAssertEqual(logs.count, 1)
         XCTAssertNil(logs.first?.slot)
+        XCTAssertEqual(logs.first?.exerciseID, "wall-push-up")
+        XCTAssertNil(logs.first?.sessionID)
         XCTAssertEqual(logs.first?.source, .library)
         XCTAssertNotNil(logs.first?.documentID)
+        XCTAssertEqual(model.summary?.todayCount, 1)
+    }
 
-        // 느낌은 같은 기록을 고친다(새 기록을 쌓지 않는다).
-        await model.choose(.easy)
-        let updated = try await repo.logs(dateKey: "2027-03-18")
-        XCTAssertEqual(updated.count, 1)
-        XCTAssertEqual(updated.first?.feeling, .easy)
-        XCTAssertEqual(updated.first?.documentID, logs.first?.documentID)
+    func testAlarmsOffAsksToTurnThemOn() async throws {
+        let off = InMemoryAlarmSettingsStore(AlarmSettings(enabled: false))
+        let model = player(.slot(.lunch), repo: PreviewSnackRepository(settings: off, completedSlots: []), alarms: off)
+        await model.load()
+        model.startNow()
+        for _ in 0..<5 { await model.skip() }
+        let summary = try XCTUnwrap(model.summary)
+        XCTAssertFalse(summary.alarmsOn)
+        XCTAssertNil(summary.next)
+        XCTAssertEqual(summary.streak, 1)
     }
 
     func testUnknownExerciseIsNotFound() async {
-        let model = PlayerModel(request: PlayerRequest(date: "2027-03-18", target: .exercise("nope"), source: .library),
-                                repository: PreviewSnackRepository(), clock: clock)
+        let model = player(.exercise("nope"), repo: PreviewSnackRepository())
         await model.load()
         XCTAssertEqual(model.phase, .notFound)
+    }
+
+    func testClockText() {
+        XCTAssertEqual(PlayerModel.clockText(170), "2:50")
+        XCTAssertEqual(PlayerModel.clockText(9), "0:09")
+        XCTAssertEqual(PlayerModel.clockText(-3), "0:00")
     }
 }

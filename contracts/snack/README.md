@@ -6,13 +6,15 @@
 | 파일 | 내용 |
 | --- | --- |
 | `exercise.schema.json` | Firestore `snackExercises/{id}` 문서 하나의 형식 |
-| `fixtures/exercises.json` | 미리보기·테스트용 운동 6개. 두 앱이 번들로 넣어 가짜 데이터로 써요 |
+| `fixtures/exercises.json` | 미리보기·테스트용 운동 7개. 두 앱이 번들로 넣어 가짜 데이터로 써요 |
+| `session.schema.json` | 스낵 하나(동작 묶음): 동작 순서, 동작마다 몇 초, 동작 사이 쉬는 초 |
+| `fixtures/sessions.json` | 미리보기·테스트용 스낵 4개(몸 깨우기, 하체 깨우기, 상체 깨우기, 앉은 몸 풀기) |
 | `program.schema.json` | Firestore `snackPrograms/{id}` 편성 하나의 형식 |
-| `fixtures/program.json` | 미리보기·테스트용 1주 편성 |
+| `fixtures/program.json` | 미리보기·테스트용 1주 편성. 시간대마다 스낵 ID를 넣어요 |
 | `profile.schema.json` | 가입 정보 `users/{uid}/snack/profile`(이름, 출생 연도, 소속, 동의 버전) |
 | `fixtures/profile.json` | 두 앱이 만드는 가입 정보 문서가 이 모양과 같은지 테스트해요 |
 | `log.schema.json` | 운동 기록 `users/{uid}/snackLogs/{id}` |
-| `fixtures/logs.json` | 시간대 기록 하나, 운동 목록 기록 하나. 두 앱의 기록 문서가 이 모양과 같은지 테스트해요 |
+| `fixtures/logs.json` | 시간대 기록 하나(`sessionId`), 운동 목록 기록 하나(`exerciseId`). 두 앱의 기록 문서가 이 모양과 같은지 테스트해요 |
 | `consent.schema.json` | 가입 화면에서 펼쳐 보는 동의 문서(이용약관, 개인정보 수집·이용 필수·선택, 운동 알림) |
 | `fixtures/consent.json` | 동의 문서 초안. 두 앱이 번들로 넣어 가입 화면에 그대로 보여 줘요 |
 
@@ -22,9 +24,16 @@
 - `videoUrl`이 `null`이면 앱은 자리 표시 화면을 보여 줘요. 실제 영상이 준비되면 주소만 채워요.
 - 운동 이름·동작 설명은 자리 표시 값이에요. 실제 문구는 콘텐츠 준비 때 바꿔요.
 
+스낵(동작 묶음)
+
+- 시간대 스낵 하나는 동작 1~6개(예시는 3개)를 차례로 해요. 동작마다 10~120초, 동작이 끝나면 쉬는 시간(`restSeconds`, 0~30초) 뒤 저절로 다음 동작으로 넘어가요.
+- 스낵 길이 = 동작 초의 합 + 쉬는 초 × (동작 수 − 1). 화면에는 분으로 반올림해 보여 줘요(170초 → 3분).
+- 스낵에 없는 운동 ID는 앱이 빼고, 남는 동작이 없으면 그 시간대는 비어요.
+- 라이브러리에서 고른 동작 하나는 스낵 없이 그 운동의 `durationSeconds`만큼 한 번 해요.
+
 편성 계산
 
-- 그날 운동 = `days[(그날 − startDate 일수) mod days 개수]`. startDate보다 앞선 날도 같은 식으로 돌아요.
+- 그날 스낵 = `days[(그날 − startDate 일수) mod days 개수]`의 시간대별 스낵 ID. startDate보다 앞선 날도 같은 식으로 돌아요.
 - 알림 시각은 편성에 없고, 이용자가 고른 시간대별 시각(기본 09:00 / 12:30 / 16:00)을 써요.
 - 시간대를 비워 두면 그날 그 시간대에는 운동도 알림도 없어요.
 
@@ -33,6 +42,7 @@
 - 로그인하면 `users/{uid}`가 없을 때만 기존 앱과 같은 필드로 만들어요(`role: user`, `isAdmin`·`isTrainer`·`isApproved`·`isPremium`은 `false`, `createdAt`·`lastLoginAt`은 밀리초 숫자). 지금 create 규칙은 네 필드가 모두 있어야 통과해요. 다시 로그인하면 `lastLoginAt`만 고쳐요.
 - 가입 정보·기록·즐겨찾기는 `users/{uid}` 아래에 있어 기존 보안 규칙(본인 읽기·쓰기, 관리자 전체)을 그대로 따라요. 규칙 테스트: `functions/test/rules/snack_member.rules.test.js`.
 - 즐겨찾기는 `users/{uid}/snack/favorites` 문서의 `exerciseIds` 배열이에요.
+- 시간대 기록은 한 스낵을 다 했을 때(마지막 동작까지, 넘기기로 끝나도) `sessionId`로 한 번 남겨요. 중간에 그만두면 남기지 않아요. 라이브러리에서 한 동작은 `exerciseId`로 남겨요(시간대 없음). 기록 형식 버전(`schemaVersion`)은 1 그대로예요.
 - 알림 설정은 기기마다 따로 저장해요(휴대폰마다 알림을 따로 예약하므로). 가입 때 고른 값만 `alarmOptIn`으로 남겨요.
 - 동의 버전(`termsVersion`, `privacyVersion`, `optionalInfoVersion`)은 `fixtures/consent.json`의 문서 버전이에요.
 - 출생 연도·소속은 [선택] 출생 연도·소속 수집·이용에 동의했을 때만 저장하고, 그때 `optionalInfoVersion`을 남겨요. 동의하지 않으면 세 필드 모두 없어요.

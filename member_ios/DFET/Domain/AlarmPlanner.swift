@@ -17,7 +17,7 @@ struct AlarmRequest: Sendable, Equatable {
 /// - 알림이 꺼져 있으면 없다.
 /// - 고른 요일만, 켠 시간대만(하루 최대 3번).
 /// - 이미 지난 시각, '오늘은 쉬기'를 켠 날, 오늘 이미 기록(완료·건너뛰기)이 있는 시간대는 뺀다.
-/// - 문구에는 운동 이름과 시간만 넣는다(건강 정보 없음).
+/// - 문구에는 스낵 이름과 시간만 넣는다(건강 정보 없음).
 enum AlarmPlanner {
     static let idPrefix = "snack-"
     /// iOS는 앱 하나당 예약 알림이 64개까지라 14일 × 3 = 42개로 둔다.
@@ -52,14 +52,14 @@ enum AlarmPlanner {
     }
 
     private static func request(date: String, plan: SlotPlan, at: Date) -> AlarmRequest {
-        let minutes = plan.exercise.durationMinutes
+        let minutes = plan.routine.minutes
         return AlarmRequest(
             id: "\(idPrefix)\(date)-\(plan.slot.rawValue)",
             date: date,
             slot: plan.slot,
             fireAt: at,
             title: title(plan.slot, minutes: minutes),
-            body: "\(plan.exercise.title) \(minutes)분. 누르면 영상이 바로 열려요."
+            body: "\(plan.routine.title) \(minutes)분. 누르면 바로 시작해요."
         )
     }
 }

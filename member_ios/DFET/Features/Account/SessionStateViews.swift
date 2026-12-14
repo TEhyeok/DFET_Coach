@@ -4,11 +4,11 @@ import SwiftUI
 struct LaunchView: View {
     var body: some View {
         VStack(spacing: 16) {
-            Text("D-FET").font(.system(size: 34, weight: .heavy)).foregroundStyle(DFColor.navy)
-            ProgressView()
+            DFLogo(size: 34)
+            ProgressView().tint(.white)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DFColor.background)
+        .background(DFGradient.homeTop.ignoresSafeArea())
     }
 }
 
@@ -48,20 +48,5 @@ struct ConfigMissingView: View {
         .padding(DFSpace.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(DFColor.background)
-    }
-}
-
-/// 화면 아래 큰 남색 버튼(다음·시작하기·다시 시도).
-struct PrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(isEnabled ? DFColor.navy : DFColor.border, in: RoundedRectangle(cornerRadius: DFRadius.button))
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.easeOut(duration: 0.2), value: configuration.isPressed)
     }
 }

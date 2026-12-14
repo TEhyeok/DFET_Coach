@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/snack/program.schema.json",
   "title": "SnackProgram",
-  "description": "스낵 운동 편성. startDate부터 days를 차례로 돌려 쓴다(날짜 차이 % days 개수).",
+  "description": "스낵 운동 편성. startDate부터 days를 차례로 돌려 쓴다(날짜 차이 % days 개수). 시간대마다 스낵(snackSessions) 하나를 고른다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "startDate", "days"],
@@ -18,7 +18,7 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "morning": { "type": "string", "description": "snackExercises id" },
+          "morning": { "type": "string", "description": "snackSessions id" },
           "lunch": { "type": "string" },
           "afternoon": { "type": "string" }
         }

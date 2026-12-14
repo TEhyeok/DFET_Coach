@@ -1,8 +1,9 @@
 import Observation
 import SwiftUI
 
+/// 아래 탭 3개. 내 정보는 홈 오른쪽 위 톱니바퀴로 들어간다.
 enum AppTab: Hashable {
-    case today, library, records, me
+    case today, library, records
 }
 
 /// 탭 선택과 플레이어 열기를 한곳에서 다룬다. 알림·딥링크·버튼이 모두 여기로 들어온다.
@@ -16,6 +17,10 @@ final class AppRouter {
     var alarmSettingsOpen = false
     /// 알림 설정이 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다.
     var alarmSettingsClosed = 0
+    /// 완료 화면의 '알림 받기': 플레이어가 다 닫힌 뒤 알림 설정을 연다.
+    var alarmSettingsAfterPlayer = false
+    /// 홈 즐겨찾기 '전체 보기': 라이브러리가 즐겨찾기만 보이게 열리면 끈다.
+    var pendingFavoritesOnly = false
 
     func open(_ url: URL) {
         guard let link = DeepLink(url: url) else { return }
@@ -33,6 +38,20 @@ final class AppRouter {
 
     func startPlayer(date: String, exerciseID: String) {
         player = PlayerRequest(date: date, target: .exercise(exerciseID), source: .library)
+    }
+
+    func showFavorites() {
+        pendingFavoritesOnly = true
+        selectedTab = .library
+    }
+
+    /// 플레이어가 닫힌 뒤(`fullScreenCover`의 onDismiss).
+    func playerDidClose() {
+        playerClosed += 1
+        if alarmSettingsAfterPlayer {
+            alarmSettingsAfterPlayer = false
+            alarmSettingsOpen = true
+        }
     }
 }
 

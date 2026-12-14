@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 회원 #1 로그인. 네 버튼을 같은 크기로 둔다. 카카오·네이버는 PR 5에서 연다.
+/// 회원 #1 로그인. 홈과 같은 어두운 남색 바탕에 네 버튼을 같은 크기로 둔다. 카카오·네이버는 PR 5에서 연다.
 struct LoginView: View {
     /// 실제 Firebase일 때만 시스템 Apple 버튼을 쓴다(미리보기는 가짜 로그인).
     let usesSystemAppleButton: Bool
@@ -12,13 +12,13 @@ struct LoginView: View {
         VStack(spacing: 0) {
             Spacer()
             VStack(spacing: 10) {
-                Text("D-FET").font(.system(size: 40, weight: .heavy)).foregroundStyle(DFColor.navy)
-                Text("정한 시간에 짧게, 스낵 운동").font(.title3.weight(.semibold)).foregroundStyle(DFColor.text)
-                Text("알림이 오면 자리에서 2~3분만 움직여요.").font(.subheadline).foregroundStyle(DFColor.textSecondary)
+                DFLogo(size: 40)
+                Text("정한 시간에 짧게, 스낵 운동").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                Text("알림이 오면 자리에서 2~3분만 움직여요.").font(.system(size: 15)).foregroundStyle(DFColor.onNavyMuted)
             }
             Spacer()
             VStack(spacing: 10) {
-                LoginButton(title: "Google로 계속하기", foreground: DFColor.text, background: .white, border: DFColor.border) {
+                LoginButton(title: "Google로 계속하기", foreground: DFColor.ink, background: .white) {
                     Task { await session.signIn(.google) }
                 }
                 appleButton
@@ -31,20 +31,25 @@ struct LoginView: View {
             if let message = session.message {
                 Text(message)
                     .font(.subheadline)
-                    .foregroundStyle(Color(hex: 0xB42318))
+                    .foregroundStyle(Color(hex: 0xFFB4AB))
                     .multilineTextAlignment(.center)
                     .padding(.top, 12)
             }
             Text("처음 로그인하면 이름과 약관 동의를 받아요.")
                 .font(.footnote)
-                .foregroundStyle(DFColor.textSecondary)
+                .foregroundStyle(DFColor.onNavyMuted)
                 .padding(.top, 16)
         }
         .padding(DFSpace.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DFColor.background)
+        .background {
+            DFGradient.homeTop
+                .overlay(alignment: .topLeading) { PictogramPattern().offset(x: -24, y: 40) }
+                .clipped()
+                .ignoresSafeArea()
+        }
         .overlay {
-            if session.isWorking { ProgressView().controlSize(.large) }
+            if session.isWorking { ProgressView().controlSize(.large).tint(.white) }
         }
     }
 
@@ -58,11 +63,11 @@ struct LoginView: View {
             } onCompletion: { result in
                 handleApple(result)
             }
-            .signInWithAppleButtonStyle(.black)
+            .signInWithAppleButtonStyle(.white)
             .frame(height: 52)
             .clipShape(RoundedRectangle(cornerRadius: DFRadius.button))
         } else {
-            LoginButton(title: "Apple로 계속하기", foreground: .white, background: .black) {
+            LoginButton(title: "Apple로 계속하기", foreground: .black, background: .white) {
                 Task { await session.signIn(.apple(idToken: "preview", rawNonce: "preview", fullName: nil)) }
             }
         }
@@ -91,7 +96,6 @@ private struct LoginButton: View {
     let title: String
     let foreground: Color
     let background: Color
-    var border: Color?
     var note: String?
     let action: (() -> Void)?
 
@@ -106,9 +110,6 @@ private struct LoginButton: View {
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(background, in: RoundedRectangle(cornerRadius: DFRadius.button))
-            .overlay {
-                if let border { RoundedRectangle(cornerRadius: DFRadius.button).stroke(border) }
-            }
         }
         .disabled(action == nil)
         .opacity(action == nil ? 0.5 : 1)

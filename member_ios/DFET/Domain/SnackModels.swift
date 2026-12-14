@@ -120,27 +120,77 @@ struct ClockTime: Codable, Sendable, Hashable, Comparable {
     static func < (lhs: ClockTime, rhs: ClockTime) -> Bool { lhs.minutesOfDay < rhs.minutesOfDay }
 }
 
-/// 오늘 한 시간대의 편성: 언제, 어떤 운동.
+/// 스낵 한 번에 하는 동작 묶음. 형식은 `contracts/snack/session.schema.json`.
+struct SnackSession: Decodable, Sendable, Hashable, Identifiable {
+    struct Move: Decodable, Sendable, Hashable {
+        let exerciseID: String
+        let seconds: Int
+
+        enum CodingKeys: String, CodingKey {
+            case exerciseID = "exerciseId"
+            case seconds
+        }
+    }
+
+    let id: String
+    let title: String
+    let restSeconds: Int
+    let moves: [Move]
+
+    /// 운동 정보를 붙인다. 목록에 없는 운동은 빼고, 남는 동작이 없으면 nil.
+    func routine(exercises: [String: Exercise]) -> Routine? {
+        let moves = moves.compactMap { move in exercises[move.exerciseID].map { Routine.Move(exercise: $0, seconds: move.seconds) } }
+        return moves.isEmpty ? nil : Routine(id: id, title: title, restSeconds: restSeconds, moves: moves)
+    }
+}
+
+/// 실제로 할 동작 순서. 시간대 스낵이면 편성의 동작 묶음, 운동 목록에서 열면 운동 하나.
+struct Routine: Sendable, Hashable {
+    struct Move: Sendable, Hashable {
+        let exercise: Exercise
+        let seconds: Int
+    }
+
+    let id: String
+    let title: String
+    let restSeconds: Int
+    let moves: [Move]
+
+    /// 동작 시간 + 동작 사이 쉬는 시간.
+    var totalSeconds: Int { moves.reduce(0) { $0 + $1.seconds } + restSeconds * max(0, moves.count - 1) }
+
+    var minutes: Int { max(1, Int((Double(totalSeconds) / 60).rounded())) }
+
+    /// 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다.
+    static func single(_ exercise: Exercise) -> Routine {
+        Routine(id: exercise.id, title: exercise.title, restSeconds: 0,
+                moves: [Move(exercise: exercise, seconds: exercise.durationSeconds)])
+    }
+}
+
+/// 오늘 한 시간대의 편성: 언제, 어떤 스낵.
 struct SlotPlan: Identifiable, Sendable, Hashable {
     let slot: SnackSlot
     let time: ClockTime
-    let exercise: Exercise
+    let routine: Routine
 
     var id: SnackSlot { slot }
 }
 
 /// 날짜(yyyy-MM-dd)와 시간대 하나에 대한 실천 기록. Firestore `users/{uid}/snackLogs/{date}_{slot}`.
-/// 운동 목록에서 따로 한 운동은 시간대가 없어 `slot`이 nil이고, 앱이 만든 `entryID`(UUID)로 저장한다.
+/// 시간대 기록은 스낵(`sessionID`)을 남긴다. 운동 목록에서 따로 한 운동은 시간대가 없어 `slot`이 nil이고,
+/// 운동(`exerciseID`)을 남기며 앱이 만든 `entryID`(UUID)로 저장한다.
 struct SnackLog: Codable, Sendable, Hashable {
     enum Source: String, Codable, Sendable { case notification, today, library }
 
     let date: String
     let slot: SnackSlot?
-    let exerciseID: String
+    var sessionID: String? = nil
+    var exerciseID: String? = nil
     let completed: Bool
     var feeling: Feeling? = nil
     var source: Source = .today
-    /// 시간대 없는 기록의 문서 ID. 완료 뒤 느낌을 고르면 같은 ID로 덮어쓴다.
+    /// 시간대 없는 기록의 문서 ID.
     var entryID: String? = nil
 
     static func newEntryID() -> String { UUID().uuidString.lowercased() }

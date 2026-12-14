@@ -48,23 +48,24 @@ extension SnackLog {
         var fields: [String: Any] = [
             "schemaVersion": Self.schemaVersion,
             "date": date,
-            "exerciseId": exerciseID,
             "completed": completed,
             "source": source.rawValue,
         ]
         if let slot { fields["slot"] = slot.rawValue }
+        if let sessionID { fields["sessionId"] = sessionID }
+        if let exerciseID { fields["exerciseId"] = exerciseID }
         if let feeling { fields["feeling"] = feeling.rawValue }
         return fields
     }
 
     init?(fields: [String: Any]) {
         guard let date = fields["date"] as? String,
-              let exerciseID = fields["exerciseId"] as? String,
               let completed = fields["completed"] as? Bool else { return nil }
         self.init(
             date: date,
             slot: (fields["slot"] as? String).flatMap(SnackSlot.init(rawValue:)),
-            exerciseID: exerciseID,
+            sessionID: fields["sessionId"] as? String,
+            exerciseID: fields["exerciseId"] as? String,
             completed: completed,
             feeling: (fields["feeling"] as? String).flatMap(Feeling.init(rawValue:)),
             source: (fields["source"] as? String).flatMap(SnackLog.Source.init(rawValue:)) ?? .today

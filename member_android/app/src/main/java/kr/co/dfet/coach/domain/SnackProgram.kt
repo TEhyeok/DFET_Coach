@@ -5,7 +5,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * 스낵 운동 편성. 형식은 `contracts/snack/program.schema.json`.
- * 그날 운동 = days[(그날 − startDate 일수) mod days 개수]. iOS `SnackProgram`과 같다.
+ * 그날 스낵 = days[(그날 − startDate 일수) mod days 개수]. iOS `SnackProgram`과 같다.
  */
 @Serializable
 data class SnackProgram(
@@ -14,8 +14,8 @@ data class SnackProgram(
     val startDate: String,
     val days: List<Map<SnackSlot, String>>,
 ) {
-    /** 그날 시간대별 운동 ID. */
-    fun exerciseIds(dateKey: String): Map<SnackSlot, String> {
+    /** 그날 시간대별 스낵(동작 묶음) ID. */
+    fun sessionIds(dateKey: String): Map<SnackSlot, String> {
         if (days.isEmpty()) return emptyMap()
         val index = Math.floorMod(DayKey.daysBetween(startDate, dateKey), days.size.toLong()).toInt()
         return days[index]
@@ -33,14 +33,23 @@ data class SnackProgram(
     }
 }
 
-/** 편성 + 이용자 시각 → 그날의 시간대별 운동. */
+/** 편성 + 이용자 시각 → 그날의 시간대별 스낵. */
 object SnackSchedule {
-    fun plans(dateKey: String, program: SnackProgram, settings: AlarmSettings, catalog: List<Exercise>): List<SlotPlan> {
-        val byId = catalog.associateBy { it.id }
-        val ids = program.exerciseIds(dateKey)
+    fun plans(
+        dateKey: String,
+        program: SnackProgram,
+        settings: AlarmSettings,
+        catalog: List<Exercise>,
+        sessions: List<SnackSession>,
+    ): List<SlotPlan> {
+        val exercises = catalog.distinctBy { it.id }.associateBy { it.id }
+        val byId = sessions.distinctBy { it.id }.associateBy { it.id }
+        val ids = program.sessionIds(dateKey)
         return SnackSlot.entries
             .filter { it in settings.slotsOn }
-            .mapNotNull { slot -> ids[slot]?.let(byId::get)?.let { SlotPlan(slot, settings.time(slot), it) } }
+            .mapNotNull { slot ->
+                ids[slot]?.let(byId::get)?.routine(exercises)?.let { SlotPlan(slot, settings.time(slot), it) }
+            }
             .sortedBy { it.time }
     }
 }

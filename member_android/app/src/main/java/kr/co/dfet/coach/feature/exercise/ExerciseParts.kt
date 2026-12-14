@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +37,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kr.co.dfet.coach.domain.Exercise
+import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.InfoChip
 
@@ -43,12 +46,12 @@ import kr.co.dfet.coach.ui.theme.InfoChip
 fun ExerciseVideo(url: String?, modifier: Modifier = Modifier) {
     if (url == null) {
         Box(
-            modifier = modifier.fillMaxWidth().height(220.dp).background(Color(0xFF2A2F3A)),
+            modifier = modifier.fillMaxWidth().height(220.dp).background(DfBrush.darkCard),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color(0xFFC9CED8), modifier = Modifier.size(36.dp))
-                Text("운동 영상 준비 중", color = Color(0xFFC9CED8), fontSize = 13.sp)
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = DfColor.OnNavyMuted, modifier = Modifier.size(36.dp))
+                Text("운동 영상 준비 중", color = DfColor.OnNavyMuted, fontSize = 13.sp)
             }
         }
         return
@@ -70,31 +73,35 @@ private fun VideoPlayer(url: String, modifier: Modifier) {
     AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = modifier)
 }
 
-/** 난이도 + 부위·준비물·표시 칩. */
+/** 시간 + 난이도 + 부위·준비물·표시 칩. */
 @Composable
-fun ExerciseChips(exercise: Exercise) {
+fun ExerciseChips(exercise: Exercise, modifier: Modifier = Modifier) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        modifier = modifier.horizontalScroll(rememberScrollState()),
     ) {
-        InfoChip("${exercise.difficulty.label} 단계", strong = true)
+        InfoChip("${exercise.durationMinutes}분", strong = true)
+        InfoChip(exercise.difficulty.label)
         exercise.chips.forEach { InfoChip(it) }
     }
 }
 
 /** 동작 순서(1, 2, 3)와 주의사항. */
 @Composable
-fun ExerciseInstructions(exercise: Exercise) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("이렇게 해요", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = DfColor.Text)
+fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "이렇게 해요", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DfColor.Ink,
+                modifier = Modifier.semantics { heading() },
+            )
             exercise.steps.forEachIndexed { index, step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.size(24.dp).background(DfColor.ChipMuted, CircleShape),
+                        Modifier.size(24.dp).background(DfColor.Ink, CircleShape),
                         contentAlignment = Alignment.Center,
-                    ) { Text("${index + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DfColor.Text) }
-                    Text(step, fontSize = 15.sp, color = DfColor.Text)
+                    ) { Text("${index + 1}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White) }
+                    Text(step, fontSize = 15.sp, color = DfColor.Ink)
                 }
             }
         }

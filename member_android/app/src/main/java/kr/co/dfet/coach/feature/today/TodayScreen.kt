@@ -1,16 +1,15 @@
 package kr.co.dfet.coach.feature.today
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -42,16 +40,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -69,18 +69,17 @@ import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.domain.TodayPlanner
 import kr.co.dfet.coach.ui.components.DfPhoto
-import kr.co.dfet.coach.ui.components.LineIcon
-import kr.co.dfet.coach.ui.components.LineIconView
 import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.InkButton
+import kotlin.math.abs
 
 /**
- * 회원 #3 홈. 맨 위에 이번 주 달력, 그 아래 큰 제목(편성 몇 주차), 시간대별 스낵 카드를 옆으로 넘긴다.
- * 카드 위쪽은 그 스낵 동작들의 사진 카드 묶음이다. 밝은 화면이라 강조는 잉크 버튼 하나. iOS `TodayView`와 같다.
+ * 회원 #3 홈. 맨 위에 이번 주 달력, 그 아래 큰 제목(편성 몇 주차)과 오늘 한 스낵 수, 시간대별 스낵 카드를 옆으로 넘긴다.
+ * 카드 위쪽은 그 스낵 동작 사진을 부채꼴로 펼친 묶음이다. 밝은 화면이라 강조는 잉크 버튼 하나. iOS `TodayView`와 같다.
  */
 @Composable
 fun TodayScreen(
@@ -119,16 +118,29 @@ private fun TodayContent(
         ) {
             DfLogo(size = 26, color = DfColor.Ink)
         }
-        WeekStrip(state, onDay, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp))
+        WeekStrip(state, onDay, Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp))
         Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(DfColor.Line))
         state.programTitle?.let {
             Text(
                 it,
                 color = DfColor.Ink,
-                fontSize = 24.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = (-0.6).sp,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 22.dp).semantics { heading() },
+                letterSpacing = (-0.8).sp,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp).semantics { heading() },
+            )
+        }
+        if (state.states.isNotEmpty()) {
+            Text(
+                buildAnnotatedString {
+                    append("오늘 스낵 ${state.states.size}개 중 ")
+                    withStyle(SpanStyle(color = DfColor.Ink, fontWeight = FontWeight.Bold)) { append("${state.completedCount}개") }
+                    append("를 했어요")
+                },
+                color = DfColor.Mute,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp),
             )
         }
         state.loadError?.let {
@@ -143,13 +155,16 @@ private fun TodayContent(
         }
         when {
             state.states.isNotEmpty() -> SnackCards(state) { slot -> onStart(state.dateKey, slot) }
-            state.loaded -> EmptyCard(onLibrary, Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp))
+            state.loaded -> EmptyCard(onLibrary, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp))
         }
-        if (!state.alarmsOn) AlarmsOffRow(onAlarmSettings, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+        if (!state.alarmsOn) AlarmsOffRow(onAlarmSettings, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
     }
 }
 
-/** 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 운동 기록 달력처럼 잉크 원. 누르면 그날 운동 기록을 연다. */
+/**
+ * 이번 주 월~일. 오늘은 회색 칸 안에 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 운동 기록 달력처럼 잉크 원.
+ * 누르면 그날 운동 기록을 연다.
+ */
 @Composable
 private fun WeekStrip(state: TodayUiState, onDay: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
@@ -166,11 +181,22 @@ private fun WeekStrip(state: TodayUiState, onDay: (String) -> Unit, modifier: Mo
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .weight(1f)
+                    .then(
+                        if (day.isToday) {
+                            Modifier.padding(horizontal = 1.dp).background(DfColor.Background, RoundedCornerShape(14.dp))
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable(enabled = !future, role = Role.Button) { onDay(day.key) }
-                    .semantics { contentDescription = description },
+                    .semantics { contentDescription = description }
+                    .padding(top = 8.dp, bottom = 4.dp),
             ) {
                 Text(
-                    day.label, color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                    day.label,
+                    color = if (day.isToday) DfColor.Ink else DfColor.Mute,
+                    fontSize = 13.sp,
+                    fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Medium,
                     modifier = Modifier.clearAndSetSemantics {},
                 )
                 DayNumber(day, number, future, state.todayProgress)
@@ -186,7 +212,8 @@ private fun DayNumber(day: SnackStats.Day, number: Int, future: Boolean, todayPr
             Canvas(Modifier.size(44.dp)) {
                 val stroke = 3.dp.toPx()
                 val inset = stroke / 2
-                drawCircle(DfColor.Line, radius = size.minDimension / 2 - inset, style = Stroke(stroke))
+                // 회색 칸 위라 고리 바탕은 한 단계 진한 회색.
+                drawCircle(DfColor.Border, radius = size.minDimension / 2 - inset, style = Stroke(stroke))
                 if (todayProgress > 0f) {
                     drawArc(
                         DfColor.Ink,
@@ -226,74 +253,89 @@ private fun SnackCards(state: TodayUiState, onStart: (SnackSlot) -> Unit) {
     val pager = rememberPagerState(initialPage = focus) { state.states.size }
     // 다시 불러와 지금 할 스낵이 바뀌면(스낵을 마치고 돌아옴) 그 카드로 옮긴다.
     LaunchedEffect(focus) { if (pager.currentPage != focus) pager.scrollToPage(focus) }
-    HorizontalPager(
-        state = pager,
-        // 카드 그림자가 잘리지 않게 위아래로 띄운다.
-        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 14.dp),
-        pageSpacing = 12.dp,
-        verticalAlignment = Alignment.Top,
-        modifier = Modifier.padding(top = 4.dp),
-    ) { page ->
-        val slot = state.states[page]
-        SnackCard(slot) { onStart(slot.plan.slot) }
+    Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        HorizontalPager(
+            state = pager,
+            contentPadding = PaddingValues(horizontal = 24.dp),
+            pageSpacing = 12.dp,
+            verticalAlignment = Alignment.Top,
+        ) { page ->
+            val slot = state.states[page]
+            SnackCard(slot) { onStart(slot.plan.slot) }
+        }
+        if (state.states.size > 1) PageDots(state.states.size, pager.currentPage)
     }
 }
 
-/** 시간대 스낵 카드 한 장: 동작 사진 묶음, 시간대·스낵 이름과 상태, 동작 칸, 시간, 한 줄 안내, 시작 버튼. */
+/** 넘기는 카드 아래 점. 보고 있는 카드는 긴 잉크 막대. */
+@Composable
+private fun PageDots(count: Int, current: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+    ) {
+        repeat(count) { index ->
+            val active = index == current
+            val width by animateDpAsState(if (active) 18.dp else 6.dp, label = "page-dot")
+            Box(Modifier.size(width = width, height = 6.dp).background(if (active) DfColor.Ink else DfColor.Border, DfShape.Pill))
+        }
+    }
+}
+
+/**
+ * 시간대 스낵 카드 한 장: 회색 바탕 위쪽에 동작 사진 부채꼴, 아래 흰 카드에 시간대와 상태, 스낵 이름, 시간,
+ * 동작 이름, 시작 버튼.
+ */
 @Composable
 private fun SnackCard(state: SlotState, onStart: () -> Unit) {
     val routine = state.plan.routine
-    val done = state.status == SlotStatus.DONE
     Column(
         Modifier
             .fillMaxWidth()
-            .shadow(10.dp, DfShape.Hero, ambientColor = DfColor.Ink.copy(alpha = 0.25f), spotColor = DfColor.Ink.copy(alpha = 0.25f))
-            .background(Color.White, DfShape.Hero)
+            .background(DfColor.Background, DfShape.Hero)
             .border(1.dp, DfColor.Line, DfShape.Hero)
-            .padding(18.dp),
+            .padding(16.dp),
     ) {
-        MoveDeck(routine.moves.map { it.exercise })
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        SnackFan(routine.moves.map { it.exercise.id })
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Color.White, DfShape.Tile)
+                .border(1.dp, DfColor.Line, DfShape.Tile)
+                .padding(16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "${state.plan.slot.label} 스낵 · ${state.plan.time.text}",
-                    color = DfColor.Mute, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
                 )
-                Text(
-                    routine.title, color = DfColor.Ink, fontSize = 21.sp, fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.4).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                StatusChip(state.status)
             }
-            StatusChip(state.status)
-        }
-        // 동작마다 한 칸. 다 하면 모두 찬다.
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clearAndSetSemantics {},
-        ) {
-            routine.moves.forEach {
-                Box(Modifier.weight(1f).height(6.dp).background(if (done) DfColor.Ink else DfColor.Line, DfShape.Pill))
-            }
-        }
-        Row(Modifier.padding(top = 8.dp).fillMaxWidth()) {
             Text(
-                if (done) "다 했어요" else "시작 전", color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
+                routine.title, color = DfColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Black,
+                letterSpacing = (-0.4).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 10.dp),
             )
             Text(
                 "${routine.durationText} · 동작 ${routine.moves.size}개",
-                color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                color = DfColor.Mute, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(top = 4.dp),
             )
-        }
-        Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(1.dp).background(DfColor.Line))
-        Text(
-            TodayPlanner.cardLine(state),
-            color = DfColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
-        )
-        InkButton(onClick = onStart, modifier = Modifier.padding(top = 14.dp)) {
-            Text(if (done) "한 번 더 하기" else "바로 시작", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(DfColor.Line))
+            // 카드마다 높이가 같게 두 줄 자리를 늘 잡는다.
+            Text(
+                routine.moves.joinToString(", ") { it.exercise.title },
+                color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
+            )
+            InkButton(onClick = onStart, modifier = Modifier.padding(top = 12.dp)) {
+                Text(
+                    if (state.status == SlotStatus.DONE) "한 번 더 하기" else "바로 시작",
+                    fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }
@@ -319,66 +361,31 @@ private fun StatusChip(status: SlotStatus) {
 }
 
 /**
- * 스낵 동작 사진 카드 묶음(모아 둔 카드처럼 겹쳐 쌓는다). 첫 동작은 사진과 이름이 다 보이고,
- * 뒤 동작들은 오른쪽으로 겹쳐 쌓여 사진 가운데 띠만 보인다. 높이는 너비의 3/4. iOS `MoveDeck`과 같다.
+ * 스낵 동작 사진을 부채꼴로 편다(앞의 세 동작까지). 첫 동작이 가운데 맨 위, 다음 동작들은 양옆 뒤로 기운다.
+ * 동작 이름은 카드 아래 줄에 있어 읽어 주지 않는다. iOS `SnackFan`과 같다.
  */
 @Composable
-private fun MoveDeck(exercises: List<Exercise>) {
-    val description = "동작 ${exercises.size}개: " + exercises.joinToString(", ") { it.title }
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().aspectRatio(4f / 3f).clearAndSetSemantics { contentDescription = description },
-    ) {
-        // 뒤 카드가 앞 카드 밑으로 들어가는 너비.
-        val overlap = 14.dp
-        val front = maxWidth * 0.48f
-        val photoHeight = front * 5f / 4f
-        val labelHeight = maxHeight - photoHeight
-        // 동작이 적으면 띠가 앞 카드만큼 넓어지지 않게 한다.
-        val slice = minOf((maxWidth - front) / maxOf(exercises.size - 1, 1), front - overlap)
-        exercises.forEachIndexed { index, exercise ->
-            if (index == 0) {
-                DeckCard(exercise, front, photoHeight, labelHeight, label = true, Modifier.zIndex(exercises.size.toFloat()))
-            } else {
-                DeckCard(
-                    exercise, slice + overlap, photoHeight, labelHeight, label = false,
-                    Modifier.offset(x = front - overlap + slice * (index - 1)).zIndex((exercises.size - index).toFloat()),
-                )
+private fun SnackFan(exerciseIds: List<String>) {
+    val ids = exerciseIds.take(3)
+    Box(Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+        ids.forEachIndexed { index, id ->
+            // 카드 자리: 가운데 0, 왼쪽 -1, 오른쪽 1. 두 장이면 가운데를 두고 반씩 벌린다.
+            val spot = when (ids.size) {
+                2 -> if (index == 0) -0.5f else 0.5f
+                3 -> listOf(0f, -1f, 1f)[index]
+                else -> 0f
             }
-        }
-    }
-}
-
-@Composable
-private fun DeckCard(
-    exercise: Exercise,
-    width: Dp,
-    photoHeight: Dp,
-    labelHeight: Dp,
-    label: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier
-            .width(width)
-            // 밝은 스튜디오 사진끼리 겹쳐도 카드 경계가 보이게 옅은 그림자.
-            .shadow(3.dp, shape, ambientColor = DfColor.Ink.copy(alpha = 0.3f), spotColor = DfColor.Ink.copy(alpha = 0.3f))
-            .clip(shape)
-            .background(Color.White)
-            .border(1.dp, DfColor.Line, shape),
-    ) {
-        PhotoFill(DfPhoto.move(exercise.id), Modifier.size(width, photoHeight))
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.size(width, labelHeight).padding(horizontal = 6.dp),
-        ) {
-            if (label) {
-                Text(
-                    exercise.title, color = DfColor.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(exercise.bodyPart.label, color = DfColor.Mute, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+            val shape = RoundedCornerShape(12.dp)
+            Box(
+                Modifier
+                    .zIndex((ids.size - index).toFloat())
+                    .offset(x = (60 * spot).dp, y = (6 * abs(spot)).dp)
+                    .graphicsLayer { rotationZ = 8 * spot }
+                    .size(width = 88.dp, height = 110.dp)
+                    .shadow(8.dp, shape, ambientColor = DfColor.Ink.copy(alpha = 0.3f), spotColor = DfColor.Ink.copy(alpha = 0.3f))
+                    .border(3.dp, Color.White, shape),
+            ) {
+                PhotoFill(DfPhoto.move(id), Modifier.matchParentSize(), maxSidePx = 360)
             }
         }
     }
@@ -410,18 +417,24 @@ private fun AlarmsOffRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 56.dp)
             .clip(DfShape.Card)
             .background(DfColor.Background)
+            .border(1.dp, DfColor.Line, DfShape.Card)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(start = 16.dp, end = 10.dp),
     ) {
-        LineIconView(LineIcon.BELL, 18.dp, DfColor.Ink)
         Text(
             "알림을 켜면 스낵 시간에 알려 드려요", color = DfColor.Mute, fontSize = 14.sp, fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
         )
-        Text("켜기", color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "켜기", color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .background(Color.White, DfShape.Pill)
+                .border(1.dp, DfColor.Border, DfShape.Pill)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+        )
     }
 }
 

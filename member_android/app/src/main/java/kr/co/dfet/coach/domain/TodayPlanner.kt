@@ -51,12 +51,4 @@ object TodayPlanner {
         val week = program.week(dateKey) ?: return null
         return "${week}주차 ${SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]}요일"
     }
-
-    /** 홈 스낵 카드의 한 줄 안내(시작 버튼 위). */
-    fun cardLine(state: SlotState): String = when (state.status) {
-        SlotStatus.DONE -> "오늘 이 스낵은 했어요."
-        SlotStatus.NOW -> "지금 할 시간이에요."
-        SlotStatus.UPCOMING -> "${state.plan.time.text}에 할 스낵이에요."
-        SlotStatus.MISSED -> "시간이 지났지만 지금 해도 돼요."
-    }
 }

@@ -73,14 +73,4 @@ enum TodayPlanner {
         let weekday = SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]
         return "\(week)주차 \(weekday)요일"
     }
-
-    /// 홈 스낵 카드의 한 줄 안내(시작 버튼 위).
-    static func cardLine(_ state: SlotState) -> String {
-        switch state.status {
-        case .done: "오늘 이 스낵은 했어요."
-        case .now: "지금 할 시간이에요."
-        case .upcoming: "\(state.plan.time.text)에 할 스낵이에요."
-        case .missed: "시간이 지났지만 지금 해도 돼요."
-        }
-    }
 }

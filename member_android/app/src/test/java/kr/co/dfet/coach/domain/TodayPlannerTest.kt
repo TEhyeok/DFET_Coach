@@ -84,17 +84,6 @@ class TodayPlannerTest {
     }
 
     @Test
-    fun cardLineFollowsTheSlotStatus() {
-        val lunchNow = TodayPlanner.states(plans, listOf(done(SnackSlot.MORNING)), ClockTime(12, 30))
-        assertEquals(
-            listOf("오늘 이 스낵은 했어요.", "지금 할 시간이에요.", "16:00에 할 스낵이에요."),
-            lunchNow.map(TodayPlanner::cardLine),
-        )
-        val late = TodayPlanner.states(plans, emptyList(), ClockTime(13, 0))
-        assertEquals("시간이 지났지만 지금 해도 돼요.", TodayPlanner.cardLine(late[0]))
-    }
-
-    @Test
     fun programTitleCountsWeeksFromTheStartAndWraps() {
         val program = SnackProgram("p", "", "2027-03-01", List(112) { emptyMap() })
         assertEquals("1주차 월요일", TodayPlanner.programTitle("2027-03-01", program))

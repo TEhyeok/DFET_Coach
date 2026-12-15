@@ -74,14 +74,6 @@ final class TodayPlannerTests: XCTestCase {
         XCTAssertNil(TodayPlanner.focusSlot(in: []))
     }
 
-    func testCardLineFollowsTheSlotStatus() {
-        let lunchNow = TodayPlanner.states(plans: plans, logs: [done(.morning)], now: ClockTime(hour: 12, minute: 30))
-        XCTAssertEqual(lunchNow.map(TodayPlanner.cardLine),
-                       ["오늘 이 스낵은 했어요.", "지금 할 시간이에요.", "16:00에 할 스낵이에요."])
-        let late = TodayPlanner.states(plans: plans, logs: [], now: ClockTime(hour: 13, minute: 0))
-        XCTAssertEqual(TodayPlanner.cardLine(late[0]), "시간이 지났지만 지금 해도 돼요.")
-    }
-
     func testProgramTitleCountsWeeksFromTheStartAndWraps() {
         let program = SnackProgram(id: "p", title: "", startDate: "2027-03-01", days: Array(repeating: [:], count: 112))
         XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2027-03-01", program: program), "1주차 월요일")

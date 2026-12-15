@@ -149,10 +149,10 @@ struct ExerciseInstructions: View {
                 ForEach(Array(exercise.steps.enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .top, spacing: 10) {
                         Text("\(index + 1)")
-                            .font(.system(size: 13, weight: .black))
-                            .foregroundStyle(.white)
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(DFColor.ink)
                             .frame(width: 24, height: 24)
-                            .background(DFColor.ink, in: Circle())
+                            .background(DFColor.background, in: RoundedRectangle(cornerRadius: 7))
                         Text(step).font(.system(size: 15)).foregroundStyle(DFColor.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -165,6 +165,7 @@ struct ExerciseInstructions: View {
                     .padding(.horizontal, 14).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(hex: 0xFFF1E5), in: RoundedRectangle(cornerRadius: 12))
+                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xF7D4B5)) }
             }
         }
     }

@@ -2,6 +2,7 @@ package kr.co.dfet.coach.feature.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -182,20 +185,31 @@ private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange
             Text(MoveDetail.prescription(exercise), color = DfColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             MoveDetail.situation(exercise)?.let { Text(it, color = DfColor.Mute, fontSize = 13.sp) }
         }
-        IconButton(
-            onClick = { onFavoriteChange(!isFavorite) },
-            modifier = Modifier.semantics { contentDescription = if (isFavorite) "즐겨찾기에서 빼기" else "즐겨찾기에 넣기" },
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                // 하트 칸은 44dp로 그리고, 누르는 곳은 다른 단추처럼 48dp를 지킨다.
+                .minimumInteractiveComponentSize()
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(DfColor.Background)
+                .clickable(role = Role.Button) { onFavoriteChange(!isFavorite) }
+                .semantics { contentDescription = if (isFavorite) "즐겨찾기에서 빼기" else "즐겨찾기에 넣기" },
         ) {
             Icon(
                 if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 contentDescription = null,
                 tint = DfColor.Ink,
+                modifier = Modifier.size(20.dp),
             )
         }
     }
 }
 
-/** 난이도 단계 탭(1·2·3단계)과 그 단계에서 바꾸는 점. 고른 단계는 라임. 이번 주 스낵의 단계면 한 줄 알려 준다. */
+/**
+ * 난이도 단계: 회색 바탕 위에서 고른 단계만 흰 칸인 1·2·3단계 탭, 그 아래 회색 상자에 그 단계에서 바꾸는 점.
+ * 이번 주 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 준다. iOS `LevelSection`과 같다.
+ */
 @Composable
 private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -206,7 +220,15 @@ private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onS
             fontWeight = FontWeight.Black,
             modifier = Modifier.semantics { heading() },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DfColor.Background, RoundedCornerShape(14.dp))
+                .padding(3.dp)
+                .selectableGroup(),
+        ) {
+            val segment = RoundedCornerShape(11.dp)
             levels.indices.forEach { index ->
                 val number = index + 1
                 val on = number == selected
@@ -215,14 +237,13 @@ private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onS
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 44.dp)
-                        .clip(DfShape.Pill)
-                        .background(if (on) DfColor.Lime else Color.White)
-                        .border(1.dp, if (on) Color.Transparent else DfColor.Line, DfShape.Pill)
+                        .then(if (on) Modifier.shadow(2.dp, segment).background(Color.White, segment) else Modifier)
+                        .clip(segment)
                         .selectable(selected = on, role = Role.Tab) { onSelect(number) },
                 ) {
                     Text(
                         "${number}단계",
-                        color = DfColor.Ink,
+                        color = if (on) DfColor.Ink else DfColor.Mute,
                         fontSize = 15.sp,
                         fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                         textAlign = TextAlign.Center,
@@ -230,44 +251,57 @@ private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onS
                 }
             }
         }
-        Text(
-            levels[selected - 1],
-            color = DfColor.Ink,
-            fontSize = 15.sp,
-            modifier = Modifier.fillMaxWidth().background(DfColor.Background, RoundedCornerShape(12.dp)).padding(14.dp),
-        )
-        if (selected == planned) {
-            Text("이번 주 스낵에서 하는 단계예요.", color = DfColor.Mute, fontSize = 13.sp)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DfColor.Background, DfShape.Card)
+                .padding(16.dp)
+                .semantics(mergeDescendants = true) {},
+        ) {
+            Text(levels[selected - 1], color = DfColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (selected == planned) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(6.dp).background(DfColor.Lime, CircleShape))
+                    Text("이번 주 스낵에서 하는 단계예요.", color = DfColor.Mute, fontSize = 13.sp)
+                }
+            }
         }
     }
 }
 
-/** 내 기록판: 처음 한 날, 마지막으로 한 날, 한 횟수, 최근 느낌(새것부터, 말로). 안 해 본 동작이면 한 줄. iOS `RecordBoard`와 같다. */
+/**
+ * 내 기록판: 제목 아래 회색 카드에 처음 한 날, 마지막으로 한 날, 한 횟수, 줄 아래 최근 느낌(새것부터, 말로).
+ * 안 해 본 동작이면 한 줄. iOS `RecordBoard`와 같다.
+ */
 @Composable
 private fun RecordBoard(record: SnackInsights.MoveRecord?, failed: Boolean, today: String, modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxWidth().background(DfColor.Background, DfShape.Card).padding(16.dp),
-    ) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("내 기록", color = DfColor.Ink, fontSize = 18.sp, fontWeight = FontWeight.Black, modifier = Modifier.semantics { heading() })
-        when {
-            failed -> Text("기록을 불러오지 못했어요.", color = DfColor.Mute, fontSize = 14.sp)
-            record == null -> Text("아직 안 해 본 동작이에요.", color = DfColor.Mute, fontSize = 14.sp)
-            else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Stat("처음 한 날", MoveDetail.dayText(record.firstDate, today), Modifier.weight(1f))
-                    Stat("마지막으로 한 날", MoveDetail.agoText(record.lastDate, today), Modifier.weight(1f))
-                    Stat("한 횟수", "${record.count}번", Modifier.weight(1f))
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
-                    Text("최근 느낌 · 새것부터", color = DfColor.Mute, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    val feelings = record.recentFeelings
-                    Text(
-                        if (feelings.isEmpty()) "남긴 느낌이 없어요." else feelings.joinToString(" · ") { it.label },
-                        color = if (feelings.isEmpty()) DfColor.Mute else DfColor.Ink,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxWidth().background(DfColor.Background, DfShape.Tile).padding(16.dp),
+        ) {
+            when {
+                failed -> Text("기록을 불러오지 못했어요.", color = DfColor.Mute, fontSize = 14.sp)
+                record == null -> Text("아직 안 해 본 동작이에요.", color = DfColor.Mute, fontSize = 14.sp)
+                else -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Stat("처음 한 날", MoveDetail.dayText(record.firstDate, today), Modifier.weight(1f))
+                        Stat("마지막으로 한 날", MoveDetail.agoText(record.lastDate, today), Modifier.weight(1f))
+                        Stat("한 횟수", "${record.count}번", Modifier.weight(1f))
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(DfColor.Border))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                        Text("최근 느낌 · 새것부터", color = DfColor.Mute, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        val feelings = record.recentFeelings
+                        Text(
+                            if (feelings.isEmpty()) "남긴 느낌이 없어요." else feelings.joinToString(" · ") { it.label },
+                            color = if (feelings.isEmpty()) DfColor.Mute else DfColor.Ink,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }

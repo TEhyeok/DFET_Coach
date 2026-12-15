@@ -140,9 +140,10 @@ struct ExerciseDetailView: View {
                 }
             } label: {
                 Image(systemName: isFavorite ? "heart.fill" : "heart")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(DFColor.ink)
                     .frame(width: 44, height: 44)
+                    .background(DFColor.background, in: RoundedRectangle(cornerRadius: 12))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -151,7 +152,8 @@ struct ExerciseDetailView: View {
     }
 }
 
-/// 난이도 단계 탭(1·2·3단계)과 그 단계에서 바꾸는 점. 고른 단계는 라임. 이번 주 스낵의 단계면 한 줄 알려 준다.
+/// 난이도 단계: 회색 바탕 위에서 고른 단계만 흰 칸인 1·2·3단계 탭, 그 아래 회색 상자에 그 단계에서 바꾸는 점.
+/// 이번 주 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 준다.
 private struct LevelSection: View {
     let levels: [String]
     let selected: Int
@@ -164,40 +166,54 @@ private struct LevelSection: View {
                 .font(.system(size: 18, weight: .black))
                 .foregroundStyle(DFColor.ink)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 ForEach(Array(levels.indices), id: \.self) { index in
                     let number = index + 1
                     let on = number == selected
                     Button { select(number) } label: {
                         Text("\(number)단계")
                             .font(.system(size: 15, weight: on ? .bold : .medium))
-                            .foregroundStyle(DFColor.ink)
+                            .foregroundStyle(on ? DFColor.ink : DFColor.mute)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(on ? DFColor.lime : Color.white, in: Capsule())
-                            .overlay(Capsule().stroke(on ? Color.clear : DFColor.line, lineWidth: 1))
-                            .contentShape(Capsule())
+                            .background {
+                                if on {
+                                    RoundedRectangle(cornerRadius: 11)
+                                        .fill(Color.white)
+                                        .shadow(color: DFColor.ink.opacity(0.08), radius: 3, x: 0, y: 1)
+                                }
+                            }
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? [.isSelected] : [])
                 }
             }
-            Text(levels[selected - 1])
-                .font(.system(size: 15))
-                .foregroundStyle(DFColor.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(DFColor.background, in: RoundedRectangle(cornerRadius: 12))
-            if selected == planned {
-                Text("이번 주 스낵에서 하는 단계예요.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(DFColor.mute)
+            .padding(3)
+            .background(DFColor.background, in: RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(levels[selected - 1])
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(DFColor.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if selected == planned {
+                    HStack(spacing: 6) {
+                        Circle().fill(DFColor.lime).frame(width: 6, height: 6)
+                        Text("이번 주 스낵에서 하는 단계예요.")
+                            .font(.system(size: 13))
+                            .foregroundStyle(DFColor.mute)
+                    }
+                }
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+            .accessibilityElement(children: .combine)
         }
     }
 }
 
-/// 내 기록판: 처음 한 날, 마지막으로 한 날, 한 횟수, 최근 느낌(새것부터, 말로). 안 해 본 동작이면 한 줄.
+/// 내 기록판: 제목 아래 회색 카드에 처음 한 날, 마지막으로 한 날, 한 횟수, 줄 아래 최근 느낌(새것부터, 말로).
+/// 안 해 본 동작이면 한 줄.
 private struct RecordBoard: View {
     let record: SnackInsights.MoveRecord?
     let failed: Bool
@@ -209,31 +225,34 @@ private struct RecordBoard: View {
                 .font(.system(size: 18, weight: .black))
                 .foregroundStyle(DFColor.ink)
                 .accessibilityAddTraits(.isHeader)
-            if failed {
-                note("기록을 불러오지 못했어요.")
-            } else if let record {
-                HStack(alignment: .top, spacing: 8) {
-                    stat("처음 한 날", MoveDetail.dayText(record.firstDate, today: today))
-                    stat("마지막으로 한 날", MoveDetail.agoText(record.lastDate, today: today))
-                    stat("한 횟수", "\(record.count)번")
+            VStack(alignment: .leading, spacing: 14) {
+                if failed {
+                    note("기록을 불러오지 못했어요.")
+                } else if let record {
+                    HStack(alignment: .top, spacing: 8) {
+                        stat("처음 한 날", MoveDetail.dayText(record.firstDate, today: today))
+                        stat("마지막으로 한 날", MoveDetail.agoText(record.lastDate, today: today))
+                        stat("한 횟수", "\(record.count)번")
+                    }
+                    Rectangle().fill(DFColor.border).frame(height: 1)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("최근 느낌 · 새것부터")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(DFColor.mute)
+                        Text(record.recentFeelings.isEmpty ? "남긴 느낌이 없어요." : record.recentFeelings.map(\.label).joined(separator: " · "))
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(record.recentFeelings.isEmpty ? DFColor.mute : DFColor.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                } else {
+                    note("아직 안 해 본 동작이에요.")
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("최근 느낌 · 새것부터")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(DFColor.mute)
-                    Text(record.recentFeelings.isEmpty ? "남긴 느낌이 없어요." : record.recentFeelings.map(\.label).joined(separator: " · "))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(record.recentFeelings.isEmpty ? DFColor.mute : DFColor.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            } else {
-                note("아직 안 해 본 동작이에요.")
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.tile))
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
     }
 
     private func note(_ text: String) -> some View {

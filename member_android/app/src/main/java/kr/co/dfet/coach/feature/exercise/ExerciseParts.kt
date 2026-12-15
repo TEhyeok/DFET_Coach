@@ -2,6 +2,7 @@ package kr.co.dfet.coach.feature.exercise
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -82,9 +82,9 @@ fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
             exercise.steps.forEachIndexed { index, step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.size(24.dp).background(DfColor.Ink, CircleShape),
+                        Modifier.size(24.dp).background(DfColor.Background, RoundedCornerShape(7.dp)),
                         contentAlignment = Alignment.Center,
-                    ) { Text("${index + 1}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White) }
+                    ) { Text("${index + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DfColor.Ink) }
                     Text(step, fontSize = 15.sp, color = DfColor.Ink)
                 }
             }
@@ -95,6 +95,7 @@ fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFFFFF1E5), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFFF7D4B5), RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFF7A3B00), modifier = Modifier.size(18.dp))

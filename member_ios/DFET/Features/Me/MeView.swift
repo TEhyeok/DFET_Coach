@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// 회원 #9 내 정보(홈 오른쪽 위 톱니바퀴). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
+/// 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 여는 시트). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
 /// 검사 신청·결과는 결과 형식이 정해지면 더한다.
 struct MeView: View {
+    /// 운동 알림을 열 때마다 새로 만든다(시트 위에 한 겹 더 띄운다).
+    let alarmSettings: () -> AlarmSettingsModel
     @Environment(AppRouter.self) private var router
     @Environment(SessionModel.self) private var session
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
+    @State private var alarmOpen = false
 
     var body: some View {
         ScrollView {
@@ -33,7 +36,7 @@ struct MeView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Button { router.alarmSettingsOpen = true } label: { MeRow(icon: "bell", title: "운동 알림") }
+                Button { alarmOpen = true } label: { MeRow(icon: "bell", title: "운동 알림") }
                     .buttonStyle(.plain)
                 NavigationLink {
                     ConsentDocumentsView()
@@ -68,7 +71,14 @@ struct MeView: View {
         }
         .navigationTitle("내 정보")
         .navigationBarTitleDisplayMode(.inline)
-        .hidesTabBar()
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("닫기") { router.meOpen = false }
+            }
+        }
+        .sheet(isPresented: $alarmOpen, onDismiss: { router.alarmSettingsClosed += 1 }) {
+            AlarmSettingsView(model: alarmSettings())
+        }
         .onAppear { session.message = nil }
         // 확인 창은 알림(alert)으로 띄운다. iOS 26의 confirmationDialog는 화면 위쪽 팝오버로 떠서 프로필 카드를 가리고 취소 버튼이 빠졌다.
         .alert("로그아웃할까요?", isPresented: $confirmSignOut) {
@@ -78,6 +88,7 @@ struct MeView: View {
                 Task {
                     await session.signOut()
                     // 다음에 로그인하는 사람은 홈에서 시작한다.
+                    router.meOpen = false
                     router.selectedTab = .today
                 }
             }
@@ -89,7 +100,10 @@ struct MeView: View {
             Button("탈퇴하기", role: .destructive) {
                 let (router, session) = (router, session)
                 Task {
-                    if await session.deleteAccount() { router.selectedTab = .today }
+                    if await session.deleteAccount() {
+                        router.meOpen = false
+                        router.selectedTab = .today
+                    }
                 }
             }
         } message: {

@@ -17,8 +17,24 @@ import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.LibraryFilter
 import kr.co.dfet.coach.domain.LibraryTab
+import kr.co.dfet.coach.domain.SnackInsights
+import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackRepository
+import kr.co.dfet.coach.domain.SnackSession
 import java.time.Instant
+
+/** 라이브러리 위쪽 큰 제목 탭. */
+enum class LibrarySection(val title: String) {
+    MOVES("동작"),
+    STORAGE("보관함"),
+}
+
+/** 보관함의 동작 목록. [emptyText]는 목록이 비었을 때. */
+enum class StorageList(val title: String, val emptyText: String) {
+    FAVORITES("즐겨찾기", "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."),
+    HARD("어려웠던 동작", "최근에 '어려워요'를 고른 동작이 없어요."),
+    UNTRIED("아직 안 해 본 동작", "모든 동작을 한 번씩 해 봤어요."),
+}
 
 data class LibraryUiState(
     val all: List<Exercise> = emptyList(),
@@ -30,11 +46,28 @@ data class LibraryUiState(
     val loadError: String? = null,
     /** 상세 화면의 하트를 저장하지 못했을 때. */
     val favoriteSaveFailed: Boolean = false,
+    val section: LibrarySection = LibrarySection.MOVES,
+    /** 열어 둔 보관함 목록. */
+    val openList: StorageList? = null,
+    val sessions: List<SnackSession> = emptyList(),
+    /** 기록 전체([SnackInsights.HISTORY_START]부터 오늘까지). */
+    val logs: List<SnackLog> = emptyList(),
+    val logsError: String? = null,
 ) {
     val visible: List<Exercise> get() = filter.apply(all, favorites)
+
+    /** 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록). */
+    val doneCount: Int get() = logs.count { it.completed }
+
+    /** 보관함 목록(동작 목록 순서). */
+    fun exercises(list: StorageList): List<Exercise> = when (list) {
+        StorageList.FAVORITES -> all.filter { it.id in favorites }
+        StorageList.HARD -> SnackInsights.hardMoves(SnackInsights.moveRecords(logs, sessions), all)
+        StorageList.UNTRIED -> SnackInsights.untried(SnackInsights.moveRecords(logs, sessions), all)
+    }
 }
 
-/** 회원 #5 라이브러리의 상태. iOS `LibraryModel`과 같다. */
+/** 회원 #5 라이브러리의 상태: 동작 목록·즐겨찾기(동작)와 기록 전체(보관함 개수와 목록). iOS `LibraryModel`과 같다. */
 class LibraryViewModel(
     private val repository: SnackRepository,
     private val clock: () -> Instant,
@@ -44,7 +77,7 @@ class LibraryViewModel(
 
     val dateKey: String get() = DayKey.of(clock())
 
-    /** 운동 목록과 즐겨찾기를 다시 읽는다(홈에서 하트를 바꿨을 수 있다). */
+    /** 운동 목록·즐겨찾기와 기록 전체를 다시 읽는다(다른 화면에서 하트나 느낌을 바꿨을 수 있다). */
     fun load() {
         viewModelScope.launch {
             runCatching {
@@ -59,7 +92,24 @@ class LibraryViewModel(
                 _state.update { it.copy(loadError = "운동 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") }
             }
         }
+        viewModelScope.launch {
+            runCatching {
+                coroutineScope {
+                    val sessions = async { repository.sessions() }
+                    val logs = async { repository.logs(SnackInsights.HISTORY_START, dateKey) }
+                    sessions.await() to logs.await()
+                }
+            }.onSuccess { (sessions, logs) ->
+                _state.update { it.copy(sessions = sessions, logs = logs, logsError = null) }
+            }.onFailure {
+                _state.update { it.copy(logsError = "기록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.") }
+            }
+        }
     }
+
+    fun selectSection(section: LibrarySection) = _state.update { it.copy(section = section) }
+
+    fun openList(list: StorageList?) = _state.update { it.copy(openList = list) }
 
     fun select(tab: LibraryTab) = _state.update {
         if (it.tab == tab) it else it.copy(tab = tab, filter = it.filter.withoutChips())

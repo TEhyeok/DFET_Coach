@@ -1,0 +1,85 @@
+package kr.co.dfet.coach.feature
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kr.co.dfet.coach.domain.AlarmSettings
+import kr.co.dfet.coach.domain.Feeling
+import kr.co.dfet.coach.domain.Fixtures
+import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
+import kr.co.dfet.coach.domain.PreviewSnackRepository
+import kr.co.dfet.coach.domain.SnackLog
+import kr.co.dfet.coach.domain.SnackSlot
+import kr.co.dfet.coach.feature.analysis.AnalysisViewModel
+import kr.co.dfet.coach.feature.library.LibraryViewModel
+import kr.co.dfet.coach.feature.library.StorageList
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import java.time.Instant
+
+/** 라이브러리 보관함과 분석 탭이 기록 전체에서 세는 값. iOS `StorageAndAnalysisTests`와 같은 경우를 검사한다. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class StorageAndAnalysisTest {
+    private val clock = { Instant.ofEpochSecond(1_805_338_800) } // 2027-03-18(목) 12:00 KST
+
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    /**
+     * 저절로 채우는 기록 없이, 이번 주 기록 넷만 둔다.
+     * 'w01-morning' 스낵은 어깨 돌리기·팔 돌리기·발목 돌리기·길게 내쉬기 네 동작이다.
+     */
+    private suspend fun repository() = PreviewSnackRepository(
+        Fixtures.exercises, Fixtures.sessions, Fixtures.program, InMemoryAlarmSettingsStore(AlarmSettings(enabled = true)),
+        seedDays = { false },
+    ).apply {
+        save(SnackLog("2027-03-15", SnackSlot.MORNING, sessionId = "w01-morning", completed = true, feeling = Feeling.EASY))
+        save(SnackLog("2027-03-16", SnackSlot.MORNING, sessionId = "w01-morning", completed = true, feeling = Feeling.HARD))
+        // 건너뛴 스낵은 세지 않는다.
+        save(SnackLog("2027-03-17", SnackSlot.LUNCH, sessionId = "w01-lunch", completed = false))
+        // 운동 목록 기록: 모은 카드와 운동 기록 수에는 들고, 이번 주 스낵에는 들지 않는다.
+        save(
+            SnackLog(
+                "2027-03-17", null, exerciseId = "chair-squat", completed = true, feeling = Feeling.OKAY,
+                source = SnackLog.Source.LIBRARY, entryId = "entry-1",
+            ),
+        )
+    }
+
+    @Test
+    fun storageCountsAndLists() = runTest {
+        val vm = LibraryViewModel(repository(), clock)
+        vm.load()
+        val state = vm.state.value
+        assertNull(state.logsError)
+        assertEquals(3, state.doneCount)
+        // 동작 목록 순서. 즐겨찾기는 미리보기 저장소의 기본 둘.
+        assertEquals(listOf("chair-squat", "wall-push-up"), state.exercises(StorageList.FAVORITES).map { it.id })
+        // 마지막 느낌이 '어려워요'인 스낵의 네 동작. 의자 스쿼트는 '적당해요'.
+        assertEquals(
+            listOf("shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"),
+            state.exercises(StorageList.HARD).map { it.id },
+        )
+        assertEquals(state.all.size - 5, state.exercises(StorageList.UNTRIED).size)
+        assertFalse(state.exercises(StorageList.UNTRIED).any { it.id == "chair-squat" })
+    }
+
+    @Test
+    fun analysisCountsWeekSnacksAndCollectedCards() = runTest {
+        val vm = AnalysisViewModel(repository(), clock)
+        vm.load()
+        val state = vm.state.value
+        assertNull(state.loadError)
+        assertEquals(2, state.weekSnacks)
+        assertEquals(5, state.collectedCount)
+        assertEquals(Fixtures.exercises.size, state.catalog.size)
+    }
+}

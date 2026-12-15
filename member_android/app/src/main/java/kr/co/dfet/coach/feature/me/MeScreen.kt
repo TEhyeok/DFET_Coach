@@ -60,7 +60,7 @@ import kr.co.dfet.coach.ui.theme.DfShape
 private enum class MePage { MAIN, EDIT, DOCUMENTS }
 
 /**
- * 회원 #9 내 정보(홈 오른쪽 위 톱니바퀴). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
+ * 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 탭 위에 연다). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
  * 검사 신청·결과는 결과 형식이 정해지면 더한다. iOS `MeView`와 같다.
  * [onSaveProfile]은 저장에 성공하면 두 번째 인자를 부른다(정보 고치기 화면을 닫는다).
  */

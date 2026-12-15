@@ -9,7 +9,7 @@ protocol SnackRepository: Sendable {
     /// `from`부터 `to`까지(둘 다 포함) 날짜의 기록. 완료 화면의 이번 주·연속 일수에 쓴다.
     func logs(from: String, to: String) async throws -> [SnackLog]
     func exercises() async throws -> [Exercise]
-    /// 스낵(동작 묶음) 목록. 기록 탭이 스낵 이름을 찾는다.
+    /// 스낵(동작 묶음) 목록. 운동 기록이 스낵 이름을, 보관함·분석이 스낵에 든 동작을 찾는다.
     func sessions() async throws -> [SnackSession]
     /// 같은 문서 ID(`documentID`)의 기록은 덮어쓰고, 나머지는 쌓인다.
     func save(_ log: SnackLog) async throws

@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 
 /** 작은 선 아이콘(시안의 24 칸 SVG). 머티리얼 기본 아이콘에 없는 것만 그린다. */
-enum class LineIcon { HOME, GRID, CHART, BELL, GEAR, PAUSE, FLAG }
+enum class LineIcon { HOME, GRID, CHART, BELL, PAUSE, FLAG }
 
 @Composable
 fun LineIconView(icon: LineIcon, size: Dp, color: Color, modifier: Modifier = Modifier, lineWidth: Float = 2f) {
@@ -30,7 +30,6 @@ fun LineIconView(icon: LineIcon, size: Dp, color: Color, modifier: Modifier = Mo
             LineIcon.HOME -> "M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"
             LineIcon.CHART -> "M5 20V12M12 20V5M19 20v-5"
             LineIcon.BELL -> "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 21h4"
-            LineIcon.GEAR -> "M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"
             LineIcon.FLAG -> "M6 21V4M6 4h11l-2 4 2 4H6"
             LineIcon.GRID, LineIcon.PAUSE -> null
         }?.let { PathParser().parsePathString(it).toPath() }
@@ -44,10 +43,6 @@ fun LineIconView(icon: LineIcon, size: Dp, color: Color, modifier: Modifier = Mo
                 }
                 LineIcon.PAUSE -> listOf(6f, 14f).forEach { x ->
                     drawRoundRect(color, Offset(x, 5f), Size(4f, 14f), CornerRadius(1f), style = Fill)
-                }
-                LineIcon.GEAR -> {
-                    drawCircle(color, radius = 3.2f, center = Offset(12f, 12f), style = stroke)
-                    path?.let { drawPath(it, color, style = stroke) }
                 }
                 else -> path?.let { drawPath(it, color, style = stroke) }
             }

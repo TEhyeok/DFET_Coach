@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// 회원 #7 기록: 이번 주(최근 4주 기록으로 연속 일수), 달력(고른 달의 기록), 고른 날의 기록과 느낌.
-/// Android `RecordsViewModel`과 같다.
+/// 회원 #7 운동 기록: 이번 주(최근 4주 기록으로 연속 일수), 달력(고른 달의 기록), 고른 날의 기록과 느낌.
+/// 라이브러리 보관함과 홈 주간 달력에서 열 때마다 새로 만든다. Android `RecordsViewModel`과 같다.
 @MainActor
 @Observable
 final class RecordsModel {
@@ -21,13 +21,15 @@ final class RecordsModel {
     private let repository: any SnackRepository
     private let now: () -> Date
 
-    init(repository: any SnackRepository, now: @escaping () -> Date = Date.init) {
+    /// `day`: 처음 고를 날(홈 주간 달력에서 누른 날). 없거나 앞으로 올 날이면 오늘.
+    init(repository: any SnackRepository, now: @escaping () -> Date = Date.init, day: String? = nil) {
         self.repository = repository
         self.now = now
         let today = DayKey.string(from: now())
+        let start = day.map { min($0, today) } ?? today
         todayKey = today
-        month = RecordsCalendar.month(of: today)
-        selectedKey = today
+        month = RecordsCalendar.month(of: start)
+        selectedKey = start
     }
 
     var cells: [RecordsCalendar.Cell] {
@@ -51,7 +53,7 @@ final class RecordsModel {
         RecordsCalendar.entries(monthLogs.filter { $0.date == selectedKey }, catalog: catalog, sessions: sessions)
     }
 
-    /// 탭에 들어올 때·플레이어가 닫힐 때. 날짜가 바뀌었으면 오늘로 옮긴다.
+    /// 화면에 들어올 때·플레이어가 닫힐 때. 날짜가 바뀌었으면 오늘로 옮긴다.
     func load() async {
         let today = DayKey.string(from: now())
         if today != todayKey {
@@ -65,7 +67,7 @@ final class RecordsModel {
             recentLogs = try await repository.logs(from: DayKey.plusDays(todayKey, -(SnackStats.lookbackDays - 1)), to: todayKey)
             let shown = month
             let logs = try await repository.logs(from: RecordsCalendar.firstDay(shown), to: RecordsCalendar.lastDay(shown))
-            // 읽는 사이 다른 달로 옮겼으면(홈에서 지난달 날짜를 누름) 그 달 기록을 덮지 않는다.
+            // 읽는 사이 다른 달로 옮겼으면 그 달 기록을 덮지 않는다.
             if month == shown { monthLogs = logs }
             loadError = nil
         } catch {
@@ -88,25 +90,6 @@ final class RecordsModel {
         }
         guard month == next else { return }
         selectedKey = RecordsCalendar.defaultDay(month: next, todayKey: todayKey, doneDays: SnackStats.doneDays(monthLogs))
-    }
-
-    /// 홈 주간 달력에서 누른 날을 연다. 다른 달이면 그 달을 읽고 고른다. 앞으로 올 날은 열지 않는다.
-    func show(_ key: String) async {
-        guard key <= todayKey else { return }
-        let target = RecordsCalendar.month(of: key)
-        if target != month {
-            month = target
-            monthLogs = []
-            do {
-                let logs = try await repository.logs(from: RecordsCalendar.firstDay(target), to: RecordsCalendar.lastDay(target))
-                guard month == target else { return }
-                monthLogs = logs
-                loadError = nil
-            } catch {
-                loadError = "기록을 불러오지 못했어요. 인터넷 연결을 확인하고 아래로 당겨 주세요."
-            }
-        }
-        selectedKey = key
     }
 
     /// 앞으로 올 날은 고르지 않는다.

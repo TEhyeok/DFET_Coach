@@ -3,6 +3,7 @@ package kr.co.dfet.coach.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +31,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,11 +49,13 @@ import kr.co.dfet.coach.feature.account.LoginScreen
 import kr.co.dfet.coach.feature.account.OfflineScreen
 import kr.co.dfet.coach.feature.account.OnboardingScreen
 import kr.co.dfet.coach.feature.account.OnboardingViewModel
-import kr.co.dfet.coach.feature.me.MeScreen
 import kr.co.dfet.coach.feature.alarm.AlarmSettingsScreen
 import kr.co.dfet.coach.feature.alarm.AlarmSettingsViewModel
+import kr.co.dfet.coach.feature.analysis.AnalysisScreen
+import kr.co.dfet.coach.feature.analysis.AnalysisViewModel
 import kr.co.dfet.coach.feature.library.LibraryScreen
 import kr.co.dfet.coach.feature.library.LibraryViewModel
+import kr.co.dfet.coach.feature.me.MeScreen
 import kr.co.dfet.coach.feature.player.PlayerScreen
 import kr.co.dfet.coach.feature.player.PlayerViewModel
 import kr.co.dfet.coach.feature.records.RecordsScreen
@@ -94,9 +103,9 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
 }
 
 /**
- * 로그인과 기본 정보를 마친 뒤의 세 탭(홈, 라이브러리, 기록). iOS `MainTabs`와 같다.
+ * 로그인과 기본 정보를 마친 뒤의 세 탭(홈, 라이브러리, 분석). iOS `MainTabs`와 같다.
  * 탭 화면 상태는 회원마다 따로 둔다(다른 계정으로 다시 로그인해도 섞이지 않게).
- * 플레이어·알림 설정·내 정보는 탭 위에 전체 화면으로 열고, 라이브러리의 동작 상세에서는 아래 탭을 숨긴다.
+ * 플레이어·알림 설정·내 정보·운동 기록은 탭 위에 전체 화면으로 열고, 라이브러리의 동작 상세·보관함 목록에서는 아래 탭을 숨긴다.
  */
 @Composable
 private fun MainContent(
@@ -111,25 +120,19 @@ private fun MainContent(
     val today: TodayViewModel = viewModel(key = "today-${user.uid}", factory = TodayViewModel.factory(container))
     val library: LibraryViewModel = viewModel(key = "library-${user.uid}", factory = LibraryViewModel.factory(container))
     val records: RecordsViewModel = viewModel(key = "records-${user.uid}", factory = RecordsViewModel.factory(container))
+    val analysis: AnalysisViewModel = viewModel(key = "analysis-${user.uid}", factory = AnalysisViewModel.factory(container))
     val libraryState by library.state.collectAsStateWithLifecycle()
 
     // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
     LaunchedEffect(user.uid) { container.alarmSync.resync() }
     // 스낵을 마치면 그 시간대 알림을 지운다.
     LaunchedEffect(state.playerClosed) { if (state.playerClosed > 0) container.alarmSync.resync() }
-    // 탭에 들어오거나 플레이어·알림 설정이 닫히면 그 탭을 다시 읽는다(다른 탭에서 하트를 바꿨을 수 있다).
-    LaunchedEffect(state.tab, state.playerClosed, state.alarmSettingsClosed) {
+    // 탭에 들어오거나 플레이어·알림 설정·운동 기록이 닫히면 그 탭을 다시 읽는다(다른 화면에서 하트나 느낌을 바꿨을 수 있다).
+    LaunchedEffect(state.tab, state.playerClosed, state.alarmSettingsClosed, state.recordsDay == null) {
         when (state.tab) {
             AppTab.TODAY -> today.load()
             AppTab.LIBRARY -> library.load()
-            AppTab.RECORDS -> records.load()
-        }
-    }
-    // 홈 주간 달력에서 누른 날: 기록 탭에서 그날을 고른다(탭을 다시 읽은 뒤에).
-    LaunchedEffect(state.pendingRecordsDay) {
-        state.pendingRecordsDay?.let { day ->
-            records.show(day)
-            router.recordsDayShown()
+            AppTab.ANALYSIS -> analysis.load()
         }
     }
 
@@ -145,6 +148,7 @@ private fun MainContent(
             // 라이브러리에서 연 동작 상세도 닫고 홈 첫 화면으로.
             onHome = {
                 library.open(null)
+                library.openList(null)
                 router.goHome()
             },
             onAlarmSettings = { router.closePlayer(openAlarmSettings = true) },
@@ -187,13 +191,27 @@ private fun MainContent(
         return
     }
 
-    // 라이브러리의 동작 상세에서만 아래 탭을 숨긴다.
-    val detailOpen = state.tab == AppTab.LIBRARY && libraryState.selected != null
+    // 운동 기록: 열 때마다 그날(앞으로 올 날이면 오늘)부터 읽는다. 알림으로 스낵을 열면 닫힌다.
+    state.recordsDay?.let { day ->
+        LaunchedEffect(day) { records.open(day) }
+        BackHandler(onBack = router::closeRecords)
+        RecordsScreen(viewModel = records, onBack = router::closeRecords)
+        return
+    }
+
+    // 라이브러리의 동작 상세·보관함 목록에서만 아래 탭을 숨긴다.
+    val detailOpen = state.tab == AppTab.LIBRARY && (libraryState.selected != null || libraryState.openList != null)
+    // 이름 첫 글자(한 글자). 이모지처럼 두 칸짜리 글자도 자르지 않는다.
+    val initial = profile.name.trim().takeIf { it.isNotEmpty() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }
     Scaffold(
         containerColor = Color.White,
         // 화면마다 상태 표시줄 영역을 직접 다룬다.
         contentWindowInsets = WindowInsets(0),
-        bottomBar = { if (!detailOpen) DfTabBar(state.tab, router::select) },
+        bottomBar = {
+            if (!detailOpen) {
+                DfTabBar(state.tab, initial, dark = state.tab == AppTab.ANALYSIS, onSelect = router::select, onMe = router::openMe)
+            }
+        },
     ) { padding ->
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         when (state.tab) {
@@ -201,26 +219,39 @@ private fun MainContent(
                 viewModel = today,
                 onStart = router::startPlayer,
                 onAlarmSettings = router::openAlarmSettings,
-                onMe = router::openMe,
-                onDay = router::showRecords,
+                onDay = router::openRecords,
                 onLibrary = { router.select(AppTab.LIBRARY) },
                 modifier = modifier,
             )
-            AppTab.LIBRARY -> LibraryScreen(viewModel = library, onStart = router::startPlayer, modifier = modifier)
-            AppTab.RECORDS -> RecordsScreen(viewModel = records, modifier = modifier)
+            AppTab.LIBRARY -> LibraryScreen(
+                viewModel = library,
+                onStart = router::startPlayer,
+                onRecords = router::openRecords,
+                modifier = modifier,
+            )
+            AppTab.ANALYSIS -> AnalysisScreen(viewModel = analysis, modifier = modifier)
         }
     }
 }
 
-/** 아래 탭 3개(홈, 라이브러리, 기록). 고른 탭은 잉크색 굵은 글씨 + 라임 점. iOS `DFTabBar`와 같다. */
+/**
+ * 아래 탭 3개(홈, 라이브러리, 분석)와 오른쪽 끝 내 정보 원형 버튼(이름 첫 글자). 고른 탭은 굵은 글씨 + 라임 점.
+ * 밝은 화면은 잉크색, 어두운 분석 화면은 흰 글씨([dark]). iOS `DFTabBar`와 같다.
+ */
 @Composable
-private fun DfTabBar(current: AppTab, onSelect: (AppTab) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Color.White)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(DfColor.Line))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 10.dp, bottom = 4.dp)) {
+private fun DfTabBar(current: AppTab, initial: String?, dark: Boolean, onSelect: (AppTab) -> Unit, onMe: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(if (dark) DfColor.Black else Color.White)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(if (dark) Color.White.copy(alpha = 0.1f) else DfColor.Line))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 10.dp, bottom = 4.dp),
+        ) {
             AppTab.entries.forEach { tab ->
                 val on = tab == current
-                val color = if (on) DfColor.Ink else DfColor.TabInactive
+                val color = when {
+                    on -> if (dark) Color.White else DfColor.Ink
+                    else -> if (dark) DfColor.OnDarkFaint else DfColor.TabInactive
+                }
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -233,9 +264,33 @@ private fun DfTabBar(current: AppTab, onSelect: (AppTab) -> Unit) {
                     Canvas(Modifier.size(7.dp).alpha(if (on) 1f else 0f)) {
                         val radius = 2.5.dp.toPx()
                         drawCircle(DfColor.Lime, radius)
-                        drawCircle(DfColor.Ink, radius, style = Stroke(1.5.dp.toPx()))
+                        if (!dark) drawCircle(DfColor.Ink, radius, style = Stroke(1.5.dp.toPx()))
                     }
                 }
+            }
+            MeButton(initial, dark, onMe)
+        }
+    }
+}
+
+/** 내 정보: 이름 첫 글자를 넣은 남색 원. 탭이 아니라 내 정보 화면을 연다. 이름이 없으면 사람 모양. */
+@Composable
+private fun MeButton(initial: String?, dark: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(width = 72.dp, height = 50.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = "내 정보" },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(40.dp).background(if (dark) DfColor.NavySoft else DfColor.Navy, CircleShape),
+        ) {
+            if (initial != null) {
+                Text(initial, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Icon(Icons.Filled.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -245,5 +300,5 @@ private val AppTab.icon: LineIcon
     get() = when (this) {
         AppTab.TODAY -> LineIcon.HOME
         AppTab.LIBRARY -> LineIcon.GRID
-        AppTab.RECORDS -> LineIcon.CHART
+        AppTab.ANALYSIS -> LineIcon.CHART
     }

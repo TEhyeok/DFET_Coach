@@ -73,6 +73,18 @@ class SnackInsightsTest {
     }
 
     @Test
+    fun storageListsFollowTheLatestFeelingInCatalogOrder() {
+        val records = SnackInsights.moveRecords(logs, sessions)
+        // 가장 최근 느낌: 목은 '어려워요'(운동 목록), 스쿼트는 '쉬웠어요'(점심 스낵), 다리 늘리기·호흡은 '어려워요'(오후 스낵).
+        assertEquals(listOf("neck", "stretch", "breath"), SnackInsights.hardMoves(records, catalog).map { it.id })
+        assertEquals(emptyList<String>(), SnackInsights.untried(records, catalog).map { it.id })
+        // 운동 목록 기록만 있으면 다리 늘리기와 호흡은 아직 안 해 봤다.
+        val early = SnackInsights.moveRecords(logs.filter { it.exerciseId != null }, sessions)
+        assertEquals(listOf("neck", "squat"), SnackInsights.hardMoves(early, catalog).map { it.id })
+        assertEquals(listOf("stretch", "breath"), SnackInsights.untried(early, catalog).map { it.id })
+    }
+
+    @Test
     fun movedSecondsUseThePlayerLengthAndSkipUnknownOnes() {
         // 스낵 A 세 번(390) + 스낵 B 두 번(280) + 목 60 + 스쿼트 120 + 모르는 운동 0. 건너뛴 기록은 빼요.
         assertEquals(850, SnackInsights.totalMovedSeconds(logs, sessions, catalog))

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -60,41 +62,39 @@ import kr.co.dfet.coach.ui.theme.DfShape
 private val ErrorRed = Color(0xFFB42318)
 
 /**
- * 회원 #7 기록. 위에서부터 이번 주(남색 카드, 강조는 라임 숫자 하나), 달력(운동한 날은 잉크 원), 고른 날의 기록과 느낌.
- * iOS `RecordsView`와 같다. 탭에 들어올 때·플레이어가 닫힐 때 다시 읽는 건 `DfetApp`이 한다.
+ * 회원 #7 운동 기록(라이브러리 보관함, 홈 주간 달력에서 탭 위에 연다). 위에서부터 이번 주(남색 카드, 강조는 라임 숫자 하나),
+ * 달력(운동한 날은 잉크 원), 고른 날의 기록과 느낌. iOS `RecordsView`와 같다. 열 때 그날부터 읽는 건 `DfetApp`이 한다.
  */
 @Composable
-fun RecordsScreen(viewModel: RecordsViewModel, modifier: Modifier = Modifier) {
+fun RecordsScreen(viewModel: RecordsViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-    ) {
-        Text(
-            "기록",
-            color = DfColor.Ink,
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-0.8).sp,
-            modifier = Modifier.padding(top = 12.dp).semantics { heading() },
-        )
-        state.loadError?.let { error ->
-            Column(
-                Modifier.padding(top = 16.dp).fillMaxWidth().background(DfColor.Background, DfShape.Card).padding(16.dp),
-            ) {
-                Text(error, color = DfColor.Mute, fontSize = 14.sp)
-                TextButton(onClick = viewModel::load, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Text("다시 불러오기", color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
+            }
+            Text("운동 기록", color = DfColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+        ) {
+            state.loadError?.let { error ->
+                Column(
+                    Modifier.padding(top = 16.dp).fillMaxWidth().background(DfColor.Background, DfShape.Card).padding(16.dp),
+                ) {
+                    Text(error, color = DfColor.Mute, fontSize = 14.sp)
+                    TextButton(onClick = viewModel::load, modifier = Modifier.heightIn(min = 44.dp)) {
+                        Text("다시 불러오기", color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
+            WeekCard(state, Modifier.padding(top = 16.dp))
+            MonthCalendar(state, onMonth = viewModel::showMonth, onSelect = viewModel::select, modifier = Modifier.padding(top = 20.dp))
+            SelectedDay(state, onFeeling = viewModel::setFeeling, modifier = Modifier.padding(top = 24.dp))
         }
-        WeekCard(state, Modifier.padding(top = 16.dp))
-        MonthCalendar(state, onMonth = viewModel::showMonth, onSelect = viewModel::select, modifier = Modifier.padding(top = 20.dp))
-        SelectedDay(state, onFeeling = viewModel::setFeeling, modifier = Modifier.padding(top = 24.dp))
     }
 }
 

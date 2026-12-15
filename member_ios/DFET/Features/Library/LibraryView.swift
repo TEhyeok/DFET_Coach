@@ -1,25 +1,48 @@
 import SwiftUI
 
-/// 회원 #5 라이브러리. GetSet 시안: 검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드.
+/// 라이브러리 위쪽 큰 제목 탭.
+enum LibrarySection: CaseIterable {
+    case moves, storage
+
+    var title: String {
+        switch self {
+        case .moves: "동작"
+        case .storage: "보관함"
+        }
+    }
+}
+
+/// 라이브러리 안에서 들어가는 화면.
+enum LibraryRoute: Hashable {
+    case exercise(Exercise)
+    case records
+    case list(StorageList)
+}
+
+/// 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
+/// 동작은 GetSet 시안(검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드), 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작).
 struct LibraryView: View {
     @State var model: LibraryModel
+    /// 보관함의 '운동 기록'을 열 때마다 새로 만든다.
+    let records: () -> RecordsModel
     @Environment(AppRouter.self) private var router
-    @State private var path: [Exercise] = []
+    @State private var section: LibrarySection = .moves
+    @State private var path: [LibraryRoute] = []
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("라이브러리")
-                        .font(.system(size: 30, weight: .black))
-                        .kerning(-0.8)
-                        .foregroundStyle(DFColor.ink)
-                        .padding(.top, 12)
-                        .accessibilityAddTraits(.isHeader)
-                    searchRow.padding(.top, 16)
-                    tabs.padding(.top, 18)
-                    chips.padding(.top, 14)
-                    grid.padding(.top, 14)
+                    sectionTabs.padding(.top, 12)
+                    switch section {
+                    case .moves:
+                        searchRow.padding(.top, 16)
+                        tabs.padding(.top, 18)
+                        chips.padding(.top, 14)
+                        grid.padding(.top, 14)
+                    case .storage:
+                        storage.padding(.top, 16)
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -33,18 +56,55 @@ struct LibraryView: View {
                     .frame(height: 0)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: Exercise.self) { exercise in
-                ExerciseDetailView(
-                    exercise: exercise,
-                    isFavorite: model.favorites.contains(exercise.id),
-                    setFavorite: { on in await model.setFavorite(exercise, on) },
-                    onStart: { router.startPlayer(date: model.dateKey, exerciseID: exercise.id) }
-                )
+            .navigationDestination(for: LibraryRoute.self) { route in
+                switch route {
+                case let .exercise(exercise):
+                    ExerciseDetailView(
+                        exercise: exercise,
+                        isFavorite: model.favorites.contains(exercise.id),
+                        setFavorite: { on in await model.setFavorite(exercise, on) },
+                        onStart: { router.startPlayer(date: model.dateKey, exerciseID: exercise.id) }
+                    )
+                case .records:
+                    RecordsView(model: records())
+                case let .list(list):
+                    StorageListView(list: list, exercises: model.exercises(in: list))
+                }
             }
-            .task { await model.load() }
-            // 완료 화면의 '홈으로': 열어 둔 동작 상세를 닫는다.
+            // 탭에 들어올 때·플레이어가 닫힐 때·들어간 화면에서 돌아올 때(느낌을 바꿨을 수 있다) 다시 읽는다.
+            .task(id: router.playerClosed) { await model.load() }
+            .refreshable { await model.load() }
+            // 완료 화면의 '홈으로': 열어 둔 화면(동작 상세, 운동 기록, 보관함 목록)을 닫는다.
             .onChange(of: router.homeRequests) { path = [] }
             .dfTabBar()
+        }
+    }
+
+    /// 큰 제목 탭. 고른 쪽은 잉크색에 라임 점, 다른 쪽은 흐린 글씨.
+    private var sectionTabs: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 18) {
+            ForEach(LibrarySection.allCases, id: \.self) { item in
+                let on = section == item
+                Button {
+                    section = item
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(item.title)
+                            .font(.system(size: 30, weight: .black))
+                            .kerning(-0.8)
+                            .foregroundStyle(on ? DFColor.ink : DFColor.tabInactive)
+                        Circle()
+                            .fill(DFColor.lime)
+                            .frame(width: 7, height: 7)
+                            .opacity(on ? 1 : 0)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isHeader, .isSelected] : [])
+            }
+            Spacer(minLength: 0)
         }
     }
 
@@ -167,12 +227,56 @@ struct LibraryView: View {
         }
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             ForEach(model.visible) { exercise in
-                NavigationLink(value: exercise) {
+                NavigationLink(value: LibraryRoute.exercise(exercise)) {
                     LibraryCard(exercise: exercise)
                 }
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    // MARK: 보관함
+
+    /// 줄마다 개수: 운동 기록은 마친 기록 수, 나머지는 동작 수.
+    private var storage: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let error = model.logsError {
+                Text(error)
+                    .font(.system(size: 14))
+                    .foregroundStyle(DFColor.mute)
+                    .padding(.bottom, 4)
+            }
+            storageRow("운동 기록", count: model.doneCount, unit: "번", route: .records)
+            ForEach(StorageList.allCases, id: \.self) { list in
+                storageRow(list.title, count: model.exercises(in: list).count, unit: "개", route: .list(list))
+            }
+        }
+    }
+
+    private func storageRow(_ title: String, count: Int, unit: String, route: LibraryRoute) -> some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 10) {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(DFColor.ink)
+                Spacer()
+                Text("\(count)")
+                    .font(.system(size: 16, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(DFColor.mute)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DFColor.tabInactive)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 58)
+            .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title) \(count)\(unit)")
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -212,7 +316,43 @@ struct LibraryCard: View {
     }
 }
 
+/// 보관함 목록(즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작): 라이브러리와 같은 두 줄 카드. 누르면 동작 상세.
+struct StorageListView: View {
+    let list: StorageList
+    let exercises: [Exercise]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if exercises.isEmpty {
+                    Text(list.emptyText)
+                        .font(.system(size: 15))
+                        .foregroundStyle(DFColor.mute)
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+                }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                    ForEach(exercises) { exercise in
+                        NavigationLink(value: LibraryRoute.exercise(exercise)) {
+                            LibraryCard(exercise: exercise)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+        }
+        .background(Color.white)
+        .navigationTitle("\(list.title) \(exercises.count)")
+        .navigationBarTitleDisplayMode(.inline)
+        .hidesTabBar()
+    }
+}
+
 #Preview {
-    LibraryView(model: LibraryModel(repository: PreviewSnackRepository()))
+    let repository = PreviewSnackRepository()
+    return LibraryView(model: LibraryModel(repository: repository), records: { RecordsModel(repository: repository) })
         .environment(AppRouter())
 }

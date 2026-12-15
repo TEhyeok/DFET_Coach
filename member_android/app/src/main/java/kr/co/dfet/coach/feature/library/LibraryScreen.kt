@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,10 +30,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -39,14 +44,17 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -71,11 +79,16 @@ import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
 
-/** 회원 #5 라이브러리. GetSet 시안: 검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드. 카드를 누르면 같은 탭 안에서 상세가 열린다. */
+/**
+ * 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
+ * 동작은 GetSet 시안(검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드), 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작,
+ * 아직 안 해 본 동작). 카드·목록은 같은 탭 안에서 열리고, 운동 기록은 [onRecords]로 탭 위에 연다. iOS `LibraryView`와 같다.
+ */
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     onStart: (date: String, exerciseId: String) -> Unit,
+    onRecords: (day: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -92,15 +105,34 @@ fun LibraryScreen(
         )
         return
     }
-    LibraryContent(state, viewModel::select, viewModel::setFilter, viewModel::open, modifier)
+    state.openList?.let { list ->
+        BackHandler { viewModel.openList(null) }
+        StorageListScreen(list, state.exercises(list), onBack = { viewModel.openList(null) }, onOpen = viewModel::open, modifier = modifier)
+        return
+    }
+    LibraryContent(
+        state = state,
+        onSection = viewModel::selectSection,
+        onTab = viewModel::select,
+        onFilter = viewModel::setFilter,
+        onOpen = viewModel::open,
+        onRecords = { onRecords(viewModel.dateKey) },
+        onList = viewModel::openList,
+        onRetry = viewModel::load,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun LibraryContent(
     state: LibraryUiState,
+    onSection: (LibrarySection) -> Unit,
     onTab: (LibraryTab) -> Unit,
     onFilter: (LibraryFilter) -> Unit,
     onOpen: (Exercise) -> Unit,
+    onRecords: () -> Unit,
+    onList: (StorageList) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -110,29 +142,134 @@ private fun LibraryContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize().background(Color.White).statusBarsPadding().imePadding(),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(span = { GridItemSpan(maxLineSpan) }) { SectionTabs(state.section, onSection, Modifier.padding(top = 12.dp)) }
+        when (state.section) {
+            LibrarySection.MOVES -> {
+                item(span = { GridItemSpan(maxLineSpan) }) { SearchRow(state.filter, onFilter, Modifier.padding(top = 4.dp)) }
+                item(span = { GridItemSpan(maxLineSpan) }) { Tabs(state.tab, onTab, Modifier.padding(top = 6.dp)) }
+                item(span = { GridItemSpan(maxLineSpan) }) { Chips(state.tab, state.filter, onFilter) }
+                val message = state.loadError ?: when {
+                    state.visible.isNotEmpty() || state.all.isEmpty() -> null
+                    state.filter.favoritesOnly -> "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."
+                    else -> "조건에 맞는 동작이 없어요."
+                }
+                message?.let { text ->
+                    item(span = { GridItemSpan(maxLineSpan) }) { Text(text, color = DfColor.Mute, fontSize = 14.sp) }
+                }
+                items(state.visible, key = { it.id }) { exercise ->
+                    LibraryCard(exercise, onClick = { onOpen(exercise) })
+                }
+            }
+            LibrarySection.STORAGE -> {
+                state.logsError?.let { error ->
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(Modifier.padding(top = 4.dp)) {
+                            Text(error, color = DfColor.Mute, fontSize = 14.sp)
+                            TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 44.dp)) {
+                                Text("다시 불러오기", color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) { StorageRow("운동 기록", state.doneCount, "번", onRecords, Modifier.padding(top = 4.dp)) }
+                StorageList.entries.forEach { list ->
+                    item(span = { GridItemSpan(maxLineSpan) }) { StorageRow(list.title, state.exercises(list).size, "개", onClick = { onList(list) }) }
+                }
+            }
+        }
+    }
+}
+
+/** 큰 제목 탭. 고른 쪽은 잉크색에 라임 점, 다른 쪽은 흐린 글씨. */
+@Composable
+private fun SectionTabs(current: LibrarySection, onSelect: (LibrarySection) -> Unit, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = modifier) {
+        LibrarySection.entries.forEach { section ->
+            val on = section == current
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .selectable(selected = on, role = Role.Tab) { onSelect(section) }
+                    .semantics { if (on) heading() },
+            ) {
+                Text(
+                    section.title,
+                    color = if (on) DfColor.Ink else DfColor.TabInactive,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.8).sp,
+                )
+                Box(Modifier.padding(bottom = 10.dp).size(7.dp).alpha(if (on) 1f else 0f).background(DfColor.Lime, CircleShape))
+            }
+        }
+    }
+}
+
+/** 보관함 한 줄: 이름, 오른쪽에 개수와 화살표. 읽어 줄 때는 "운동 기록 3번"처럼 [unit]을 붙인다. */
+@Composable
+private fun StorageRow(title: String, count: Int, unit: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 58.dp)
+            .clip(DfShape.Card)
+            .background(DfColor.Background)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = "$title $count$unit" }
+            .padding(horizontal = 16.dp),
+    ) {
+        Text(title, color = DfColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.weight(1f))
+        Text("$count", color = DfColor.Mute, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
+    }
+}
+
+/** 보관함 목록(즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작): 라이브러리와 같은 두 줄 카드. 누르면 동작 상세. */
+@Composable
+private fun StorageListScreen(
+    list: StorageList,
+    exercises: List<Exercise>,
+    onBack: () -> Unit,
+    onOpen: (Exercise) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
+            }
             Text(
-                "라이브러리",
+                "${list.title} ${exercises.size}",
                 color = DfColor.Ink,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-0.8).sp,
-                modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() },
             )
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { SearchRow(state.filter, onFilter, Modifier.padding(top = 4.dp)) }
-        item(span = { GridItemSpan(maxLineSpan) }) { Tabs(state.tab, onTab, Modifier.padding(top = 6.dp)) }
-        item(span = { GridItemSpan(maxLineSpan) }) { Chips(state.tab, state.filter, onFilter) }
-        val message = state.loadError ?: when {
-            state.visible.isNotEmpty() || state.all.isEmpty() -> null
-            state.filter.favoritesOnly -> "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."
-            else -> "조건에 맞는 동작이 없어요."
-        }
-        message?.let { text ->
-            item(span = { GridItemSpan(maxLineSpan) }) { Text(text, color = DfColor.Mute, fontSize = 14.sp) }
-        }
-        items(state.visible, key = { it.id }) { exercise ->
-            LibraryCard(exercise, onClick = { onOpen(exercise) })
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            if (exercises.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        list.emptyText,
+                        color = DfColor.Mute,
+                        fontSize = 15.sp,
+                        modifier = Modifier.fillMaxWidth().background(DfColor.Background, DfShape.Card).padding(16.dp),
+                    )
+                }
+            }
+            items(exercises, key = { it.id }) { exercise ->
+                LibraryCard(exercise, onClick = { onOpen(exercise) })
+            }
         }
     }
 }
@@ -313,6 +450,6 @@ private fun LibraryPreview() {
         ex("seated-back-twist", "앉아서 허리 돌리기", 150, BodyPart.BACK, Difficulty.EASY),
     )
     DfetTheme {
-        LibraryContent(LibraryUiState(all = all, favorites = setOf("chair-squat")), {}, {}, {})
+        LibraryContent(LibraryUiState(all = all, favorites = setOf("chair-squat")), {}, {}, {}, {}, {}, {}, {})
     }
 }

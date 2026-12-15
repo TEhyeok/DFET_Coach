@@ -14,6 +14,9 @@ object SnackInsights {
     /** 시간대별 완료율을 보는 기간: 어제까지 최근 14일(평일 10일). */
     const val RATE_WINDOW_DAYS = 14
 
+    /** 기록 전체(보관함·분석)를 읽기 시작하는 날. 회원 앱은 2026년 12월부터 기록을 쌓았다. */
+    const val HISTORY_START = "2026-12-01"
+
     /** 동작 하나의 내 기록. [recentFeelings]는 새것부터 최대 [RECENT_FEELING_LIMIT]개이고, 스낵 기록의 느낌은 그 스낵 전체에 대한 느낌이다. */
     data class MoveRecord(val firstDate: String, val lastDate: String, val count: Int, val recentFeelings: List<Feeling>)
 
@@ -59,6 +62,14 @@ object SnackInsights {
     /** 모은 카드: 목록 순서대로, 기록이 있는 운동. 목록에서 빠진 운동의 기록은 세지 않는다. */
     fun collected(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
         catalog.filter { it.id in records }
+
+    /** 보관함 '어려웠던 동작': 가장 최근에 남긴 느낌이 '어려워요'인 동작(목록 순서). */
+    fun hardMoves(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
+        catalog.filter { records[it.id]?.recentFeelings?.firstOrNull() == Feeling.HARD }
+
+    /** 보관함 '아직 안 해 본 동작'(목록 순서). */
+    fun untried(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
+        catalog.filter { it.id !in records }
 
     /**
      * 기록 하나의 움직인 시간(초): 시간대 스낵은 플레이어와 같은 길이(동작 초 + 동작 사이 쉬는 초),

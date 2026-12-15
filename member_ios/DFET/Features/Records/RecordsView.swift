@@ -1,54 +1,36 @@
 import SwiftUI
 
-/// 회원 #7 기록. 위에서부터 이번 주(남색 카드, 강조는 라임 숫자 하나), 달력(운동한 날은 잉크 원), 고른 날의 기록과 느낌.
+/// 회원 #7 운동 기록(라이브러리 보관함, 홈 주간 달력에서 들어온다). 위에서부터 이번 주(남색 카드, 강조는 라임 숫자 하나),
+/// 달력(운동한 날은 잉크 원), 고른 날의 기록과 느낌.
 struct RecordsView: View {
     @State var model: RecordsModel
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("기록")
-                        .font(.system(size: 30, weight: .black))
-                        .kerning(-0.8)
-                        .foregroundStyle(DFColor.ink)
-                        .padding(.top, 12)
-                        .accessibilityAddTraits(.isHeader)
-                    if let error = model.loadError {
-                        Text(error)
-                            .font(.system(size: 14))
-                            .foregroundStyle(DFColor.mute)
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
-                            .padding(.top, 16)
-                    }
-                    weekCard.padding(.top, 16)
-                    calendar.padding(.top, 20)
-                    day.padding(.top, 24)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let error = model.loadError {
+                    Text(error)
+                        .font(.system(size: 14))
+                        .foregroundStyle(DFColor.mute)
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+                        .padding(.top, 16)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                weekCard.padding(.top, 16)
+                calendar.padding(.top, 20)
+                day.padding(.top, 24)
             }
-            .background(Color.white)
-            // 내비게이션 막대가 없어 위로 밀린 카드가 상태 표시줄 밑으로 지나간다. 그 자리를 흰색으로 덮는다.
-            .overlay(alignment: .top) {
-                Color.white
-                    .ignoresSafeArea(edges: .top)
-                    .frame(height: 0)
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .task(id: router.playerClosed) { await model.load() }
-            // 홈 주간 달력에서 누른 날.
-            .onChange(of: router.pendingRecordsDay, initial: true) { _, day in
-                guard let day else { return }
-                router.pendingRecordsDay = nil
-                Task { await model.show(day) }
-            }
-            .refreshable { await model.load() }
-            .dfTabBar()
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
         }
+        .background(Color.white)
+        .navigationTitle("운동 기록")
+        .navigationBarTitleDisplayMode(.inline)
+        .hidesTabBar()
+        .task(id: router.playerClosed) { await model.load() }
+        .refreshable { await model.load() }
     }
 
     // MARK: 이번 주
@@ -264,6 +246,8 @@ struct RecordsView: View {
 }
 
 #Preview {
-    RecordsView(model: RecordsModel(repository: PreviewSnackRepository()))
-        .environment(AppRouter())
+    NavigationStack {
+        RecordsView(model: RecordsModel(repository: PreviewSnackRepository()))
+    }
+    .environment(AppRouter())
 }

@@ -9,6 +9,8 @@ enum SnackInsights {
     static let recentFeelingLimit = 5
     /// 시간대별 완료율을 보는 기간: 어제까지 최근 14일(평일 10일).
     static let rateWindowDays = 14
+    /// 기록 전체(보관함·분석)를 읽기 시작하는 날. 회원 앱은 2026년 12월부터 기록을 쌓았다.
+    static let historyStart = "2026-12-01"
 
     /// 동작 하나의 내 기록.
     struct MoveRecord: Equatable, Sendable {
@@ -74,6 +76,16 @@ enum SnackInsights {
     /// 모은 카드: 목록 순서대로, 기록이 있는 운동. 목록에서 빠진 운동의 기록은 세지 않는다.
     static func collected(_ records: [String: MoveRecord], in catalog: [Exercise]) -> [Exercise] {
         catalog.filter { records[$0.id] != nil }
+    }
+
+    /// 보관함 '어려웠던 동작': 가장 최근에 남긴 느낌이 '어려워요'인 동작(목록 순서).
+    static func hardMoves(_ records: [String: MoveRecord], in catalog: [Exercise]) -> [Exercise] {
+        catalog.filter { records[$0.id]?.recentFeelings.first == .hard }
+    }
+
+    /// 보관함 '아직 안 해 본 동작'(목록 순서).
+    static func untried(_ records: [String: MoveRecord], in catalog: [Exercise]) -> [Exercise] {
+        catalog.filter { records[$0.id] == nil }
     }
 
     /// 기록 하나의 움직인 시간(초): 시간대 스낵은 플레이어와 같은 길이(동작 초 + 동작 사이 쉬는 초),

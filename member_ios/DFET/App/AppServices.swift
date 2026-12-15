@@ -35,7 +35,7 @@ struct AppServices: Sendable {
                                auth: FirebaseAuthService(), profiles: FirestoreProfileStore())
         }
         #if DEBUG
-        // 미리보기 기록: 오늘까지 평일 아침마다 한 것으로 채운다(기록 탭 달력에 앞으로 올 날이 차지 않게).
+        // 미리보기 기록: 오늘까지 평일 아침마다 한 것으로 채운다(운동 기록 달력에 앞으로 올 날이 차지 않게).
         let today = DayKey.string(from: Date())
         let repository = PreviewSnackRepository(settings: settings, seedDays: { $0 <= today && DayKey.isoWeekday($0) <= 5 })
         return AppServices(mode: .preview, alarmSettings: settings, repository: repository,

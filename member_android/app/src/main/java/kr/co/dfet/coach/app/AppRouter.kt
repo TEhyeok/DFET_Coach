@@ -9,11 +9,11 @@ import kr.co.dfet.coach.domain.DeepLink
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 
-/** 아래 탭 3개. 내 정보는 홈 오른쪽 위 톱니바퀴로 들어간다. */
+/** 아래 탭 3개. 내 정보는 탭 막대 오른쪽 원형 버튼으로 연다. 운동 기록은 라이브러리 보관함과 홈 주간 달력에서 들어간다. */
 enum class AppTab(val route: String, val label: String) {
     TODAY("today", "홈"),
     LIBRARY("library", "라이브러리"),
-    RECORDS("records", "기록"),
+    ANALYSIS("analysis", "분석"),
 }
 
 /** 플레이어를 여는 요청. 알림·오늘은 '그날 그 시간대', 운동 목록은 '운동 하나'를 연다. */
@@ -25,8 +25,9 @@ data class PlayerRequest(val date: String, val target: Target, val source: Snack
 }
 
 /**
- * [playerClosed]·[alarmSettingsClosed]는 그 화면이 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다.
- * [meOpen]은 홈에서 들어간 내 정보, [pendingRecordsDay]는 홈 주간 달력에서 누른 날(기록 탭이 받으면 비운다).
+ * [playerClosed]·[alarmSettingsClosed]는 그 화면이 닫힐 때마다 1씩 오른다. 탭 화면이 보고 다시 불러온다.
+ * [meOpen]은 탭 막대 오른쪽 원형 버튼으로 연 내 정보, [recordsDay]는 열어 둔 운동 기록이 처음 고른 날
+ * (홈 주간 달력에서 누른 날, 보관함에서 열면 오늘).
  */
 data class RouterState(
     val tab: AppTab = AppTab.TODAY,
@@ -35,7 +36,7 @@ data class RouterState(
     val alarmSettingsOpen: Boolean = false,
     val alarmSettingsClosed: Int = 0,
     val meOpen: Boolean = false,
-    val pendingRecordsDay: String? = null,
+    val recordsDay: String? = null,
 )
 
 /** 탭 선택과 플레이어 열기를 한곳에서 다룬다. 알림·딥링크·버튼이 모두 여기로 들어온다. iOS `AppRouter`와 같다. */
@@ -45,10 +46,13 @@ class AppRouter : ViewModel() {
 
     fun open(link: DeepLink) {
         when (link) {
+            // 알림으로 여는 스낵은 열어 둔 화면(알림 설정, 내 정보, 운동 기록)을 닫고 홈 위에 띄운다.
             is DeepLink.Player -> _state.update {
                 it.copy(
                     tab = AppTab.TODAY,
                     alarmSettingsOpen = false,
+                    meOpen = false,
+                    recordsDay = null,
                     player = PlayerRequest(link.date, PlayerRequest.Target.Slot(link.slot), SnackLog.Source.NOTIFICATION),
                 )
             }
@@ -73,17 +77,17 @@ class AppRouter : ViewModel() {
         )
     }
 
-    /** 완료 화면의 '홈으로': 플레이어를 닫고 홈 탭으로 간다(라이브러리에서 연 운동이어도). 동작 상세는 화면 쪽에서 닫는다. */
-    fun goHome() = _state.update { it.copy(player = null, playerClosed = it.playerClosed + 1, tab = AppTab.TODAY) }
+    /** 완료 화면의 '홈으로': 플레이어를 닫고 홈 탭으로 간다(라이브러리에서 연 운동이어도). 동작 상세·보관함 목록은 화면 쪽에서 닫는다. */
+    fun goHome() = _state.update { it.copy(player = null, playerClosed = it.playerClosed + 1, tab = AppTab.TODAY, recordsDay = null) }
 
     fun openMe() = _state.update { it.copy(meOpen = true) }
 
     fun closeMe() = _state.update { it.copy(meOpen = false) }
 
-    /** 홈 주간 달력의 날짜: 기록 탭에서 그날을 고른다. */
-    fun showRecords(day: String) = _state.update { it.copy(tab = AppTab.RECORDS, pendingRecordsDay = day) }
+    /** 운동 기록을 연다: 홈 주간 달력은 누른 날, 보관함은 오늘. */
+    fun openRecords(day: String) = _state.update { it.copy(recordsDay = day) }
 
-    fun recordsDayShown() = _state.update { it.copy(pendingRecordsDay = null) }
+    fun closeRecords() = _state.update { it.copy(recordsDay = null) }
 
     fun openAlarmSettings() = _state.update { it.copy(alarmSettingsOpen = true) }
 

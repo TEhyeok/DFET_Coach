@@ -4,9 +4,13 @@ import SwiftUI
 /// 카드 위쪽은 그 스낵 동작들의 사진 카드 묶음이다. 밝은 화면이라 강조는 잉크 버튼 하나.
 struct TodayView: View {
     @State var model: TodayModel
+    /// 주간 달력에서 누른 날의 운동 기록을 열 때마다 새로 만든다.
+    let records: (String) -> RecordsModel
     @Environment(AppRouter.self) private var router
     /// 스낵 카드 넘기기에서 보고 있는 카드.
     @State private var position: SnackSlot?
+    /// 주간 달력에서 누른 날. 있으면 그날 운동 기록이 열려 있다.
+    @State private var recordsDay: String?
 
     var body: some View {
         NavigationStack {
@@ -55,39 +59,36 @@ struct TodayView: View {
                     .frame(height: 0)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $recordsDay) { day in
+                RecordsView(model: records(day))
+            }
             .task(id: [router.playerClosed, router.alarmSettingsClosed]) { await model.load() }
             .refreshable { await model.load() }
+            // 완료 화면의 '홈으로': 열어 둔 운동 기록을 닫는다.
+            .onChange(of: router.homeRequests) { recordsDay = nil }
             .dfTabBar()
         }
     }
 
     // MARK: 위쪽
 
+    /// 로고 줄. 내 정보는 탭 막대 오른쪽 원형 버튼으로 연다.
     private var header: some View {
         HStack {
             DFLogo(size: 26, color: DFColor.ink)
             Spacer()
-            NavigationLink {
-                MeView()
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 21, weight: .medium))
-                    .foregroundStyle(DFColor.ink)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("내 정보")
         }
+        .frame(height: 44)
     }
 
-    /// 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 기록 탭 달력처럼 잉크 원.
-    /// 누르면 기록 탭에서 그날을 연다.
+    /// 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 운동 기록 달력처럼 잉크 원.
+    /// 누르면 그날 운동 기록을 연다.
     private var weekStrip: some View {
         HStack(spacing: 0) {
             ForEach(model.week, id: \.key) { day in
                 let future = day.key > model.dateKey
                 Button {
-                    router.showRecords(day: day.key)
+                    recordsDay = day.key
                 } label: {
                     VStack(spacing: 6) {
                         Text(day.label)
@@ -358,8 +359,10 @@ struct MoveDeck: View {
 }
 
 #Preview {
-    TodayView(model: TodayModel(repository: PreviewSnackRepository(),
-                                alarmSettings: InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))))
+    let repository = PreviewSnackRepository()
+    return TodayView(model: TodayModel(repository: repository,
+                                       alarmSettings: InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))),
+                     records: { day in RecordsModel(repository: repository, day: day) })
         .environment(AppRouter())
         .environment(SessionModel(auth: PreviewAuthService(signedIn: true), profiles: InMemoryProfileStore()))
 }

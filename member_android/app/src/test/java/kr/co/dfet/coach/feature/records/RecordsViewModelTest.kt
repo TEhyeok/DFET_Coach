@@ -75,7 +75,7 @@ class RecordsViewModelTest {
     }
 
     @Test
-    fun showOpensADayFromTheHomeWeekEvenInTheLastMonth() = runTest {
+    fun opensADayFromTheHomeWeekEvenInTheLastMonth() = runTest {
         // 2027-04-01(목) 12:00 KST: 이번 주 월요일은 3월 29일이다.
         val april = { Instant.ofEpochSecond(1_806_548_400) }
         val store = PreviewSnackRepository(
@@ -83,18 +83,15 @@ class RecordsViewModelTest {
             seedDays = { it >= "2027-03-29" && it <= "2027-04-01" },
         )
         val vm = RecordsViewModel(store, april)
-        vm.load()
-        assertEquals("2027-04", vm.state.value.month)
-        vm.show("2027-03-29")
+        vm.open("2027-03-29")
         assertEquals("2027-03", vm.state.value.month)
         assertEquals("2027-03-29", vm.state.value.selectedKey)
         assertEquals(1, vm.state.value.entries.size)
-        // 앞으로 올 날은 열지 않는다.
-        vm.show("2027-04-02")
-        assertEquals("2027-03-29", vm.state.value.selectedKey)
-        vm.show("2027-04-01")
+        // 다시 열면 그날부터 새로. 앞으로 올 날을 주면 오늘을 연다.
+        vm.open("2027-04-02")
         assertEquals("2027-04", vm.state.value.month)
         assertEquals("2027-04-01", vm.state.value.selectedKey)
+        assertEquals(1, vm.state.value.entries.size)
     }
 
     @Test

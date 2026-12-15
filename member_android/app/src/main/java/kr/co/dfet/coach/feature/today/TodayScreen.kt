@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,13 +87,12 @@ fun TodayScreen(
     viewModel: TodayViewModel,
     onStart: (date: String, slot: SnackSlot) -> Unit,
     onAlarmSettings: () -> Unit,
-    onMe: () -> Unit,
     onDay: (dateKey: String) -> Unit,
     onLibrary: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TodayContent(state, onStart, onAlarmSettings, onMe, onDay, onLibrary, modifier)
+    TodayContent(state, onStart, onAlarmSettings, onDay, onLibrary, modifier)
 }
 
 @Composable
@@ -103,7 +100,6 @@ private fun TodayContent(
     state: TodayUiState,
     onStart: (String, SnackSlot) -> Unit,
     onAlarmSettings: () -> Unit,
-    onMe: () -> Unit,
     onDay: (String) -> Unit,
     onLibrary: () -> Unit,
     modifier: Modifier = Modifier,
@@ -116,15 +112,12 @@ private fun TodayContent(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
+        // 로고 줄. 내 정보는 탭 막대 오른쪽 원형 버튼으로 연다.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(start = 24.dp, end = 12.dp),
         ) {
             DfLogo(size = 26, color = DfColor.Ink)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onMe, modifier = Modifier.semantics { contentDescription = "내 정보" }) {
-                LineIconView(LineIcon.GEAR, 24.dp, DfColor.Ink, lineWidth = 1.8f)
-            }
         }
         WeekStrip(state, onDay, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp))
         Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(DfColor.Line))
@@ -156,7 +149,7 @@ private fun TodayContent(
     }
 }
 
-/** 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 기록 탭 달력처럼 잉크 원. 누르면 기록 탭에서 그날을 연다. */
+/** 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 운동 기록 달력처럼 잉크 원. 누르면 그날 운동 기록을 연다. */
 @Composable
 private fun WeekStrip(state: TodayUiState, onDay: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth()) {
@@ -462,7 +455,6 @@ private fun TodayPreview() {
             ),
             onStart = { _, _ -> },
             onAlarmSettings = {},
-            onMe = {},
             onDay = {},
             onLibrary = {},
         )

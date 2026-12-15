@@ -28,9 +28,11 @@ final class DeepLinkTests: XCTestCase {
     @MainActor
     func testRouterOpensPlayerFromNotification() {
         let router = AppRouter()
-        router.selectedTab = .records
+        router.selectedTab = .analysis
+        router.meOpen = true
         router.open(URL(string: "dfet://player?date=2027-03-18&slot=morning")!)
         XCTAssertEqual(router.selectedTab, .today)
+        XCTAssertFalse(router.meOpen)
         XCTAssertEqual(router.player, PlayerRequest(date: "2027-03-18", target: .slot(.morning), source: .notification))
     }
 

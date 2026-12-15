@@ -24,7 +24,7 @@ struct RootView: View {
     }
 }
 
-/// 로그인과 기본 정보를 마친 뒤의 세 탭(홈, 라이브러리, 기록). 탭 막대는 `DFTabBar`.
+/// 로그인과 기본 정보를 마친 뒤의 세 탭(홈, 라이브러리, 분석). 탭 막대는 `DFTabBar`, 내 정보는 그 오른쪽 원형 버튼으로 여는 시트.
 struct MainTabs: View {
     let services: AppServices
     @Environment(AppRouter.self) private var router
@@ -32,14 +32,18 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var router = router
         TabView(selection: $router.selectedTab) {
-            TodayView(model: TodayModel(repository: services.repository, alarmSettings: services.alarmSettings))
+            TodayView(model: TodayModel(repository: services.repository, alarmSettings: services.alarmSettings),
+                      records: { day in RecordsModel(repository: services.repository, day: day) })
                 .tag(AppTab.today)
-            LibraryView(model: LibraryModel(repository: services.repository))
+            LibraryView(model: LibraryModel(repository: services.repository),
+                        records: { RecordsModel(repository: services.repository) })
                 .tag(AppTab.library)
-            RecordsView(model: RecordsModel(repository: services.repository))
-                .tag(AppTab.records)
+            AnalysisView(model: AnalysisModel(repository: services.repository))
+                .tag(AppTab.analysis)
         }
         .tint(DFColor.ink)
+        // 밝은 화면으로 그렸다. 분석 탭(어두운 화면)에 있는 동안만 어두운 모양으로 둬 상태 표시줄 글자가 밝아진다.
+        .preferredColorScheme(router.selectedTab == .analysis ? .dark : .light)
         // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
         .task { await services.alarmSync.resync() }
         .fullScreenCover(item: $router.player, onDismiss: {
@@ -52,6 +56,12 @@ struct MainTabs: View {
         }
         .sheet(isPresented: $router.alarmSettingsOpen, onDismiss: { router.alarmSettingsClosed += 1 }) {
             AlarmSettingsView(model: AlarmSettingsModel(store: services.alarmSettings, sync: services.alarmSync))
+        }
+        .sheet(isPresented: $router.meOpen) {
+            NavigationStack {
+                MeView(alarmSettings: { AlarmSettingsModel(store: services.alarmSettings, sync: services.alarmSync) })
+            }
+            .preferredColorScheme(.light)
         }
     }
 }

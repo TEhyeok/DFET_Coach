@@ -53,7 +53,10 @@ data class RecordsUiState(
     }
 }
 
-/** 회원 #7 기록: 이번 주(최근 4주 기록으로 연속 일수), 달력(고른 달의 기록), 고른 날의 기록과 느낌. iOS `RecordsModel`과 같다. */
+/**
+ * 회원 #7 운동 기록: 이번 주(최근 4주 기록으로 연속 일수), 달력(고른 달의 기록), 고른 날의 기록과 느낌. iOS `RecordsModel`과 같다.
+ * 라이브러리 보관함과 홈 주간 달력에서 열 때마다 [open]으로 그날부터 다시 읽는다.
+ */
 class RecordsViewModel(
     private val repository: SnackRepository,
     private val clock: () -> Instant,
@@ -61,7 +64,17 @@ class RecordsViewModel(
     private val _state = MutableStateFlow(RecordsUiState.today(DayKey.of(clock())))
     val state: StateFlow<RecordsUiState> = _state.asStateFlow()
 
-    /** 탭에 들어올 때·플레이어가 닫힐 때. 날짜가 바뀌었으면 오늘로 옮긴다. */
+    /** 운동 기록을 열 때: [day](앞으로 올 날이면 오늘)를 고르고 그 달을 읽는다. 읽어 둔 운동·스낵 목록은 그대로 쓴다. */
+    fun open(day: String) {
+        val today = DayKey.of(clock())
+        val start = minOf(day, today)
+        _state.update {
+            RecordsUiState(today, RecordsCalendar.month(start), start, catalog = it.catalog, sessions = it.sessions)
+        }
+        load()
+    }
+
+    /** 플레이어가 닫힐 때 등 다시 읽을 때. 날짜가 바뀌었으면 오늘로 옮긴다. */
     fun load() {
         val today = DayKey.of(clock())
         if (today != _state.value.todayKey) _state.value = RecordsUiState.today(today)
@@ -104,25 +117,6 @@ class RecordsViewModel(
                             loadError = null,
                         )
                     }
-                }
-                .onFailure { _state.update { it.copy(loadError = LOAD_ERROR) } }
-        }
-    }
-
-    /** 홈 주간 달력에서 누른 날을 연다. 다른 달이면 그 달을 읽고 고른다. 앞으로 올 날은 열지 않는다. */
-    fun show(key: String) {
-        val current = _state.value
-        if (key > current.todayKey) return
-        val target = RecordsCalendar.month(key)
-        if (target == current.month) {
-            _state.update { it.copy(selectedKey = key) }
-            return
-        }
-        _state.update { it.copy(month = target, monthLogs = emptyList(), selectedKey = key) }
-        viewModelScope.launch {
-            runCatching { repository.logs(RecordsCalendar.firstDay(target), RecordsCalendar.lastDay(target)) }
-                .onSuccess { logs ->
-                    _state.update { if (it.month != target) it else it.copy(monthLogs = logs, loadError = null) }
                 }
                 .onFailure { _state.update { it.copy(loadError = LOAD_ERROR) } }
         }

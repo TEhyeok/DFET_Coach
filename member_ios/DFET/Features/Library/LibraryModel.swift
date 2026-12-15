@@ -1,12 +1,39 @@
 import Foundation
 import Observation
 
+/// 보관함의 동작 목록.
+enum StorageList: Hashable, CaseIterable {
+    case favorites, hard, untried
+
+    var title: String {
+        switch self {
+        case .favorites: "즐겨찾기"
+        case .hard: "어려웠던 동작"
+        case .untried: "아직 안 해 본 동작"
+        }
+    }
+
+    /// 목록이 비었을 때.
+    var emptyText: String {
+        switch self {
+        case .favorites: "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."
+        case .hard: "최근에 '어려워요'를 고른 동작이 없어요."
+        case .untried: "모든 동작을 한 번씩 해 봤어요."
+        }
+    }
+}
+
+/// 회원 #5 라이브러리의 상태: 동작 목록·즐겨찾기(동작)와 기록 전체(보관함 개수와 목록). Android `LibraryViewModel`과 같다.
 @MainActor
 @Observable
 final class LibraryModel {
     private(set) var all: [Exercise] = []
     private(set) var favorites: Set<String> = []
     private(set) var loadError: String?
+    private(set) var sessions: [SnackSession] = []
+    /// 기록 전체(`SnackInsights.historyStart`부터 오늘까지).
+    private(set) var logs: [SnackLog] = []
+    private(set) var logsError: String?
     /// 찾는 길(부위별·상황별·시간별). 바꾸면 고른 칩을 지운다.
     private(set) var tab: LibraryTab = .bodyPart
     var filter = LibraryFilter()
@@ -22,12 +49,25 @@ final class LibraryModel {
     var visible: [Exercise] { filter.apply(all, favorites: favorites) }
     var dateKey: String { DayKey.string(from: clock()) }
 
+    /// 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록).
+    var doneCount: Int { logs.filter(\.completed).count }
+
+    /// 보관함 목록(동작 목록 순서).
+    func exercises(in list: StorageList) -> [Exercise] {
+        switch list {
+        case .favorites: return all.filter { favorites.contains($0.id) }
+        case .hard: return SnackInsights.hardMoves(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all)
+        case .untried: return SnackInsights.untried(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all)
+        }
+    }
+
     func select(_ tab: LibraryTab) {
         guard tab != self.tab else { return }
         self.tab = tab
         filter = filter.withoutChips
     }
 
+    /// 동작 목록·즐겨찾기와 기록 전체를 다시 읽는다(다른 화면에서 하트나 느낌을 바꿨을 수 있다).
     func load() async {
         do {
             async let exercises = repository.exercises()
@@ -37,6 +77,15 @@ final class LibraryModel {
             loadError = nil
         } catch {
             loadError = "운동 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+        }
+        do {
+            async let sessionList = repository.sessions()
+            async let history = repository.logs(from: SnackInsights.historyStart, to: dateKey)
+            sessions = try await sessionList
+            logs = try await history
+            logsError = nil
+        } catch {
+            logsError = "기록을 불러오지 못했어요. 인터넷 연결을 확인하고 아래로 당겨 주세요."
         }
     }
 

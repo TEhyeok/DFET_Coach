@@ -1,6 +1,6 @@
 import Foundation
 
-/// 회원 #7 기록 탭 계산: 달력 칸과 그날 기록 줄. 화면과 무관한 순수 계산이라 Android `RecordsCalendar.kt`와 같은 규칙을 따른다.
+/// 회원 #7 운동 기록 계산: 달력 칸과 그날 기록 줄. 화면과 무관한 순수 계산이라 Android `RecordsCalendar.kt`와 같은 규칙을 따른다.
 /// 달은 "yyyy-MM", 날짜는 서울 기준 "yyyy-MM-dd" 키로 다룬다.
 enum RecordsCalendar {
     /// 달력 한 칸. 첫 주 앞과 마지막 주 뒤의 빈칸은 `key`가 nil.

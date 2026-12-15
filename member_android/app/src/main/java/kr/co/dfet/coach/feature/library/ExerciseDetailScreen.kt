@@ -61,7 +61,6 @@ import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.feature.exercise.ExerciseInstructions
 import kr.co.dfet.coach.feature.exercise.ExerciseVideo
 import kr.co.dfet.coach.ui.components.DfPhoto
-import kr.co.dfet.coach.ui.components.PhotoBackdrop
 import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
@@ -69,7 +68,7 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.InkButton
 
 /**
- * 회원 #6 동작 상세: 흐린 사진 바탕 위 사진 카드(영상이 생기면 영상), 코드와 팩, 이름, 처방 한 줄, 하트,
+ * 회원 #6 동작 상세: 회색 바탕 위 사진 카드(영상이 생기면 영상), 코드와 팩, 이름, 처방 한 줄, 하트,
  * 난이도 단계 탭(처음에는 이번 주 스낵의 단계 [plannedLevel]), 하는 방법과 주의사항, 내 기록판, 아래 '이 동작 하기'(고른 단계로).
  * 하트는 바로 바뀌고, 저장에 실패하면 되돌아가며 [favoriteSaveFailed] 안내를 보여 준다. iOS `ExerciseDetailView`와 같다.
  */
@@ -123,7 +122,7 @@ fun ExerciseDetailScreen(
     }
 }
 
-/** 영상이 있으면 영상, 없으면 흐린 같은 사진 위에 사진 카드(4:5 전체, 잘리지 않게). */
+/** 영상이 있으면 영상, 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게). */
 @Composable
 private fun Figure(exercise: Exercise) {
     val url = exercise.videoUrl
@@ -134,9 +133,8 @@ private fun Figure(exercise: Exercise) {
     val photo = DfPhoto.move(exercise.id)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(300.dp).clip(DfShape.Hero),
+        modifier = Modifier.padding(top = 8.dp).fillMaxWidth().height(300.dp).clip(DfShape.Hero).background(DfColor.Background),
     ) {
-        PhotoBackdrop(photo, Modifier.matchParentSize())
         PhotoFill(
             photo,
             Modifier
@@ -208,7 +206,8 @@ private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange
 
 /**
  * 난이도 단계: 회색 바탕 위에서 고른 단계만 흰 칸인 1·2·3단계 탭, 그 아래 회색 상자에 그 단계에서 바꾸는 점.
- * 이번 주 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 준다. iOS `LevelSection`과 같다.
+ * 이번 주 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 주고, 다른 단계를 고르면 이번 주 단계를 회색 점과 알려 준다.
+ * iOS `LevelSection`과 같다.
  */
 @Composable
 private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -260,10 +259,16 @@ private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onS
                 .semantics(mergeDescendants = true) {},
         ) {
             Text(levels[selected - 1], color = DfColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            if (selected == planned) {
+            // 이번 주 스낵의 단계가 있으면 어느 단계를 골라도 한 줄을 두어 상자 높이가 바뀌지 않게 한다.
+            planned?.let { plannedLevel ->
+                val here = selected == plannedLevel
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(6.dp).background(DfColor.Lime, CircleShape))
-                    Text("이번 주 스낵에서 하는 단계예요.", color = DfColor.Mute, fontSize = 13.sp)
+                    Box(Modifier.size(6.dp).background(if (here) DfColor.Lime else DfColor.Border, CircleShape))
+                    Text(
+                        if (here) "이번 주 스낵에서 하는 단계예요." else "이번 주 스낵은 ${plannedLevel}단계로 해요.",
+                        color = DfColor.Mute,
+                        fontSize = 13.sp,
+                    )
                 }
             }
         }

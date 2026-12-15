@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 회원 #6 동작 상세: 흐린 사진 바탕 위 사진 카드(영상이 생기면 영상), 코드와 팩, 이름, 처방 한 줄, 하트,
+/// 회원 #6 동작 상세: 회색 바탕 위 사진 카드(영상이 생기면 영상), 코드와 팩, 이름, 처방 한 줄, 하트,
 /// 난이도 단계 탭(처음에는 이번 주 스낵의 단계), 하는 방법과 주의사항, 내 기록판, 아래 '이 동작 하기'(고른 단계로).
 /// 하트는 바로 바뀌고, 저장에 실패하면 되돌아가며 안내를 보여 준다. Android `ExerciseDetailScreen`과 같다.
 struct ExerciseDetailView: View {
@@ -68,14 +68,14 @@ struct ExerciseDetailView: View {
         .hidesTabBar()
     }
 
-    /// 영상이 있으면 영상, 없으면 흐린 같은 사진 위에 사진 카드(4:5 전체, 잘리지 않게).
+    /// 영상이 있으면 영상, 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게).
     @ViewBuilder
     private var figure: some View {
         if let url = exercise.videoURL {
             ExerciseVideo(url: url)
                 .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))
         } else {
-            PhotoBackdrop(name: DFPhoto.move(exercise.id))
+            DFColor.background
                 .frame(height: 300)
                 .overlay {
                     PhotoFill(name: DFPhoto.move(exercise.id), alignment: .top)
@@ -153,7 +153,7 @@ struct ExerciseDetailView: View {
 }
 
 /// 난이도 단계: 회색 바탕 위에서 고른 단계만 흰 칸인 1·2·3단계 탭, 그 아래 회색 상자에 그 단계에서 바꾸는 점.
-/// 이번 주 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 준다.
+/// 이번 주 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 주고, 다른 단계를 고르면 이번 주 단계를 회색 점과 알려 준다.
 private struct LevelSection: View {
     let levels: [String]
     let selected: Int
@@ -195,10 +195,12 @@ private struct LevelSection: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(DFColor.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                if selected == planned {
+                // 이번 주 스낵의 단계가 있으면 어느 단계를 골라도 한 줄을 두어 상자 높이가 바뀌지 않게 한다.
+                if let planned {
+                    let here = selected == planned
                     HStack(spacing: 6) {
-                        Circle().fill(DFColor.lime).frame(width: 6, height: 6)
-                        Text("이번 주 스낵에서 하는 단계예요.")
+                        Circle().fill(here ? DFColor.lime : DFColor.border).frame(width: 6, height: 6)
+                        Text(here ? "이번 주 스낵에서 하는 단계예요." : "이번 주 스낵은 \(planned)단계로 해요.")
                             .font(.system(size: 13))
                             .foregroundStyle(DFColor.mute)
                     }

@@ -206,7 +206,7 @@ private fun MeMainRows(
     onDelete: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().heightIn(min = 104.dp).clip(DfShape.Tile)) {
-        CardBack(Modifier.matchParentSize(), repeats = 12)
+        CardBack(Modifier.matchParentSize(), sparse = true)
         Box(Modifier.align(Alignment.TopEnd).padding(16.dp).clearAndSetSemantics {}) { DfLogo(size = 14) }
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),

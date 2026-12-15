@@ -37,27 +37,6 @@ struct PhotoFill: View {
     }
 }
 
-/// 같은 사진을 흐리게 늘려 깐 바탕(동작 상세 위쪽). 사진이 없으면 남색 바탕만 보인다. Android `PhotoBackdrop`과 같다.
-struct PhotoBackdrop: View {
-    let name: String
-
-    var body: some View {
-        Rectangle()
-            .fill(DFGradient.darkCard)
-            .overlay {
-                if let image = DFPhoto.image(name) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .blur(radius: 28, opaque: true)
-                }
-            }
-            .clipped()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
 /// 사진 전체가 보이게 넣고, 양옆에 남는 자리는 같은 사진을 흐리게 깔아 채운다(플레이어 무대).
 /// 동작 사진은 밝은 스튜디오 바탕이라 흐린 가장자리가 바탕과 그대로 이어진다.
 struct PhotoFit: View {

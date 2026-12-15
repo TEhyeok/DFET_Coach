@@ -47,18 +47,6 @@ fun PhotoFill(name: String, modifier: Modifier = Modifier, alignment: Alignment 
 }
 
 /**
- * 같은 사진을 아주 작게 읽어 늘린 흐린 바탕(동작 상세 위쪽). 사진이 없으면 남색 바탕만 보인다.
- * [PhotoFit]의 흐린 바탕과 같은 방법이라 Android 11 이하에서도 같게 보인다. iOS `PhotoBackdrop`과 같다.
- */
-@Composable
-fun PhotoBackdrop(name: String, modifier: Modifier = Modifier) {
-    val backdrop = rememberPhoto(name, 12)
-    Box(modifier.clipToBounds().background(DfBrush.darkCard).clearAndSetSemantics {}) {
-        backdrop?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize()) }
-    }
-}
-
-/**
  * 사진 전체가 보이게 넣고, 양옆에 남는 자리는 같은 사진을 흐리게 깔아 채운다(플레이어 무대).
  * 동작 사진은 밝은 스튜디오 바탕이라 흐린 가장자리가 바탕과 그대로 이어진다.
  * 흐린 바탕은 아주 작게 읽은 사진을 늘려 만든다(Modifier.blur가 안 되는 Android 11 이하도 같게 보인다).

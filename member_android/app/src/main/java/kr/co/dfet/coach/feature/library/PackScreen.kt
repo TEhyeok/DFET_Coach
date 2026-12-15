@@ -168,9 +168,12 @@ fun FannedCards(faces: List<FanFace>) {
     }
 }
 
-/** 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 D-FET 무늬. 넓은 카드(내 정보)는 [repeats]를 늘려 가로를 채운다. iOS `CardBack`과 같다. */
+/**
+ * 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 D-FET 무늬. 넓은 카드(내 정보)는 [sparse]로 글자 사이를 넓혀
+ * 가로를 채우고, 위에 올린 이름이 묻히지 않게 한다. iOS `CardBack`과 같다.
+ */
 @Composable
-fun CardBack(modifier: Modifier = Modifier, repeats: Int = 6) {
+fun CardBack(modifier: Modifier = Modifier, sparse: Boolean = false) {
     Box(modifier.background(DfColor.Navy).clipToBounds().clearAndSetSemantics {}) {
         Column(
             verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -178,13 +181,13 @@ fun CardBack(modifier: Modifier = Modifier, repeats: Int = 6) {
         ) {
             repeat(18) { row ->
                 Text(
-                    "D-FET   ".repeat(repeats),
+                    if (sparse) "D-FET ·           ".repeat(8) else "D-FET   ".repeat(6),
                     color = Color.White.copy(alpha = 0.07f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.offset(x = if (row % 2 == 0) (-6).dp else (-26).dp),
+                    modifier = Modifier.offset(x = if (row % 2 == 0) (-6).dp else if (sparse) (-40).dp else (-26).dp),
                 )
             }
         }

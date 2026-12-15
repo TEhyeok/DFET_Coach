@@ -31,7 +31,7 @@ struct MeView: View {
                     }
                     .padding(20)
                     .frame(maxWidth: .infinity, minHeight: 104, alignment: .bottomLeading)
-                    .background(CardBack(repeats: 12))
+                    .background(CardBack(sparse: true))
                     .overlay(alignment: .topTrailing) {
                         DFLogo(size: 14).padding(16).accessibilityHidden(true)
                     }

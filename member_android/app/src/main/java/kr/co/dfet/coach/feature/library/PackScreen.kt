@@ -252,24 +252,38 @@ fun PackScreen(
     }
 }
 
-/** 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 이름만. iOS `CollectionCard`와 같다. */
+/**
+ * 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 물음표만.
+ * 뒷면만 보고는 무슨 동작인지 모르게 하고(CHJ 의견), 눌러서 상세를 여는 건 모은 카드와 같다. iOS `CollectionCard`와 같다.
+ */
 @Composable
 private fun CollectionCard(exercise: Exercise, collected: Boolean, onClick: () -> Unit) {
-    val name = listOfNotNull(exercise.code, exercise.title).joinToString(" ")
+    // 뒷면은 읽어 줄 때도 이름을 빼고 코드만.
+    val description = if (collected) {
+        "${listOfNotNull(exercise.code, exercise.title).joinToString(" ")}, ${exercise.bodyPart.label}, 모은 카드"
+    } else {
+        listOfNotNull(exercise.code, "아직 안 모은 카드").joinToString(", ")
+    }
     Box(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = if (collected) "$name, ${exercise.bodyPart.label}, 모은 카드" else "$name, 아직 안 모은 카드"
-            },
+            .clearAndSetSemantics { contentDescription = description },
     ) {
         if (!collected) CardBack(Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().then(if (collected) Modifier.background(Color.White) else Modifier)) {
             Box(Modifier.fillMaxWidth().aspectRatio(4f / 5f)) {
                 if (collected) {
                     PhotoFill(DfPhoto.move(exercise.id), Modifier.matchParentSize(), alignment = Alignment.TopCenter, maxSidePx = 360)
+                } else {
+                    Text(
+                        "?",
+                        color = Color.White.copy(alpha = 0.3f),
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
                 }
                 exercise.code?.let { code ->
                     Text(
@@ -285,16 +299,16 @@ private fun CollectionCard(exercise: Exercise, collected: Boolean, onClick: () -
                 }
             }
             Column(Modifier.fillMaxWidth().height(62.dp).padding(start = 9.dp, end = 9.dp, top = 8.dp)) {
-                Text(
-                    exercise.title,
-                    color = if (collected) DfColor.Ink else Color.White,
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
                 if (collected) {
+                    Text(
+                        exercise.title,
+                        color = DfColor.Ink,
+                        fontSize = 13.sp,
+                        lineHeight = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                         exercise.bodyPart.label,
                         color = DfColor.Mute,

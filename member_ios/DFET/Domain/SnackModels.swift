@@ -183,6 +183,12 @@ struct Routine: Sendable, Hashable {
 
     var minutes: Int { max(1, Int((Double(totalSeconds) / 60).rounded())) }
 
+    /// "2분 30초": 반올림하지 않은 전체 시간(플레이어에 보이는 시간과 같다).
+    var durationText: String {
+        let m = totalSeconds / 60, s = totalSeconds % 60
+        return s == 0 ? "\(m)분" : m == 0 ? "\(s)초" : "\(m)분 \(s)초"
+    }
+
     /// 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다.
     static func single(_ exercise: Exercise) -> Routine {
         Routine(id: exercise.id, title: exercise.title, restSeconds: 0,

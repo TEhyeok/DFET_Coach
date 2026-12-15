@@ -23,13 +23,6 @@ struct SlotState: Identifiable, Sendable, Equatable {
     var id: SnackSlot { plan.slot }
 }
 
-/// 홈 위 큰 인사말 두 줄. 둘째 줄의 `highlight`만 라임색이다.
-struct HomeGreeting: Equatable, Sendable {
-    let title: String
-    let highlight: String
-    let rest: String
-}
-
 /// 오늘 상태 계산. 화면·플랫폼과 무관한 순수 로직이라 Android `TodayPlanner.kt`와 같은 규칙을 따른다.
 ///
 /// 규칙
@@ -69,25 +62,25 @@ enum TodayPlanner {
         states.first { $0.plan.time > now && $0.status != .done }?.plan
     }
 
-    /// 홈 인사말: 지금 할 스낵 → 다음 스낵 → 오늘 다 함 → 오늘 스낵 없음.
-    static func greeting(states: [SlotState]) -> HomeGreeting {
-        if let hero = hero(in: states) {
-            let plan = hero.plan
-            let title = hero.status == .now
-                ? "\(plan.slot.label) 스낵 시간이에요"
-                : "\(plan.slot.label) 스낵은 \(plan.time.text)에 해요"
-            return HomeGreeting(title: title, highlight: "\(plan.routine.minutes)분", rest: "만 움직여요")
-        }
-        if states.isEmpty {
-            return HomeGreeting(title: "오늘 정해진 스낵이 없어요", highlight: "라이브러리", rest: "에서 골라 봐요")
-        }
-        let done = states.filter { $0.status == .done }.count
-        return HomeGreeting(title: "오늘 스낵을 마쳤어요", highlight: "\(done)번", rest: " 움직였어요")
+    /// 홈 스낵 카드에서 처음 보여 줄 시간대: 지금 할 것 → 다음 것 → 마지막 카드.
+    static func focusSlot(in states: [SlotState]) -> SnackSlot? {
+        hero(in: states)?.plan.slot ?? states.last?.plan.slot
     }
 
-    /// 오늘의 스낵 카드 위 "오늘의 스낵 · 2/3": 오늘 시간대 중 몇 번째인지.
-    static func heroCaption(states: [SlotState]) -> String? {
-        guard let hero = hero(in: states), let index = states.firstIndex(of: hero) else { return nil }
-        return "오늘의 스낵 · \(index + 1)/\(states.count)"
+    /// 홈 큰 제목 "6주차 화요일": 편성에서 몇 주차인지와 요일.
+    static func programTitle(dateKey: String, program: SnackProgram) -> String? {
+        guard let index = program.dayIndex(dateKey: dateKey) else { return nil }
+        let weekday = SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]
+        return "\(index / 7 + 1)주차 \(weekday)요일"
+    }
+
+    /// 홈 스낵 카드의 한 줄 안내(시작 버튼 위).
+    static func cardLine(_ state: SlotState) -> String {
+        switch state.status {
+        case .done: "오늘 이 스낵은 했어요."
+        case .now: "지금 할 시간이에요."
+        case .upcoming: "\(state.plan.time.text)에 할 스낵이에요."
+        case .missed: "시간이 지났지만 지금 해도 돼요."
+        }
     }
 }

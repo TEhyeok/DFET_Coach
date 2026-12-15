@@ -42,11 +42,6 @@ struct LibraryView: View {
                 )
             }
             .task { await model.load() }
-            .onChange(of: router.pendingFavoritesOnly, initial: true) { _, pending in
-                guard pending else { return }
-                model.filter.favoritesOnly = true
-                router.pendingFavoritesOnly = false
-            }
             // 완료 화면의 '홈으로': 열어 둔 동작 상세를 닫는다.
             .onChange(of: router.homeRequests) { path = [] }
             .dfTabBar()

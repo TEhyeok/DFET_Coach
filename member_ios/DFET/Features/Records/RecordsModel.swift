@@ -63,7 +63,10 @@ final class RecordsModel {
             if catalog.isEmpty { catalog = try await repository.exercises() }
             if sessions.isEmpty { sessions = try await repository.sessions() }
             recentLogs = try await repository.logs(from: DayKey.plusDays(todayKey, -(SnackStats.lookbackDays - 1)), to: todayKey)
-            monthLogs = try await repository.logs(from: RecordsCalendar.firstDay(month), to: RecordsCalendar.lastDay(month))
+            let shown = month
+            let logs = try await repository.logs(from: RecordsCalendar.firstDay(shown), to: RecordsCalendar.lastDay(shown))
+            // 읽는 사이 다른 달로 옮겼으면(홈에서 지난달 날짜를 누름) 그 달 기록을 덮지 않는다.
+            if month == shown { monthLogs = logs }
             loadError = nil
         } catch {
             loadError = "기록을 불러오지 못했어요. 인터넷 연결을 확인하고 아래로 당겨 주세요."
@@ -85,6 +88,25 @@ final class RecordsModel {
         }
         guard month == next else { return }
         selectedKey = RecordsCalendar.defaultDay(month: next, todayKey: todayKey, doneDays: SnackStats.doneDays(monthLogs))
+    }
+
+    /// 홈 주간 달력에서 누른 날을 연다. 다른 달이면 그 달을 읽고 고른다. 앞으로 올 날은 열지 않는다.
+    func show(_ key: String) async {
+        guard key <= todayKey else { return }
+        let target = RecordsCalendar.month(of: key)
+        if target != month {
+            month = target
+            monthLogs = []
+            do {
+                let logs = try await repository.logs(from: RecordsCalendar.firstDay(target), to: RecordsCalendar.lastDay(target))
+                guard month == target else { return }
+                monthLogs = logs
+                loadError = nil
+            } catch {
+                loadError = "기록을 불러오지 못했어요. 인터넷 연결을 확인하고 아래로 당겨 주세요."
+            }
+        }
+        selectedKey = key
     }
 
     /// 앞으로 올 날은 고르지 않는다.

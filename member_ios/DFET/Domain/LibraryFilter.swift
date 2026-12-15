@@ -32,27 +32,6 @@ enum LibraryTab: String, CaseIterable, Sendable {
         case .duration: "시간별"
         }
     }
-
-    /// 홈 즐겨찾기의 짧은 이름.
-    var shortLabel: String {
-        switch self {
-        case .bodyPart: "부위"
-        case .situation: "상황"
-        case .duration: "시간"
-        }
-    }
-
-    /// 홈 즐겨찾기를 이 기준으로 줄 세운다. 같으면 이름순.
-    func sorted(_ exercises: [Exercise]) -> [Exercise] {
-        func key(_ e: Exercise) -> Int {
-            switch self {
-            case .bodyPart: BodyPart.allCases.firstIndex(of: e.bodyPart) ?? 0
-            case .situation: e.tags.compactMap { ExerciseTag.allCases.firstIndex(of: $0) }.min() ?? ExerciseTag.allCases.count
-            case .duration: e.durationSeconds
-            }
-        }
-        return exercises.sorted { (key($0), $0.title) < (key($1), $1.title) }
-    }
 }
 
 /// 운동 목록 거르기. Android `LibraryFilter.kt`와 같은 규칙이다. 조건은 모두 AND.

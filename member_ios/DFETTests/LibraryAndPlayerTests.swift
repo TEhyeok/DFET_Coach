@@ -38,14 +38,6 @@ final class ExerciseCatalogTests: XCTestCase {
         }
         XCTAssertNil(DFPhoto.image(DFPhoto.move("new-move")), "사진이 없는 운동은 남색 자리 표시")
     }
-
-    func testHomePhotoFollowsTimeOfDay() {
-        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 6, minute: 0)), "hero-home-morning.jpg")
-        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 10, minute: 59)), "hero-home-morning.jpg")
-        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 11, minute: 0)), "hero-home-lunch.jpg")
-        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 14, minute: 59)), "hero-home-lunch.jpg")
-        XCTAssertEqual(DFPhoto.home(at: ClockTime(hour: 15, minute: 0)), "hero-home-afternoon.jpg")
-    }
 }
 
 final class LibraryFilterTests: XCTestCase {
@@ -88,15 +80,6 @@ final class LibraryFilterTests: XCTestCase {
     func testSwitchingTabsClearsChipsButKeepsQueryAndFavorites() {
         let filter = LibraryFilter(query: "스쿼트", bodyPart: .lowerBody, tag: .quiet, favoritesOnly: true)
         XCTAssertEqual(filter.withoutChips, LibraryFilter(query: "스쿼트", favoritesOnly: true))
-    }
-
-    func testFavoritesSortByTab() {
-        let picked = all.filter { ["march-in-place", "calf-raise", "neck-shoulder-stretch"].contains($0.id) }
-        XCTAssertEqual(LibraryTab.bodyPart.sorted(picked).map(\.id), ["neck-shoulder-stretch", "calf-raise", "march-in-place"])
-        // 시간: 1분 둘은 이름순(목 옆 늘리기, 발뒤꿈치 들기) → 3분(제자리 걷기)
-        XCTAssertEqual(LibraryTab.duration.sorted(picked).map(\.id), ["neck-shoulder-stretch", "calf-raise", "march-in-place"])
-        // 상황: 자리에서(목 옆 늘리기) → 조용히는 이름순(발뒤꿈치 들기, 제자리 걷기)
-        XCTAssertEqual(LibraryTab.situation.sorted(picked).map(\.id), ["neck-shoulder-stretch", "calf-raise", "march-in-place"])
     }
 
     @MainActor

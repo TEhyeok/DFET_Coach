@@ -110,6 +110,26 @@ final class RecordsModelTests: XCTestCase {
         XCTAssertEqual(model.month, "2027-03")
     }
 
+    func testShowOpensADayFromTheHomeWeekEvenInTheLastMonth() async {
+        // 2027-04-01(목): 이번 주 월요일은 3월 29일이다.
+        let april = DayKey.date("2027-04-01", at: ClockTime(hour: 12, minute: 0))
+        let store = PreviewSnackRepository(settings: InMemoryAlarmSettingsStore(AlarmSettings(enabled: true)),
+                                           seedDays: { $0 >= "2027-03-29" && $0 <= "2027-04-01" })
+        let model = RecordsModel(repository: store, now: { april })
+        await model.load()
+        XCTAssertEqual(model.month, "2027-04")
+        await model.show("2027-03-29")
+        XCTAssertEqual(model.month, "2027-03")
+        XCTAssertEqual(model.selectedKey, "2027-03-29")
+        XCTAssertEqual(model.entries.count, 1)
+        // 앞으로 올 날은 열지 않는다.
+        await model.show("2027-04-02")
+        XCTAssertEqual(model.selectedKey, "2027-03-29")
+        await model.show("2027-04-01")
+        XCTAssertEqual(model.month, "2027-04")
+        XCTAssertEqual(model.selectedKey, "2027-04-01")
+    }
+
     func testFeelingIsSavedOnTheSameRecord() async throws {
         let store = repository()
         let model = RecordsModel(repository: store, now: { [noon] in noon })

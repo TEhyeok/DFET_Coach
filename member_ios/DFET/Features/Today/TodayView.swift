@@ -1,80 +1,59 @@
 import SwiftUI
 
-/// 회원 #3 홈. GetSet 시안: 어두운 위쪽(시간대 사진, 인사말·시간대) → 오늘의 스낵 카드(바로 시작) → 나의 즐겨찾기.
+/// 회원 #3 홈. 맨 위에 이번 주 달력, 그 아래 큰 제목(편성 몇 주차), 시간대별 스낵 카드를 옆으로 넘긴다.
+/// 카드 위쪽은 그 스낵 동작들의 사진 카드 묶음이다. 밝은 화면이라 강조는 잉크 버튼 하나.
 struct TodayView: View {
     @State var model: TodayModel
     @Environment(AppRouter.self) private var router
-    @State private var path: [Exercise] = []
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    greeting
-                        .padding(.horizontal, 24)
-                        .padding(.top, 6)
-                        // 카드가 없으면 비스듬한 아래 변이 시간대 칸에 걸리지 않게 더 띄운다.
-                        .padding(.bottom, model.hero == nil ? 46 : 26)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(alignment: .top) {
-                            // 오늘의 스낵 카드가 있을 때만 인사말 아래로 64pt 더 내려와 카드 윗부분이 어두운 면에 걸친다.
-                            HomeBackdrop(photo: DFPhoto.home(at: model.now))
-                                .padding(.bottom, model.hero == nil ? 0 : -64)
-                        }
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let error = model.loadError {
-                            Text(error).font(.system(size: 14)).foregroundStyle(DFColor.mute)
-                                .padding(16)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
-                        }
-                        if let hero = model.hero { heroCard(hero) }
-                        if !model.alarmsOn { alarmsOffRow.padding(.top, 12) }
-                        favoritesSection.padding(.top, 30)
+                    header
+                        .padding(.leading, 24)
+                        .padding(.trailing, 12)
+                    weekStrip
+                        .padding(.horizontal, 12)
+                        .padding(.top, 10)
+                    Rectangle().fill(DFColor.line).frame(height: 1)
+                        .padding(.top, 12)
+                    if let title = model.programTitle {
+                        Text(title)
+                            .font(.system(size: 24, weight: .black))
+                            .kerning(-0.6)
+                            .foregroundStyle(DFColor.ink)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 22)
+                            .accessibilityAddTraits(.isHeader)
                     }
-                    .padding(.horizontal, 20)
+                    if let error = model.loadError {
+                        Text(error).font(.system(size: 14)).foregroundStyle(DFColor.mute)
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+                            .padding(.horizontal, 20)
+                            .padding(.top, 14)
+                    }
+                    cards.padding(.top, 4)
+                    if !model.alarmsOn {
+                        alarmsOffRow
+                            .padding(.horizontal, 20)
+                            .padding(.top, 8)
+                    }
                 }
                 .padding(.bottom, 24)
-                // 내용 뒤는 흰색: 스크롤 바탕(위로 당길 때 보이는 위쪽 절반 남색)이 카드·즐겨찾기 뒤로 비치지 않게 한다.
-                .background(Color.white)
             }
             .scrollIndicators(.hidden)
-            // 위로 당겨도 어두운 면이 이어진다.
-            .background {
-                VStack(spacing: 0) {
-                    DFColor.navyTop
-                    Color.white
-                }
+            .background(Color.white)
+            // 내비게이션 막대가 없어 위로 밀린 내용이 상태 표시줄 밑으로 지나간다. 그 자리를 흰색으로 덮는다.
+            .overlay(alignment: .top) {
+                Color.white
+                    .ignoresSafeArea(edges: .top)
+                    .frame(height: 0)
             }
-            .toolbar {
-                // iOS 26은 왼쪽·오른쪽 항목을 유리 단추에 넣어 글자 로고가 "D..."로 잘린다. 제목 자리(가운데)에 둔다.
-                ToolbarItem(placement: .principal) { DFLogo() }
-            }
-            .plainTrailingToolbarItem {
-                NavigationLink {
-                    MeView()
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(.white)
-                }
-                .accessibilityLabel("내 정보")
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(DFColor.navyTop, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .navigationDestination(for: Exercise.self) { exercise in
-                ExerciseDetailView(
-                    exercise: exercise,
-                    isFavorite: model.isFavorite(exercise),
-                    setFavorite: { on in await model.setFavorite(exercise, on) },
-                    onStart: { router.startPlayer(date: model.dateKey, exerciseID: exercise.id) }
-                )
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .task(id: [router.playerClosed, router.alarmSettingsClosed]) { await model.load() }
-            // 완료 화면의 '홈으로': 즐겨찾기에서 열어 둔 동작 상세를 닫는다.
-            .onChange(of: router.homeRequests) { path = [] }
             .refreshable { await model.load() }
             .dfTabBar()
         }
@@ -82,119 +61,131 @@ struct TodayView: View {
 
     // MARK: 위쪽
 
-    private var greeting: some View {
-        let greeting = model.greeting
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(model.dateTitle)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(DFColor.onNavyMuted)
-            (Text(greeting.title + "\n")
-                + Text(greeting.highlight).foregroundStyle(DFColor.lime)
-                + Text(greeting.rest))
-                .font(.system(size: 28, weight: .black))
-                .kerning(-0.8)
-                .lineSpacing(2)
-                .foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 6)
-                .accessibilityAddTraits(.isHeader)
-            if !model.states.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(model.states) { slotPill($0) }
-                }
-                .padding(.top, 14)
-            }
-        }
-    }
-
-    private func slotPill(_ state: SlotState) -> some View {
-        let now = state.status == .now
-        return HStack(spacing: 5) {
-            ZStack {
-                switch state.status {
-                case .done:
-                    Circle().fill(DFColor.lime)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundStyle(DFColor.ink)
-                case .now:
-                    Circle().stroke(DFColor.ink, lineWidth: 1.5)
-                    Circle().fill(DFColor.ink).frame(width: 7, height: 7)
-                case .upcoming, .missed:
-                    Circle().fill(Color.white.opacity(0.13))
-                }
-            }
-            .frame(width: 16, height: 16)
-            Text(state.plan.time.text)
-                .font(.system(size: 12, weight: .semibold))
-                .monospacedDigit()
-        }
-        .padding(.leading, 6)
-        .padding(.trailing, 10)
-        .padding(.vertical, 5)
-        .foregroundStyle(now ? DFColor.ink : DFColor.onNavyMuted)
-        .background(now ? Color.white : Color.white.opacity(0.08), in: Capsule())
-        .opacity(state.status == .missed ? 0.55 : 1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(state.plan.slot.label) \(state.plan.time.text) \(state.status.label)")
-    }
-
-    // MARK: 오늘의 스낵 카드
-
-    private func heroCard(_ state: SlotState) -> some View {
-        let routine = state.plan.routine
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let caption = model.heroCaption {
-                        Text(caption)
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(DFColor.lime)
-                    }
-                    Text(routine.title)
-                        .font(.system(size: 22, weight: .black))
-                        .foregroundStyle(.white)
-                }
-                Spacer(minLength: 0)
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("\(routine.minutes)").font(.system(size: 56, weight: .black)).monospacedDigit()
-                    Text("분").font(.system(size: 18, weight: .bold))
-                }
-                .foregroundStyle(DFColor.lime)
-                .padding(.top, -8)
-                .accessibilityElement(children: .combine)
-            }
-            HStack(spacing: 8) {
-                ForEach(Array(routine.moves.enumerated()), id: \.offset) { _, move in
-                    moveTile(move.exercise)
-                }
-            }
-            .padding(.top, 14)
-            Button {
-                router.startPlayer(date: model.dateKey, slot: state.plan.slot)
+    private var header: some View {
+        HStack {
+            DFLogo(size: 26, color: DFColor.ink)
+            Spacer()
+            NavigationLink {
+                MeView()
             } label: {
-                Label("바로 시작", systemImage: "play.fill")
+                Image(systemName: "gearshape")
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(DFColor.ink)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(LimeButtonStyle())
-            .padding(.top, 14)
+            .accessibilityLabel("내 정보")
         }
-        .padding(EdgeInsets(top: 20, leading: 20, bottom: 18, trailing: 20))
-        .background(DFGradient.heroCard, in: RoundedRectangle(cornerRadius: DFRadius.hero))
-        .shadow(color: DFColor.deep.opacity(0.45), radius: 20, x: 0, y: 14)
     }
 
-    private func moveTile(_ exercise: Exercise) -> some View {
-        VStack(spacing: 6) {
-            PhotoFill(name: DFPhoto.move(exercise.id))
-                .aspectRatio(4 / 5, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            Text(exercise.title)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(DFColor.onDark)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+    /// 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 라임 원. 누르면 기록 탭에서 그날을 연다.
+    private var weekStrip: some View {
+        HStack(spacing: 0) {
+            ForEach(model.week, id: \.key) { day in
+                let future = day.key > model.dateKey
+                Button {
+                    router.showRecords(day: day.key)
+                } label: {
+                    VStack(spacing: 6) {
+                        Text(day.label)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(DFColor.mute)
+                        dayNumber(day, future: future)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(future)
+                .accessibilityLabel(dayLabel(day))
+            }
         }
+    }
+
+    private func dayNumber(_ day: SnackStats.Day, future: Bool) -> some View {
+        Text("\(Self.dayOfMonth(day.key))")
+            .font(.system(size: 16, weight: day.isToday ? .black : .semibold))
+            .monospacedDigit()
+            .foregroundStyle(day.isToday ? Color.white : future ? DFColor.tabInactive : DFColor.ink)
+            .frame(width: 34, height: 34)
+            .background {
+                if day.isToday {
+                    Circle().fill(DFColor.ink)
+                } else if day.done {
+                    Circle().fill(DFColor.lime)
+                }
+            }
+            .overlay {
+                if day.isToday {
+                    ZStack {
+                        Circle().stroke(DFColor.line, lineWidth: 3)
+                        Circle()
+                            .trim(from: 0, to: model.todayProgress)
+                            .stroke(DFColor.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    .frame(width: 44, height: 44)
+                }
+            }
+            .frame(width: 46, height: 46)
+    }
+
+    private func dayLabel(_ day: SnackStats.Day) -> String {
+        let date = "\(day.label)요일 \(Self.dayOfMonth(day.key))일"
+        if day.isToday {
+            return "오늘 \(date), 스낵 \(model.states.count)개 중 \(model.completedCount)개를 했어요"
+        }
+        return day.done ? "\(date), 운동했어요" : date
+    }
+
+    private static func dayOfMonth(_ key: String) -> Int { Int(key.suffix(2)) ?? 0 }
+
+    // MARK: 스낵 카드
+
+    @ViewBuilder
+    private var cards: some View {
+        if !model.states.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 12) {
+                    ForEach(model.states) { state in
+                        SnackCard(state: state) {
+                            router.startPlayer(date: model.dateKey, slot: state.plan.slot)
+                        }
+                        .containerRelativeFrame(.horizontal)
+                    }
+                }
+                .scrollTargetLayout()
+                // 카드 그림자가 잘리지 않게 위아래로 띄운다.
+                .padding(.vertical, 14)
+            }
+            .contentMargins(.horizontal, 32, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $model.focusedSlot)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+        } else if model.loaded {
+            emptyCard
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+        }
+    }
+
+    private var emptyCard: some View {
+        VStack(spacing: 8) {
+            Text("오늘 정해진 스낵이 없어요")
+                .font(.system(size: 18, weight: .black))
+                .foregroundStyle(DFColor.ink)
+            Text("라이브러리에서 해 볼 동작을 골라 봐요.")
+                .font(.system(size: 14))
+                .foregroundStyle(DFColor.mute)
+            Button("라이브러리 보기") { router.selectedTab = .library }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 10)
+        }
+        .padding(20)
         .frame(maxWidth: .infinity)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: DFRadius.hero))
+        .overlay { RoundedRectangle(cornerRadius: DFRadius.hero).strokeBorder(DFColor.line) }
     }
 
     private var alarmsOffRow: some View {
@@ -216,115 +207,147 @@ struct TodayView: View {
         }
         .buttonStyle(.plain)
     }
+}
 
-    // MARK: 나의 즐겨찾기
+/// 시간대 스낵 카드 한 장: 동작 사진 묶음, 시간대·스낵 이름과 상태, 동작 칸, 시간, 한 줄 안내, 시작 버튼.
+private struct SnackCard: View {
+    let state: SlotState
+    let start: () -> Void
 
-    private var favoritesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("나의 즐겨찾기")
-                    .font(.system(size: 18, weight: .black))
-                    .foregroundStyle(DFColor.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("전체 보기") { router.showFavorites() }
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(DFColor.mute)
+    var body: some View {
+        let routine = state.plan.routine
+        let done = state.status == .done
+        VStack(alignment: .leading, spacing: 0) {
+            MoveDeck(exercises: routine.moves.map(\.exercise))
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(state.plan.slot.label) 스낵 · \(state.plan.time.text)")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(DFColor.mute)
+                    Text(routine.title)
+                        .font(.system(size: 21, weight: .black))
+                        .kerning(-0.4)
+                        .foregroundStyle(DFColor.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 0)
+                StatusChip(status: state.status)
             }
-            if model.favorites.isEmpty {
-                Text("라이브러리에서 하트를 누른 동작이 여기에 모여요.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(DFColor.mute)
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
-            } else {
-                SegmentedPills(selection: $model.favoriteOrder)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(model.sortedFavorites) { exercise in
-                        NavigationLink(value: exercise) { LibraryCard(exercise: exercise) }
-                            .buttonStyle(.plain)
+            .padding(.top, 16)
+            // 동작마다 한 칸. 다 하면 모두 찬다.
+            HStack(spacing: 4) {
+                ForEach(routine.moves.indices, id: \.self) { _ in
+                    Capsule().fill(done ? DFColor.ink : DFColor.line).frame(height: 6)
+                }
+            }
+            .padding(.top, 14)
+            .accessibilityHidden(true)
+            HStack {
+                Text(done ? "다 했어요" : "시작 전")
+                Spacer()
+                Text("\(routine.durationText) · 동작 \(routine.moves.count)개")
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(DFColor.mute)
+            .padding(.top, 8)
+            Rectangle().fill(DFColor.line).frame(height: 1)
+                .padding(.top, 16)
+            Text(TodayPlanner.cardLine(state))
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(DFColor.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 16)
+            Button(done ? "한 번 더 하기" : "바로 시작", action: start)
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 14)
+        }
+        .padding(18)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: DFRadius.hero))
+        .overlay { RoundedRectangle(cornerRadius: DFRadius.hero).strokeBorder(DFColor.line) }
+        .shadow(color: DFColor.ink.opacity(0.07), radius: 16, x: 0, y: 6)
+    }
+}
+
+/// 카드 오른쪽 위 상태: 지금은 잉크, 완료는 라임, 예정·지나감은 회색.
+private struct StatusChip: View {
+    let status: SlotStatus
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if status == .done {
+                Image(systemName: "checkmark").font(.system(size: 10, weight: .black))
+            }
+            Text(status.label)
+        }
+        .font(.system(size: 12, weight: .bold))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .foregroundStyle(status == .now ? Color.white : status == .done ? DFColor.ink : DFColor.chipMutedText)
+        .background(status == .now ? DFColor.ink : status == .done ? DFColor.lime : DFColor.chipMuted, in: Capsule())
+    }
+}
+
+/// 스낵 동작 사진 카드 묶음(모아 둔 카드처럼 겹쳐 쌓는다). 첫 동작은 사진과 이름이 다 보이고,
+/// 뒤 동작들은 오른쪽으로 겹쳐 쌓여 사진 가운데 띠만 보인다. 높이는 너비의 3/4.
+struct MoveDeck: View {
+    let exercises: [Exercise]
+    /// 뒤 카드가 앞 카드 밑으로 들어가는 너비.
+    private let overlap: CGFloat = 14
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let front = (width * 0.48).rounded()
+            let photoHeight = (front * 5 / 4).rounded()
+            let labelHeight = geo.size.height - photoHeight
+            // 동작이 적으면 띠가 앞 카드만큼 넓어지지 않게 한다.
+            let slice = min((width - front) / CGFloat(max(exercises.count - 1, 1)), front - overlap)
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(exercises.enumerated()), id: \.offset) { index, exercise in
+                    if index == 0 {
+                        card(exercise, width: front, photoHeight: photoHeight, labelHeight: labelHeight, label: true)
+                            .zIndex(Double(exercises.count))
+                    } else {
+                        card(exercise, width: slice + overlap, photoHeight: photoHeight, labelHeight: labelHeight, label: false)
+                            .offset(x: front - overlap + slice * CGFloat(index - 1))
+                            .zIndex(Double(exercises.count - index))
                     }
                 }
             }
         }
+        .aspectRatio(4 / 3, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("동작 \(exercises.count)개: " + exercises.map(\.title).joined(separator: ", "))
     }
-}
 
-private extension View {
-    /// 내비게이션 막대 오른쪽 단추를 흰 아이콘만으로 둔다. iOS 26은 막대 단추에 유리 바탕을 씌우는데,
-    /// 그 색이 뒤 내용에 따라 어둡게·밝게 바뀌어 남색 막대 위에서 들쭉날쭉해 보인다(Android도 아이콘만 있다).
-    /// 유리 바탕 끄기는 iOS 26 SDK(Swift 6.2)에만 있어 그보다 낮은 Xcode에서는 그대로 둔다.
-    @ViewBuilder
-    func plainTrailingToolbarItem<Item: View>(@ViewBuilder _ content: () -> Item) -> some View {
-        let item = content()
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            toolbar {
-                ToolbarItem(placement: .topBarTrailing) { item }
-                    .sharedBackgroundVisibility(.hidden)
-            }
-        } else {
-            toolbar { ToolbarItem(placement: .topBarTrailing) { item } }
-        }
-        #else
-        toolbar { ToolbarItem(placement: .topBarTrailing) { item } }
-        #endif
-    }
-}
-
-/// 홈 위쪽 어두운 면: 시간대 사진(없으면 남색 그라데이션)에 남색 막을 덮어 흰 글자가 잘 읽힌다. 아래 변은 비스듬하다.
-struct HomeBackdrop: View {
-    let photo: String
-
-    var body: some View {
-        // 사진은 overlay로 얹어 크기에 영향을 주지 않게 한다. 인물은 오른쪽에 있다.
-        DFGradient.homeTop
-            .overlay(alignment: .trailing) {
-                if let image = DFPhoto.image(photo) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .allowsHitTesting(false)
-                    // 인사말이 있는 왼쪽은 짙게, 인물 쪽은 옅게.
-                    LinearGradient(stops: [.init(color: DFColor.navyTop.opacity(0.92), location: 0),
-                                           .init(color: DFColor.navyTop.opacity(0.6), location: 0.55),
-                                           .init(color: DFColor.deep.opacity(0.25), location: 1)],
-                                   startPoint: .leading, endPoint: .trailing)
-                    // 위쪽은 내비게이션 막대 색으로 녹여 이어지게 한다.
-                    LinearGradient(colors: [DFColor.navyTop, DFColor.navyTop.opacity(0)],
-                                   startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.15))
+    private func card(_ exercise: Exercise, width: CGFloat, photoHeight: CGFloat, labelHeight: CGFloat,
+                      label: Bool) -> some View {
+        VStack(spacing: 0) {
+            PhotoFill(name: DFPhoto.move(exercise.id))
+                .frame(width: width, height: photoHeight)
+            VStack(spacing: 2) {
+                if label {
+                    Text(exercise.title)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(DFColor.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text(exercise.bodyPart.label)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(DFColor.mute)
                 }
             }
-            .clipShape(SlantedBottom(slant: 46))
-            .accessibilityHidden(true)
-    }
-}
-
-/// 둥근 바탕 위 세 칸 고르기(부위·상황·시간). 고른 칸은 잉크색.
-struct SegmentedPills: View {
-    @Binding var selection: LibraryTab
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(LibraryTab.allCases, id: \.self) { tab in
-                let on = selection == tab
-                Button {
-                    selection = tab
-                } label: {
-                    Text(tab.shortLabel)
-                        .font(.system(size: 14, weight: on ? .bold : .medium))
-                        .foregroundStyle(on ? Color.white : DFColor.mute)
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(on ? DFColor.ink : Color.clear, in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? [.isSelected] : [])
-            }
+            .padding(.horizontal, 6)
+            .frame(width: width, height: labelHeight)
+            .background(Color.white)
         }
-        .padding(4)
-        .background(DFColor.background, in: Capsule())
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(DFColor.line) }
+        // 밝은 스튜디오 사진끼리 겹쳐도 카드 경계가 보이게 오른쪽(아래 카드 쪽)으로 옅은 그림자.
+        .shadow(color: DFColor.ink.opacity(0.10), radius: 3, x: 2, y: 0)
     }
 }
 

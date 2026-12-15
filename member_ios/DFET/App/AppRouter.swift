@@ -19,9 +19,9 @@ final class AppRouter {
     var alarmSettingsClosed = 0
     /// 완료 화면의 '알림 받기': 플레이어가 다 닫힌 뒤 알림 설정을 연다.
     var alarmSettingsAfterPlayer = false
-    /// 홈 즐겨찾기 '전체 보기': 라이브러리가 즐겨찾기만 보이게 열리면 끈다.
-    var pendingFavoritesOnly = false
-    /// 완료 화면의 '홈으로'를 누를 때마다 1씩 오른다. 홈·라이브러리가 보고 들어가 있던 동작 상세를 닫는다.
+    /// 홈 주간 달력에서 누른 날. 기록 탭이 그날을 열면 비운다.
+    var pendingRecordsDay: String?
+    /// 완료 화면의 '홈으로'를 누를 때마다 1씩 오른다. 라이브러리가 보고 들어가 있던 동작 상세를 닫는다.
     private(set) var homeRequests = 0
 
     func open(_ url: URL) {
@@ -42,12 +42,13 @@ final class AppRouter {
         player = PlayerRequest(date: date, target: .exercise(exerciseID), source: .library)
     }
 
-    func showFavorites() {
-        pendingFavoritesOnly = true
-        selectedTab = .library
+    /// 홈 주간 달력의 날짜: 기록 탭에서 그날을 고른다.
+    func showRecords(day: String) {
+        pendingRecordsDay = day
+        selectedTab = .records
     }
 
-    /// 완료 화면의 '홈으로': 라이브러리·즐겨찾기에서 연 운동이어도 홈 첫 화면으로 간다.
+    /// 완료 화면의 '홈으로': 라이브러리에서 연 운동이어도 홈 첫 화면으로 간다.
     func goHome() {
         selectedTab = .today
         homeRequests += 1

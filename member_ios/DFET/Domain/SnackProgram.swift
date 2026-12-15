@@ -8,12 +8,16 @@ struct SnackProgram: Decodable, Sendable, Equatable {
     let startDate: String
     let days: [[SnackSlot: String]]
 
+    /// 그날이 편성의 몇 번째 날인지(0부터, 끝나면 처음부터 다시). 편성이 비었으면 nil.
+    func dayIndex(dateKey: String) -> Int? {
+        guard !days.isEmpty else { return nil }
+        let n = days.count
+        return ((DayKey.daysBetween(startDate, dateKey) % n) + n) % n
+    }
+
     /// 그날 시간대별 스낵(동작 묶음) ID.
     func sessionIDs(dateKey: String) -> [SnackSlot: String] {
-        guard !days.isEmpty else { return [:] }
-        let n = days.count
-        let index = ((DayKey.daysBetween(startDate, dateKey) % n) + n) % n
-        return days[index]
+        dayIndex(dateKey: dateKey).map { days[$0] } ?? [:]
     }
 
     private struct File: Decodable {

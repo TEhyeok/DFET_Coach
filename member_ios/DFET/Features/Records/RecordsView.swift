@@ -40,6 +40,12 @@ struct RecordsView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task(id: router.playerClosed) { await model.load() }
+            // 홈 주간 달력에서 누른 날.
+            .onChange(of: router.pendingRecordsDay, initial: true) { _, day in
+                guard let day else { return }
+                router.pendingRecordsDay = nil
+                Task { await model.show(day) }
+            }
             .refreshable { await model.load() }
             .dfTabBar()
         }

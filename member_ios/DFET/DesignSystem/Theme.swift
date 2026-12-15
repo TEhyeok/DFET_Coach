@@ -91,21 +91,6 @@ extension Color {
     }
 }
 
-/// 아래 변이 오른쪽으로 올라가는 사각형(홈 위쪽 어두운 면).
-struct SlantedBottom: Shape {
-    var slant: CGFloat = 46
-
-    func path(in rect: CGRect) -> Path {
-        Path { p in
-            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - slant))
-            p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-            p.closeSubpath()
-        }
-    }
-}
-
 /// "D-FET." 글자 로고(점은 라임).
 struct DFLogo: View {
     var size: CGFloat = 22

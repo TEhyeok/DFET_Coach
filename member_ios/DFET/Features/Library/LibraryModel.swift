@@ -52,6 +52,14 @@ final class LibraryModel {
     /// 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록).
     var doneCount: Int { logs.filter(\.completed).count }
 
+    /// 모은 카드: 한 번이라도 마친 동작(스낵 안에서 한 동작도 든다).
+    var collectedIDs: Set<String> {
+        Set(SnackInsights.collected(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all).map(\.id))
+    }
+
+    /// 전체 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것.
+    var sections: [LibraryIndex.Section] { LibraryIndex.sections(visible) }
+
     /// 보관함 목록(동작 목록 순서).
     func exercises(in list: StorageList) -> [Exercise] {
         switch list {

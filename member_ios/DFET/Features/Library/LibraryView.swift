@@ -15,12 +15,14 @@ enum LibrarySection: CaseIterable {
 /// 라이브러리 안에서 들어가는 화면.
 enum LibraryRoute: Hashable {
     case exercise(Exercise)
+    case pack(ExercisePack)
     case records
     case list(StorageList)
 }
 
 /// 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
-/// 동작은 GetSet 시안(검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드), 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작).
+/// 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 전체 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록).
+/// 검색어를 넣거나 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작).
 struct LibraryView: View {
     @State var model: LibraryModel
     /// 보관함의 '운동 기록'을 열 때마다 새로 만든다.
@@ -37,9 +39,17 @@ struct LibraryView: View {
                     switch section {
                     case .moves:
                         searchRow.padding(.top, 16)
-                        tabs.padding(.top, 18)
+                        if !model.filter.isSearching, !model.all.isEmpty {
+                            packs.padding(.top, 24)
+                        }
+                        Text(listTitle)
+                            .font(.system(size: 20, weight: .heavy))
+                            .foregroundStyle(DFColor.ink)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.top, 28)
+                        tabs.padding(.top, 10)
                         chips.padding(.top, 14)
-                        grid.padding(.top, 14)
+                        list.padding(.top, 4)
                     case .storage:
                         storage.padding(.top, 16)
                     }
@@ -65,6 +75,8 @@ struct LibraryView: View {
                         setFavorite: { on in await model.setFavorite(exercise, on) },
                         onStart: { router.startPlayer(date: model.dateKey, exerciseID: exercise.id) }
                     )
+                case let .pack(pack):
+                    PackView(pack: pack, exercises: pack.exercises(in: model.all), collected: model.collectedIDs)
                 case .records:
                     RecordsView(model: records())
                 case let .list(list):
@@ -74,7 +86,7 @@ struct LibraryView: View {
             // 탭에 들어올 때·플레이어가 닫힐 때·들어간 화면에서 돌아올 때(느낌을 바꿨을 수 있다) 다시 읽는다.
             .task(id: router.playerClosed) { await model.load() }
             .refreshable { await model.load() }
-            // 완료 화면의 '홈으로': 열어 둔 화면(동작 상세, 운동 기록, 보관함 목록)을 닫는다.
+            // 완료 화면의 '홈으로': 열어 둔 화면(동작 상세, 팩 상세, 운동 기록, 보관함 목록)을 닫는다.
             .onChange(of: router.homeRequests) { path = [] }
             .dfTabBar()
         }
@@ -215,22 +227,56 @@ struct LibraryView: View {
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
+    // MARK: 운동팩
+
+    private var packs: some View {
+        let collected = model.collectedIDs
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("운동팩")
+                .font(.system(size: 20, weight: .heavy))
+                .foregroundStyle(DFColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(ExercisePack.allCases, id: \.self) { pack in
+                let moves = pack.exercises(in: model.all)
+                NavigationLink(value: LibraryRoute.pack(pack)) {
+                    PackCard(pack: pack, total: moves.count, collected: moves.map(\.id).filter { collected.contains($0) })
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: 전체 동작
+
+    /// 거르는 중이면 '찾은 동작 N', 아니면 '전체 동작 N'.
+    private var listTitle: String {
+        model.filter.isActive ? "찾은 동작 \(model.visible.count)" : "전체 동작 \(model.all.count)"
+    }
+
+    /// 거른 동작을 ㄱ~ㅎ 머리글로 묶은 목록. 줄을 누르면 동작 상세, 하트는 바로 즐겨찾기.
     @ViewBuilder
-    private var grid: some View {
+    private var list: some View {
         if let error = model.loadError {
-            Text(error).font(.system(size: 14)).foregroundStyle(DFColor.mute)
+            Text(error).font(.system(size: 14)).foregroundStyle(DFColor.mute).padding(.top, 14)
         } else if model.visible.isEmpty, !model.all.isEmpty {
             Text(model.filter.favoritesOnly ? "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요." : "조건에 맞는 동작이 없어요.")
                 .font(.system(size: 14))
                 .foregroundStyle(DFColor.mute)
-                .padding(.top, 8)
+                .padding(.top, 14)
         }
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            ForEach(model.visible) { exercise in
-                NavigationLink(value: LibraryRoute.exercise(exercise)) {
-                    LibraryCard(exercise: exercise)
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(model.sections, id: \.initial) { section in
+                Text(section.initial)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(DFColor.mute)
+                    .padding(.top, 18)
+                    .padding(.bottom, 4)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(section.exercises) { exercise in
+                    MoveRow(exercise: exercise, isFavorite: model.favorites.contains(exercise.id)) { on in
+                        Task { _ = await model.setFavorite(exercise, on) }
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -280,7 +326,52 @@ struct LibraryView: View {
     }
 }
 
-/// 라이브러리 카드: 동작 사진(4:5, 오른쪽 위에 시간) 아래에 이름과 부위·난이도.
+/// 전체 동작 목록 한 줄: 사진(4:5), 이름, '1분 · 목·어깨', 하트. 줄을 누르면 동작 상세.
+private struct MoveRow: View {
+    let exercise: Exercise
+    let isFavorite: Bool
+    let setFavorite: (Bool) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            NavigationLink(value: LibraryRoute.exercise(exercise)) {
+                HStack(spacing: 12) {
+                    PhotoFill(name: DFPhoto.move(exercise.id), alignment: .top)
+                        .frame(width: 48, height: 60)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(exercise.title)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(DFColor.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Text("\(exercise.durationMinutes)분 · \(exercise.bodyPart.label)")
+                            .font(.system(size: 13))
+                            .foregroundStyle(DFColor.mute)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            Button {
+                setFavorite(!isFavorite)
+            } label: {
+                Image(systemName: isFavorite ? "heart.fill" : "heart")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(isFavorite ? DFColor.ink : DFColor.tabInactive)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 넣기")
+        }
+        .padding(.vertical, 6)
+    }
+}
+
+/// 라이브러리 카드: 동작 사진(4:5, 오른쪽 위에 시간) 아래에 이름과 부위·난이도. 보관함 목록에서 쓴다.
 struct LibraryCard: View {
     let exercise: Exercise
 

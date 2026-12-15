@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kr.co.dfet.coach.domain.AlarmSettings
+import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.domain.Feeling
 import kr.co.dfet.coach.domain.Fixtures
 import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
@@ -24,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 
-/** 라이브러리 보관함과 분석 탭이 기록 전체에서 세는 값. iOS `StorageAndAnalysisTests`와 같은 경우를 검사한다. */
+/** 라이브러리 보관함·운동팩과 분석 탭이 기록 전체에서 세는 값. iOS `StorageAndAnalysisTests`와 같은 경우를 검사한다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StorageAndAnalysisTest {
     private val clock = { Instant.ofEpochSecond(1_805_338_800) } // 2027-03-18(목) 12:00 KST
@@ -70,6 +71,23 @@ class StorageAndAnalysisTest {
         )
         assertEquals(state.all.size - 5, state.exercises(StorageList.UNTRIED).size)
         assertFalse(state.exercises(StorageList.UNTRIED).any { it.id == "chair-squat" })
+    }
+
+    @Test
+    fun packsShowTheCollectedCardsInCatalogOrder() = runTest {
+        val vm = LibraryViewModel(repository(), clock)
+        vm.load()
+        val state = vm.state.value
+        val collected = state.collectedIds
+        assertEquals(5, collected.size)
+        val perPack = ExercisePack.entries.map { pack -> pack.exercises(state.all).map { it.id }.filter { it in collected } }
+        // 몸 깨우기·스트레칭·하체 근력·상체·몸통 근력·걷기·호흡 순서.
+        assertEquals(
+            listOf(listOf("shoulder-roll", "arm-circle", "ankle-circle"), emptyList(), listOf("chair-squat"), emptyList(), listOf("long-exhale")),
+            perPack,
+        )
+        // 전체 동작 목록은 머리글로 묶어도 빠지는 동작이 없다.
+        assertEquals(state.all.size, state.sections.flatMap { it.exercises }.size)
     }
 
     @Test

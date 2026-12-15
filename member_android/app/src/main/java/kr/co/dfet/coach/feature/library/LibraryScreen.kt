@@ -23,10 +23,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -70,6 +72,7 @@ import kr.co.dfet.coach.domain.BodyPart
 import kr.co.dfet.coach.domain.Difficulty
 import kr.co.dfet.coach.domain.DurationRange
 import kr.co.dfet.coach.domain.Exercise
+import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.domain.ExerciseTag
 import kr.co.dfet.coach.domain.LibraryFilter
 import kr.co.dfet.coach.domain.LibraryTab
@@ -81,8 +84,9 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 
 /**
  * 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
- * 동작은 GetSet 시안(검색 → 부위별·상황별·시간별 → 칩 → 두 줄 카드), 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작,
- * 아직 안 해 본 동작). 카드·목록은 같은 탭 안에서 열리고, 운동 기록은 [onRecords]로 탭 위에 연다. iOS `LibraryView`와 같다.
+ * 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 전체 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록). 검색어를 넣거나
+ * 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작).
+ * 동작 상세·팩 상세·보관함 목록은 같은 탭 안에서 열리고, 운동 기록은 [onRecords]로 탭 위에 연다. iOS `LibraryView`와 같다.
  */
 @Composable
 fun LibraryScreen(
@@ -110,12 +114,19 @@ fun LibraryScreen(
         StorageListScreen(list, state.exercises(list), onBack = { viewModel.openList(null) }, onOpen = viewModel::open, modifier = modifier)
         return
     }
+    state.openPack?.let { pack ->
+        BackHandler { viewModel.openPack(null) }
+        PackScreen(pack, pack.exercises(state.all), state.collectedIds, onBack = { viewModel.openPack(null) }, onOpen = viewModel::open, modifier = modifier)
+        return
+    }
     LibraryContent(
         state = state,
         onSection = viewModel::selectSection,
         onTab = viewModel::select,
         onFilter = viewModel::setFilter,
         onOpen = viewModel::open,
+        onFavorite = viewModel::setFavorite,
+        onPack = viewModel::openPack,
         onRecords = { onRecords(viewModel.dateKey) },
         onList = viewModel::openList,
         onRetry = viewModel::load,
@@ -130,40 +141,73 @@ private fun LibraryContent(
     onTab: (LibraryTab) -> Unit,
     onFilter: (LibraryFilter) -> Unit,
     onOpen: (Exercise) -> Unit,
+    onFavorite: (Exercise, Boolean) -> Unit,
+    onPack: (ExercisePack) -> Unit,
     onRecords: () -> Unit,
     onList: (StorageList) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+    LazyColumn(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize().background(Color.White).statusBarsPadding().imePadding(),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { SectionTabs(state.section, onSection, Modifier.padding(top = 12.dp)) }
+        item { SectionTabs(state.section, onSection, Modifier.padding(top = 12.dp)) }
         when (state.section) {
             LibrarySection.MOVES -> {
-                item(span = { GridItemSpan(maxLineSpan) }) { SearchRow(state.filter, onFilter, Modifier.padding(top = 4.dp)) }
-                item(span = { GridItemSpan(maxLineSpan) }) { Tabs(state.tab, onTab, Modifier.padding(top = 6.dp)) }
-                item(span = { GridItemSpan(maxLineSpan) }) { Chips(state.tab, state.filter, onFilter) }
+                item { SearchRow(state.filter, onFilter, Modifier.padding(top = 16.dp)) }
+                if (!state.filter.isSearching && state.all.isNotEmpty()) {
+                    val collected = state.collectedIds
+                    item { SubTitle("운동팩", Modifier.padding(top = 24.dp)) }
+                    items(ExercisePack.entries, key = { it.name }) { pack ->
+                        val moves = pack.exercises(state.all)
+                        PackCard(
+                            pack = pack,
+                            total = moves.size,
+                            collected = moves.map { it.id }.filter { it in collected },
+                            onClick = { onPack(pack) },
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                }
+                item {
+                    val title = if (state.filter.isActive) "찾은 동작 ${state.visible.size}" else "전체 동작 ${state.all.size}"
+                    SubTitle(title, Modifier.padding(top = 28.dp))
+                }
+                item { Tabs(state.tab, onTab, Modifier.padding(top = 10.dp)) }
+                item { Chips(state.tab, state.filter, onFilter, Modifier.padding(top = 14.dp)) }
                 val message = state.loadError ?: when {
                     state.visible.isNotEmpty() || state.all.isEmpty() -> null
                     state.filter.favoritesOnly -> "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."
                     else -> "조건에 맞는 동작이 없어요."
                 }
                 message?.let { text ->
-                    item(span = { GridItemSpan(maxLineSpan) }) { Text(text, color = DfColor.Mute, fontSize = 14.sp) }
+                    item { Text(text, color = DfColor.Mute, fontSize = 14.sp, modifier = Modifier.padding(top = 18.dp)) }
                 }
-                items(state.visible, key = { it.id }) { exercise ->
-                    LibraryCard(exercise, onClick = { onOpen(exercise) })
+                state.sections.forEach { section ->
+                    item(key = "initial-${section.initial}") {
+                        Text(
+                            section.initial,
+                            color = DfColor.Mute,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 18.dp, bottom = 4.dp).semantics { heading() },
+                        )
+                    }
+                    items(section.exercises, key = { it.id }) { exercise ->
+                        MoveRow(
+                            exercise = exercise,
+                            isFavorite = exercise.id in state.favorites,
+                            onOpen = { onOpen(exercise) },
+                            onFavorite = { on -> onFavorite(exercise, on) },
+                        )
+                    }
                 }
             }
             LibrarySection.STORAGE -> {
                 state.logsError?.let { error ->
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Column(Modifier.padding(top = 4.dp)) {
+                    item {
+                        Column(Modifier.padding(top = 16.dp)) {
                             Text(error, color = DfColor.Mute, fontSize = 14.sp)
                             TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 44.dp)) {
                                 Text("다시 불러오기", color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -171,11 +215,71 @@ private fun LibraryContent(
                         }
                     }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) { StorageRow("운동 기록", state.doneCount, "번", onRecords, Modifier.padding(top = 4.dp)) }
+                item { StorageRow("운동 기록", state.doneCount, "번", onRecords, Modifier.padding(top = 16.dp)) }
                 StorageList.entries.forEach { list ->
-                    item(span = { GridItemSpan(maxLineSpan) }) { StorageRow(list.title, state.exercises(list).size, "개", onClick = { onList(list) }) }
+                    item {
+                        StorageRow(list.title, state.exercises(list).size, "개", onClick = { onList(list) }, modifier = Modifier.padding(top = 10.dp))
+                    }
                 }
             }
+        }
+    }
+}
+
+/** 라이브러리 소제목('운동팩', '전체 동작 34'). */
+@Composable
+private fun SubTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = DfColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier.semantics { heading() })
+}
+
+/** 전체 동작 목록 한 줄: 사진(4:5), 이름, '1분 · 목·어깨', 하트. 줄을 누르면 동작 상세. iOS `MoveRow`와 같다. */
+@Composable
+private fun MoveRow(exercise: Exercise, isFavorite: Boolean, onOpen: () -> Unit, onFavorite: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onOpen)
+                .semantics(mergeDescendants = true) {},
+        ) {
+            PhotoFill(
+                DfPhoto.move(exercise.id),
+                Modifier.size(width = 48.dp, height = 60.dp).clip(RoundedCornerShape(10.dp)),
+                alignment = Alignment.TopCenter,
+                maxSidePx = 240,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    exercise.title,
+                    color = DfColor.Ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "${exercise.durationMinutes}분 · ${exercise.bodyPart.label}",
+                    color = DfColor.Mute,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+        }
+        IconButton(
+            onClick = { onFavorite(!isFavorite) },
+            modifier = Modifier.size(44.dp).semantics {
+                contentDescription = if (isFavorite) "즐겨찾기에서 빼기" else "즐겨찾기에 넣기"
+            },
+        ) {
+            Icon(
+                if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = null,
+                tint = if (isFavorite) DfColor.Ink else DfColor.TabInactive,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -356,10 +460,10 @@ private fun Tabs(current: LibraryTab, onSelect: (LibraryTab) -> Unit, modifier: 
 
 /** 지금 탭의 칩. '전체'가 먼저 오고, 고른 칩은 라임. */
 @Composable
-private fun Chips(tab: LibraryTab, filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit) {
+private fun Chips(tab: LibraryTab, filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, modifier: Modifier = Modifier) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 1.dp),
+        modifier = modifier.horizontalScroll(rememberScrollState()).padding(vertical = 1.dp),
     ) {
         when (tab) {
             LibraryTab.BODY_PART -> {
@@ -400,7 +504,7 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** 라이브러리 카드: 동작 사진(4:5, 오른쪽 위에 시간) 아래에 이름과 부위·난이도. 홈 즐겨찾기도 이 카드를 쓴다. */
+/** 라이브러리 카드: 동작 사진(4:5, 오른쪽 위에 시간) 아래에 이름과 부위·난이도. 보관함 목록과 홈 즐겨찾기가 쓴다. */
 @Composable
 fun LibraryCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // 동작 사진은 밝은 스튜디오 바탕에 사람이 세로 대부분을 차지해, 글자를 사진 위가 아니라 아래에 둔다.
@@ -450,6 +554,17 @@ private fun LibraryPreview() {
         ex("seated-back-twist", "앉아서 허리 돌리기", 150, BodyPart.BACK, Difficulty.EASY),
     )
     DfetTheme {
-        LibraryContent(LibraryUiState(all = all, favorites = setOf("chair-squat")), {}, {}, {}, {}, {}, {}, {})
+        LibraryContent(
+            state = LibraryUiState(all = all, favorites = setOf("chair-squat")),
+            onSection = {},
+            onTab = {},
+            onFilter = {},
+            onOpen = {},
+            onFavorite = { _, _ -> },
+            onPack = {},
+            onRecords = {},
+            onList = {},
+            onRetry = {},
+        )
     }
 }

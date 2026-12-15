@@ -1,7 +1,7 @@
 import XCTest
 @testable import DFET
 
-/// 라이브러리 보관함과 분석 탭이 기록 전체에서 세는 값. Android `StorageAndAnalysisTest`와 같은 경우를 검사한다.
+/// 라이브러리 보관함·운동팩과 분석 탭이 기록 전체에서 세는 값. Android `StorageAndAnalysisTest`와 같은 경우를 검사한다.
 @MainActor
 final class StorageAndAnalysisTests: XCTestCase {
     /// 2027-03-18(목) 12:00 서울.
@@ -33,6 +33,20 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.exercises(in: .hard).map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"])
         XCTAssertEqual(model.exercises(in: .untried).count, model.all.count - 5)
         XCTAssertFalse(model.exercises(in: .untried).contains { $0.id == "chair-squat" })
+    }
+
+    func testPacksShowTheCollectedCardsInCatalogOrder() async throws {
+        let model = LibraryModel(repository: try await repository(), clock: { [noon] in noon })
+        await model.load()
+        let collected = model.collectedIDs
+        XCTAssertEqual(collected.count, 5)
+        let perPack = ExercisePack.allCases.map { pack in
+            pack.exercises(in: model.all).map(\.id).filter { collected.contains($0) }
+        }
+        // 몸 깨우기·스트레칭·하체 근력·상체·몸통 근력·걷기·호흡 순서.
+        XCTAssertEqual(perPack, [["shoulder-roll", "arm-circle", "ankle-circle"], [], ["chair-squat"], [], ["long-exhale"]])
+        // 전체 동작 목록은 머리글로 묶어도 빠지는 동작이 없다.
+        XCTAssertEqual(model.sections.flatMap(\.exercises).count, model.all.count)
     }
 
     func testAnalysisCountsWeekSnacksAndCollectedCards() async throws {

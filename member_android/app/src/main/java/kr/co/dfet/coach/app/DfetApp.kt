@@ -149,6 +149,7 @@ private fun MainContent(
             onHome = {
                 library.open(null)
                 library.openList(null)
+                library.openPack(null)
                 router.goHome()
             },
             onAlarmSettings = { router.closePlayer(openAlarmSettings = true) },
@@ -199,8 +200,9 @@ private fun MainContent(
         return
     }
 
-    // 라이브러리의 동작 상세·보관함 목록에서만 아래 탭을 숨긴다.
-    val detailOpen = state.tab == AppTab.LIBRARY && (libraryState.selected != null || libraryState.openList != null)
+    // 라이브러리의 동작 상세·보관함 목록·팩 상세에서만 아래 탭을 숨긴다.
+    val detailOpen = state.tab == AppTab.LIBRARY &&
+        (libraryState.selected != null || libraryState.openList != null || libraryState.openPack != null)
     // 이름 첫 글자(한 글자). 이모지처럼 두 칸짜리 글자도 자르지 않는다.
     val initial = profile.name.trim().takeIf { it.isNotEmpty() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }
     Scaffold(

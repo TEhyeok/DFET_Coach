@@ -15,7 +15,9 @@ import kotlinx.coroutines.launch
 import kr.co.dfet.coach.app.AppContainer
 import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.Exercise
+import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.domain.LibraryFilter
+import kr.co.dfet.coach.domain.LibraryIndex
 import kr.co.dfet.coach.domain.LibraryTab
 import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
@@ -49,6 +51,8 @@ data class LibraryUiState(
     val section: LibrarySection = LibrarySection.MOVES,
     /** 열어 둔 보관함 목록. */
     val openList: StorageList? = null,
+    /** 열어 둔 운동팩. */
+    val openPack: ExercisePack? = null,
     val sessions: List<SnackSession> = emptyList(),
     /** 기록 전체([SnackInsights.HISTORY_START]부터 오늘까지). */
     val logs: List<SnackLog> = emptyList(),
@@ -58,6 +62,12 @@ data class LibraryUiState(
 
     /** 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록). */
     val doneCount: Int get() = logs.count { it.completed }
+
+    /** 모은 카드: 한 번이라도 마친 동작(스낵 안에서 한 동작도 든다). */
+    val collectedIds: Set<String> get() = SnackInsights.collected(SnackInsights.moveRecords(logs, sessions), all).map { it.id }.toSet()
+
+    /** 전체 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것. */
+    val sections: List<LibraryIndex.Section> get() = LibraryIndex.sections(visible)
 
     /** 보관함 목록(동작 목록 순서). */
     fun exercises(list: StorageList): List<Exercise> = when (list) {
@@ -110,6 +120,8 @@ class LibraryViewModel(
     fun selectSection(section: LibrarySection) = _state.update { it.copy(section = section) }
 
     fun openList(list: StorageList?) = _state.update { it.copy(openList = list) }
+
+    fun openPack(pack: ExercisePack?) = _state.update { it.copy(openPack = pack) }
 
     fun select(tab: LibraryTab) = _state.update {
         if (it.tab == tab) it else it.copy(tab = tab, filter = it.filter.withoutChips())

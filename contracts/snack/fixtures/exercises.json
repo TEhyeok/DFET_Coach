@@ -1,7 +1,7 @@
 {
   "contract": "snack-exercises",
   "version": 1,
-  "note": "1차 동작 34개. 프로그램 초안(동작 목록)의 이름·난이도 3단계·주의를 따르고, 하는 법은 동작 사양에서 줄였어요. 트레이너 검토 전이에요. durationSeconds는 라이브러리에서 이 동작만 할 때의 길이예요.",
+  "note": "1차 동작 44개. 34개는 프로그램 초안(동작 목록)의 이름·난이도 3단계·주의를 따르고, 하는 법은 동작 사양에서 줄였어요. 부위별 스트레칭 S07~S16 10개는 빈 부위를 채우려고 더했어요. 트레이너 검토 전이에요. durationSeconds는 라이브러리에서 이 동작만 할 때의 길이예요.",
   "exercises": [
     {
       "id": "neck-shoulder-stretch",
@@ -363,6 +363,269 @@
         "한 팔로",
         "두 팔로",
         "기울인 채 버티기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "neck-back-stretch",
+      "code": "S07",
+      "title": "목 뒤 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "neckShoulder",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "의자에 바르게 앉아 어깨 힘을 빼요.",
+        "턱을 가슴 쪽으로 천천히 당겨 목 뒤를 늘이고 머물러요.",
+        "고개를 천천히 들어 바른 자세로 돌아와요."
+      ],
+      "caution": "고개를 세게 누르지 말고, 저리거나 아프면 바로 멈춰요.",
+      "levels": [
+        "턱만 당기기",
+        "두 손을 뒤통수에 가볍게 얹기",
+        "손을 얹은 채 어깨 내리기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "cross-body-shoulder-stretch",
+      "code": "S08",
+      "title": "팔 당겨 어깨 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "neckShoulder",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "오른팔을 가슴 앞으로 뻗어 왼쪽으로 보내요.",
+        "왼팔로 오른쪽 위팔을 감싸 몸 쪽으로 당기고 머물러요.",
+        "팔을 바꿔 반대쪽도 해요."
+      ],
+      "caution": "팔꿈치 관절이 아니라 위팔을 잡고, 어깨는 내린 채 해요.",
+      "levels": [
+        "가볍게 당기기",
+        "조금 더 당기기",
+        "당긴 채 고개를 반대로 돌리기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "triceps-stretch",
+      "code": "S09",
+      "title": "위팔 뒤 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "upperBody",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "오른팔을 위로 뻗었다가 팔꿈치를 접어 손을 등 뒤로 내려요.",
+        "왼손으로 오른 팔꿈치를 살짝 눌러 위팔 뒤를 늘이고 머물러요.",
+        "팔을 바꿔 반대쪽도 해요."
+      ],
+      "caution": "허리를 젖히지 말고 배에 살짝 힘을 줘요.",
+      "levels": [
+        "팔꿈치만 접기",
+        "손으로 살짝 누르기",
+        "누른 채 몸을 옆으로 기울이기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "upper-back-stretch",
+      "code": "S10",
+      "title": "팔 뻗어 등 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "back",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "의자에 앉아 두 손을 깍지 끼고 앞으로 뻗어요.",
+        "등을 둥글게 말며 손을 멀리 밀어 날개뼈 사이를 늘이고 머물러요.",
+        "천천히 등을 펴며 팔을 내려요."
+      ],
+      "caution": "고개는 편하게 숙이고 어깨에 힘을 빼요.",
+      "levels": [
+        "팔만 앞으로 뻗기",
+        "등을 둥글게 말기",
+        "말린 채 숨을 길게 내쉬기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "seated-lower-back-stretch",
+      "code": "S11",
+      "title": "앉아서 허리 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "back",
+      "difficulty": "easy",
+      "equipment": "의자 필요",
+      "tags": [
+        "atDesk",
+        "quiet"
+      ],
+      "steps": [
+        "의자 앞쪽에 앉아 발을 어깨 너비보다 넓게 벌려요.",
+        "숨을 내쉬며 상체를 천천히 숙여 손을 바닥 쪽으로 내리고 머물러요.",
+        "손으로 허벅지를 짚으며 천천히 상체를 세워요."
+      ],
+      "caution": "바퀴 달린 의자는 피하고, 어지러울 수 있으니 천천히 올라와요.",
+      "levels": [
+        "손을 무릎에 대고 숙이기",
+        "손을 정강이까지 내리기",
+        "손을 바닥 쪽으로 내리기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "seated-groin-stretch",
+      "code": "S12",
+      "title": "앉아서 안쪽 허벅지 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "의자 필요",
+      "tags": [
+        "atDesk",
+        "quiet"
+      ],
+      "steps": [
+        "의자 앞쪽에 앉아 다리를 넓게 벌리고 발끝을 바깥으로 향해요.",
+        "손으로 무릎 안쪽을 바깥으로 살짝 밀며 등을 편 채 상체를 숙이고 머물러요.",
+        "천천히 상체를 세우고 다리를 모아요."
+      ],
+      "caution": "바퀴 달린 의자에서는 하지 않고, 사타구니가 찌릿하면 멈춰요.",
+      "levels": [
+        "다리만 넓게 벌리기",
+        "무릎을 바깥으로 밀기",
+        "밀면서 상체 숙이기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "standing-outer-thigh-stretch",
+      "code": "S13",
+      "title": "서서 바깥 허벅지 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상을 오른쪽에 두고 서서 오른손으로 짚어요.",
+        "오른다리를 왼다리 뒤로 꼬아 보내요.",
+        "골반을 책상 쪽으로 밀어 오른쪽 바깥 허벅지를 늘이고 머물러요.",
+        "방향을 바꿔 반대쪽도 해요."
+      ],
+      "caution": "책상을 짚고, 무릎이 불편하면 다리를 덜 꼬아요.",
+      "levels": [
+        "다리만 꼬기",
+        "골반을 책상 쪽으로 밀기",
+        "골반을 더 밀며 상체를 왼쪽으로 기울이기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "wall-calf-stretch",
+      "code": "S14",
+      "title": "벽 짚고 종아리 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "벽 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "벽을 마주 보고 서서 두 손을 어깨 높이로 벽에 대요.",
+        "오른발을 뒤로 빼고 뒤꿈치를 바닥에 붙인 채 앞무릎을 굽혀 머물러요.",
+        "발을 바꿔 반대쪽도 해요."
+      ],
+      "caution": "뒷발 뒤꿈치가 뜨지 않게 하고 발끝은 앞을 향해요.",
+      "levels": [
+        "발을 조금 뒤로",
+        "발을 크게 뒤로",
+        "뒷무릎을 살짝 굽혀 아래 종아리까지"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "standing-shin-stretch",
+      "code": "S15",
+      "title": "서서 발등·정강이 늘리기",
+      "durationSeconds": 60,
+      "bodyPart": "lowerBody",
+      "difficulty": "easy",
+      "equipment": "책상 필요",
+      "tags": [
+        "quiet"
+      ],
+      "steps": [
+        "책상을 짚고 서서 오른발을 조금 뒤로 보내요.",
+        "발가락을 접어 발등을 바닥에 대고, 왼무릎을 살짝 굽혀 발목 앞을 늘이고 머물러요.",
+        "발을 바꿔 반대쪽도 해요."
+      ],
+      "caution": "발목이 아프면 누르는 힘을 줄이거나 멈춰요.",
+      "levels": [
+        "발끝만 바닥에 대기",
+        "발등을 바닥에 대기",
+        "발등을 대고 무릎 더 굽히기"
+      ],
+      "videoUrl": null,
+      "thumbnailUrl": null
+    },
+    {
+      "id": "overhead-reach",
+      "code": "S16",
+      "title": "기지개 켜기",
+      "durationSeconds": 60,
+      "bodyPart": "fullBody",
+      "difficulty": "easy",
+      "equipment": null,
+      "tags": [
+        "atDesk",
+        "quiet",
+        "noEquipment"
+      ],
+      "steps": [
+        "앉거나 서서 두 손을 깍지 끼고 손바닥이 위를 보게 머리 위로 뻗어요.",
+        "숨을 들이쉬며 손끝부터 발끝까지 몸을 길게 늘이고 머물러요.",
+        "숨을 내쉬며 팔을 천천히 내려요."
+      ],
+      "caution": null,
+      "levels": [
+        "앉아서 뻗기",
+        "서서 뻗기",
+        "뻗은 채 좌우로 기울이기"
       ],
       "videoUrl": null,
       "thumbnailUrl": null

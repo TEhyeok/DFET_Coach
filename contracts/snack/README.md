@@ -6,7 +6,7 @@
 | 파일 | 내용 |
 | --- | --- |
 | `exercise.schema.json` | Firestore `snackExercises/{id}` 문서 하나의 형식 |
-| `fixtures/exercises.json` | 1차 동작 34개(프로그램 초안의 동작 번호 `code`, 난이도 1·2·3단계 `levels`). 두 앱이 번들로 넣어 써요. 트레이너 검토 전이에요 |
+| `fixtures/exercises.json` | 1차 동작 44개(프로그램 초안의 동작 번호 `code`, 난이도 1·2·3단계 `levels`). 34개는 프로그램 초안에서, 부위별 스트레칭 `S07`~`S16` 10개는 빈 부위를 채우려고 더했어요. 두 앱이 번들로 넣어 써요. 트레이너 검토 전이에요 |
 | `session.schema.json` | 스낵 하나(동작 묶음): 동작 순서, 동작마다 몇 초, 동작 사이 쉬는 초 |
 | `fixtures/sessions.json` | 스낵 48개: 16주 × 아침·점심·오후(`w01-morning` … `w16-afternoon`). 동작마다 그 주의 난이도 단계(`level`) |
 | `program.schema.json` | Firestore `snackPrograms/{id}` 편성 하나의 형식 |

@@ -5,9 +5,9 @@ import XCTest
 final class ExerciseCatalogTests: XCTestCase {
     func testBundledFixtureDecodes() {
         let all = ExerciseCatalog.bundled
-        XCTAssertEqual(all.count, 34)
-        XCTAssertEqual(Set(all.map(\.id)).count, 34, "ids are unique")
-        XCTAssertEqual(Set(all.compactMap(\.code)).count, 34, "codes are unique")
+        XCTAssertEqual(all.count, 44)
+        XCTAssertEqual(Set(all.map(\.id)).count, 44, "ids are unique")
+        XCTAssertEqual(Set(all.compactMap(\.code)).count, 44, "codes are unique")
         let squat = all.first { $0.id == "chair-squat" }
         XCTAssertEqual(squat?.code, "L01")
         XCTAssertEqual(squat?.bodyPart, .lowerBody)
@@ -56,11 +56,12 @@ final class LibraryFilterTests: XCTestCase {
 
     func testBodyPart() {
         XCTAssertEqual(ids(LibraryFilter(bodyPart: .neckShoulder)),
-                       ["neck-shoulder-stretch", "shoulder-roll", "arm-circle", "wall-angel"])
+                       ["neck-shoulder-stretch", "shoulder-roll", "arm-circle", "wall-angel", "neck-back-stretch",
+                        "cross-body-shoulder-stretch"])
     }
 
     func testDurationBuckets() {
-        XCTAssertEqual(ids(LibraryFilter(duration: .upTo1)).count, 21)
+        XCTAssertEqual(ids(LibraryFilter(duration: .upTo1)).count, 31)
         XCTAssertEqual(ids(LibraryFilter(duration: .two)),
                        ["chair-squat", "squat", "reverse-lunge", "side-leg-raise", "wall-push-up", "desk-push-up",
                         "box-breathing", "long-exhale"])
@@ -70,7 +71,7 @@ final class LibraryFilterTests: XCTestCase {
 
     func testTagAndBodyPartCombine() {
         XCTAssertEqual(ids(LibraryFilter(bodyPart: .neckShoulder, tag: .atDesk)),
-                       ["neck-shoulder-stretch", "shoulder-roll"])
+                       ["neck-shoulder-stretch", "shoulder-roll", "neck-back-stretch", "cross-body-shoulder-stretch"])
     }
 
     func testFavoritesOnly() {

@@ -11,9 +11,9 @@ class ExerciseCatalogTest {
     @Test
     fun fixtureDecodes() {
         val all = Fixtures.exercises
-        assertEquals(34, all.size)
-        assertEquals(34, all.map { it.id }.toSet().size)
-        assertEquals(34, all.mapNotNull { it.code }.toSet().size)
+        assertEquals(44, all.size)
+        assertEquals(44, all.map { it.id }.toSet().size)
+        assertEquals(44, all.mapNotNull { it.code }.toSet().size)
         val squat = all.first { it.id == "chair-squat" }
         assertEquals("L01", squat.code)
         assertEquals(BodyPart.LOWER_BODY, squat.bodyPart)
@@ -54,13 +54,13 @@ class LibraryFilterTest {
     @Test
     fun bodyPart() =
         assertEquals(
-            listOf("neck-shoulder-stretch", "shoulder-roll", "arm-circle", "wall-angel"),
+            listOf("neck-shoulder-stretch", "shoulder-roll", "arm-circle", "wall-angel", "neck-back-stretch", "cross-body-shoulder-stretch"),
             ids(LibraryFilter(bodyPart = BodyPart.NECK_SHOULDER)),
         )
 
     @Test
     fun durationBuckets() {
-        assertEquals(21, ids(LibraryFilter(duration = DurationRange.UP_TO_1)).size)
+        assertEquals(31, ids(LibraryFilter(duration = DurationRange.UP_TO_1)).size)
         assertEquals(
             listOf("chair-squat", "squat", "reverse-lunge", "side-leg-raise", "wall-push-up", "desk-push-up", "box-breathing", "long-exhale"),
             ids(LibraryFilter(duration = DurationRange.TWO)),
@@ -73,7 +73,7 @@ class LibraryFilterTest {
 
     @Test
     fun tagAndBodyPartCombine() = assertEquals(
-        listOf("neck-shoulder-stretch", "shoulder-roll"),
+        listOf("neck-shoulder-stretch", "shoulder-roll", "neck-back-stretch", "cross-body-shoulder-stretch"),
         ids(LibraryFilter(bodyPart = BodyPart.NECK_SHOULDER, tag = ExerciseTag.AT_DESK)),
     )
 

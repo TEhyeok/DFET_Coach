@@ -15,6 +15,14 @@ struct SnackProgram: Decodable, Sendable, Equatable {
         return ((DayKey.daysBetween(startDate, dateKey) % n) + n) % n
     }
 
+    /// 편성 전체 주 수(112일이면 16).
+    var weekCount: Int { (days.count + 6) / 7 }
+
+    /// 그날이 편성의 몇 주차인지(1부터). 홈 큰 제목과 분석 '이번 학기'가 같이 쓴다. 편성이 비었으면 nil.
+    func week(dateKey: String) -> Int? {
+        dayIndex(dateKey: dateKey).map { $0 / 7 + 1 }
+    }
+
     /// 그날 시간대별 스낵(동작 묶음) ID.
     func sessionIDs(dateKey: String) -> [SnackSlot: String] {
         dayIndex(dateKey: dateKey).map { days[$0] } ?? [:]

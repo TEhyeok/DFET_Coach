@@ -14,6 +14,9 @@ object SnackInsights {
     /** 시간대별 완료율을 보는 기간: 어제까지 최근 14일(평일 10일). */
     const val RATE_WINDOW_DAYS = 14
 
+    /** 분석 '최근 14일' 그래프와 하루 평균을 보는 기간: 오늘을 포함한 최근 14일. */
+    const val CHART_DAYS = 14
+
     /** 기록 전체(보관함·분석)를 읽기 시작하는 날. 회원 앱은 2026년 12월부터 기록을 쌓았다. */
     const val HISTORY_START = "2026-12-01"
 
@@ -85,6 +88,37 @@ object SnackInsights {
         val byId = sessions.distinctBy { it.id }.associateBy { it.id }
         val exercises = catalog.distinctBy { it.id }.associateBy { it.id }
         return logs.filter { it.completed }.sumOf { movedSeconds(it, byId, exercises) }
+    }
+
+    /**
+     * 오늘을 포함한 최근 [days]일의 하루 평균 움직인 시간(초, 반올림). 첫 기록 날보다 앞선 날은 나누는 날에서 빼요
+     * (막 시작한 사람의 평균이 낮게 나오지 않게). 주말도 하루로 센다. 기록이 없으면 0.
+     */
+    fun averageMovedSeconds(
+        todayKey: String,
+        days: Int,
+        logs: List<SnackLog>,
+        sessions: List<SnackSession>,
+        catalog: List<Exercise>,
+    ): Int {
+        val first = logs.minOfOrNull { it.date }?.takeIf { it <= todayKey } ?: return 0
+        val start = maxOf(first, DayKey.plusDays(todayKey, -(days - 1L)))
+        val span = DayKey.daysBetween(start, todayKey) + 1
+        val total = totalMovedSeconds(logs.filter { it.date >= start && it.date <= todayKey }, sessions, catalog)
+        return Math.round(total.toDouble() / span).toInt()
+    }
+
+    /** 분석의 시간 글자: "2시간 14분", "6분 26초", "45초". 한 시간이 넘으면 초는 뺀다. 0은 "0분". */
+    fun durationText(seconds: Int): String {
+        val hours = seconds / 3600
+        val minutes = seconds % 3600 / 60
+        val rest = seconds % 60
+        return when {
+            hours > 0 -> if (minutes == 0) "${hours}시간" else "${hours}시간 ${minutes}분"
+            minutes == 0 && rest > 0 -> "${rest}초"
+            rest == 0 -> "${minutes}분"
+            else -> "${minutes}분 ${rest}초"
+        }
     }
 
     /** 이번 주 월~금에 마친 시간대 스낵 수. 운동 목록 기록과 주말은 빼요(목표 15 = 평일 3번). */

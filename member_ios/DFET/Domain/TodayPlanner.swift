@@ -69,9 +69,9 @@ enum TodayPlanner {
 
     /// 홈 큰 제목 "6주차 화요일": 편성에서 몇 주차인지와 요일.
     static func programTitle(dateKey: String, program: SnackProgram) -> String? {
-        guard let index = program.dayIndex(dateKey: dateKey) else { return nil }
+        guard let week = program.week(dateKey: dateKey) else { return nil }
         let weekday = SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]
-        return "\(index / 7 + 1)주차 \(weekday)요일"
+        return "\(week)주차 \(weekday)요일"
     }
 
     /// 홈 스낵 카드의 한 줄 안내(시작 버튼 위).

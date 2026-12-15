@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kr.co.dfet.coach.domain.BodyPart
@@ -159,13 +160,24 @@ fun CardBack(modifier: Modifier = Modifier) {
     }
 }
 
-/** 가는 진행 막대. 하나라도 모았으면 10dp는 채운다. [tip]이면 채운 끝을 라임으로 찍는다(화면의 강조 하나). iOS `DFProgressBar`와 같다. */
+/**
+ * 가는 진행 막대(기본은 밝은 화면의 남색 5dp, 분석은 어두운 화면 색과 8dp). 하나라도 모았으면 10dp는 채운다.
+ * [tip]이면 채운 끝을 라임으로 찍는다(화면의 강조 하나). iOS `DFProgressBar`와 같다.
+ */
 @Composable
-fun DfProgressBar(value: Int, total: Int, track: Color, modifier: Modifier = Modifier, tip: Boolean = false) {
+fun DfProgressBar(
+    value: Int,
+    total: Int,
+    track: Color,
+    modifier: Modifier = Modifier,
+    fill: Color = DfColor.Navy,
+    height: Dp = 5.dp,
+    tip: Boolean = false,
+) {
     val ratio = if (total > 0) (value.toFloat() / total).coerceIn(0f, 1f) else 0f
-    Box(modifier.fillMaxWidth().height(5.dp).clip(DfShape.Pill).background(track).clearAndSetSemantics {}) {
+    Box(modifier.fillMaxWidth().height(height).clip(DfShape.Pill).background(track).clearAndSetSemantics {}) {
         if (value > 0) {
-            Box(Modifier.widthIn(min = 10.dp).fillMaxWidth(ratio).fillMaxHeight().clip(DfShape.Pill).background(DfColor.Navy)) {
+            Box(Modifier.widthIn(min = 10.dp).fillMaxWidth(ratio).fillMaxHeight().clip(DfShape.Pill).background(fill)) {
                 if (tip) Box(Modifier.align(Alignment.CenterEnd).width(10.dp).fillMaxHeight().clip(DfShape.Pill).background(DfColor.Lime))
             }
         }

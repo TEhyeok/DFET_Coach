@@ -48,8 +48,8 @@ object TodayPlanner {
 
     /** 홈 큰 제목 "6주차 화요일": 편성에서 몇 주차인지와 요일. */
     fun programTitle(dateKey: String, program: SnackProgram): String? {
-        val index = program.dayIndex(dateKey) ?: return null
-        return "${index / 7 + 1}주차 ${SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]}요일"
+        val week = program.week(dateKey) ?: return null
+        return "${week}주차 ${SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]}요일"
     }
 
     /** 홈 스낵 카드의 한 줄 안내(시작 버튼 위). */

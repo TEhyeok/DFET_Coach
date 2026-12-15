@@ -90,8 +90,14 @@ final class TodayPlannerTests: XCTestCase {
         // 16주가 끝나면 1주차부터 다시. 시작 전 날짜도 같은 규칙으로 돈다.
         XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2027-06-21", program: program), "1주차 월요일")
         XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2026-12-15", program: program), "6주차 화요일")
+        // 분석 '이번 학기'는 같은 주차를 16주 중으로 보여 준다.
+        XCTAssertEqual(program.weekCount, 16)
+        XCTAssertEqual(program.week(dateKey: "2027-06-20"), 16)
+        XCTAssertEqual(program.week(dateKey: "2026-12-15"), 6)
         let empty = SnackProgram(id: "e", title: "", startDate: "2027-03-01", days: [])
         XCTAssertNil(TodayPlanner.programTitle(dateKey: "2027-03-01", program: empty))
+        XCTAssertNil(empty.week(dateKey: "2027-03-01"))
+        XCTAssertEqual(empty.weekCount, 0)
     }
 
     func testDurationTextIsExact() {

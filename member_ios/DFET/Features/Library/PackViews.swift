@@ -105,11 +105,14 @@ struct CardBack: View {
     }
 }
 
-/// 가는 진행 막대. 하나라도 모았으면 10pt는 채운다. `tip`이면 채운 끝을 라임으로 찍는다(화면의 강조 하나). Android `DfProgressBar`와 같다.
+/// 가는 진행 막대(기본은 밝은 화면의 남색 5pt, 분석은 어두운 화면 색과 8pt). 하나라도 모았으면 10pt는 채운다.
+/// `tip`이면 채운 끝을 라임으로 찍는다(화면의 강조 하나). Android `DfProgressBar`와 같다.
 struct DFProgressBar: View {
     let value: Int
     let total: Int
     var track: Color = DFColor.line
+    var fill: Color = DFColor.navy
+    var height: CGFloat = 5
     var tip = false
 
     var body: some View {
@@ -119,14 +122,14 @@ struct DFProgressBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(track)
                 if value > 0 {
-                    Capsule().fill(DFColor.navy).frame(width: max(width, 10))
+                    Capsule().fill(fill).frame(width: max(width, 10))
                     if tip {
                         Capsule().fill(DFColor.lime).frame(width: 10).offset(x: max(width, 10) - 10)
                     }
                 }
             }
         }
-        .frame(height: 5)
+        .frame(height: height)
         .accessibilityHidden(true)
     }
 }

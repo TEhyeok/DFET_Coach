@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kr.co.dfet.coach.domain.AlarmSettings
+import kr.co.dfet.coach.domain.BodyPart
 import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.domain.Feeling
 import kr.co.dfet.coach.domain.Fixtures
@@ -120,12 +121,39 @@ class StorageAndAnalysisTest {
 
     @Test
     fun analysisCountsWeekSnacksAndCollectedCards() = runTest {
-        val vm = AnalysisViewModel(repository(), clock)
+        val vm = AnalysisViewModel(repository(), Fixtures.program, clock)
         vm.load()
         val state = vm.state.value
         assertNull(state.loadError)
         assertEquals(2, state.weekSnacks)
         assertEquals(5, state.collectedCount)
         assertEquals(Fixtures.exercises.size, state.catalog.size)
+    }
+
+    @Test
+    fun analysisShowsTheSemesterTimeRatesAndBodyBalance() = runTest {
+        val vm = AnalysisViewModel(repository(), Fixtures.program, clock)
+        vm.load()
+        val state = vm.state.value
+        // 2027-03-18은 편성 3주차(16주 중).
+        assertEquals(3, state.semesterWeek)
+        assertEquals(16, state.semesterWeeks)
+        // 아침 스낵 두 번(2분 30초씩) + 의자에서 일어나 앉기 2분 = 7분. 첫 기록 15일부터 나흘 평균 1분 45초.
+        assertEquals(420, state.movedSeconds)
+        assertEquals(105, state.averageSeconds)
+        // 최근 14일(3월 5일~18일): 15·16일에 아침 스낵 하나씩. 건너뛴 점심과 운동 목록 기록은 그래프에 없다.
+        assertEquals("2027-03-05", state.recentDays.first().date)
+        assertEquals(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0), state.recentDays.map { it.count })
+        // 어제까지 평일 사흘(15~17일) 중 아침 이틀.
+        assertEquals(SnackInsights.SlotRate(2, 3), state.slotRates[SnackSlot.MORNING])
+        assertEquals(SnackInsights.SlotRate(0, 3), state.slotRates[SnackSlot.LUNCH])
+        // 오늘은 아직이라 어제부터: 17·16·15일, 주말은 건너뛰고 12일(금)에서 끊긴다.
+        assertEquals(3, state.streak)
+        // 어깨 돌리기·팔 돌리기 두 번씩(목·어깨 4), 발목 돌리기 두 번과 의자 한 번(하체 3), 길게 내쉬기 두 번(전신 2).
+        assertEquals(
+            mapOf(BodyPart.NECK_SHOULDER to 4, BodyPart.BACK to 0, BodyPart.LOWER_BODY to 3, BodyPart.UPPER_BODY to 0, BodyPart.FULL_BODY to 2),
+            state.bodyParts,
+        )
+        assertEquals(3, state.sittingBreaks)
     }
 }

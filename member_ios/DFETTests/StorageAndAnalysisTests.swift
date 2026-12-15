@@ -81,4 +81,26 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.collectedCount, 5)
         XCTAssertEqual(model.catalog.count, ExerciseCatalog.bundled.count)
     }
+
+    func testAnalysisShowsTheSemesterTimeRatesAndBodyBalance() async throws {
+        let model = AnalysisModel(repository: try await repository(), now: { [noon] in noon })
+        await model.load()
+        // 2027-03-18은 편성 3주차(16주 중).
+        XCTAssertEqual(model.semesterWeek, 3)
+        XCTAssertEqual(model.semesterWeeks, 16)
+        // 아침 스낵 두 번(2분 30초씩) + 의자에서 일어나 앉기 2분 = 7분. 첫 기록 15일부터 나흘 평균 1분 45초.
+        XCTAssertEqual(model.movedSeconds, 420)
+        XCTAssertEqual(model.averageSeconds, 105)
+        // 최근 14일(3월 5일~18일): 15·16일에 아침 스낵 하나씩. 건너뛴 점심과 운동 목록 기록은 그래프에 없다.
+        XCTAssertEqual(model.recentDays.first?.date, "2027-03-05")
+        XCTAssertEqual(model.recentDays.map(\.count), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0])
+        // 어제까지 평일 사흘(15~17일) 중 아침 이틀.
+        XCTAssertEqual(model.slotRates[.morning], SnackInsights.SlotRate(done: 2, days: 3))
+        XCTAssertEqual(model.slotRates[.lunch], SnackInsights.SlotRate(done: 0, days: 3))
+        // 오늘은 아직이라 어제부터: 17·16·15일, 주말은 건너뛰고 12일(금)에서 끊긴다.
+        XCTAssertEqual(model.streak, 3)
+        // 어깨 돌리기·팔 돌리기 두 번씩(목·어깨 4), 발목 돌리기 두 번과 의자 한 번(하체 3), 길게 내쉬기 두 번(전신 2).
+        XCTAssertEqual(model.bodyParts, [.neckShoulder: 4, .back: 0, .lowerBody: 3, .upperBody: 0, .fullBody: 2])
+        XCTAssertEqual(model.sittingBreaks, 3)
+    }
 }

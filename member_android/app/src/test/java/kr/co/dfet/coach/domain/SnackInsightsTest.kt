@@ -157,6 +157,28 @@ class SnackInsightsTest {
     }
 
     @Test
+    fun averageMovedSecondsStartsAtTheFirstLog() {
+        // 첫 기록 03-14부터 오늘까지 5일: 130 + 130 + 140 + 130 + 목 60 + 140 = 730초 → 하루 146초. 건너뛴 기록은 빼요.
+        assertEquals(146, SnackInsights.averageMovedSeconds("2027-03-18", 14, week, sessions, catalog))
+        // 최근 3일(03-16~03-18): 130 + 60 + 140 = 330초 → 110초.
+        assertEquals(110, SnackInsights.averageMovedSeconds("2027-03-18", 3, week, sessions, catalog))
+        // 14일(03-05~03-18) 밖의 03-04 기록은 빼고 14일로 나눈다: 580 / 14 = 41.4 → 41초.
+        assertEquals(41, SnackInsights.averageMovedSeconds("2027-03-18", 14, logs, sessions, catalog))
+        assertEquals(0, SnackInsights.averageMovedSeconds("2027-03-18", 14, emptyList(), sessions, catalog))
+        // 오늘 처음 쓰고 건너뛰기만 했으면 0.
+        val skipped = listOf(snack("2027-03-18", SnackSlot.MORNING, "s-a", completed = false))
+        assertEquals(0, SnackInsights.averageMovedSeconds("2027-03-18", 14, skipped, sessions, catalog))
+    }
+
+    @Test
+    fun durationTextDropsSecondsPastAnHour() {
+        assertEquals(
+            listOf("0분", "45초", "1분", "2분 26초", "1시간", "2시간 14분", "2시간 14분"),
+            listOf(0, 45, 60, 146, 3600, 8040, 8059).map(SnackInsights::durationText),
+        )
+    }
+
+    @Test
     fun slotRatePercentRoundsHalfUp() {
         assertEquals(listOf(30, 67, 50, 13, 0), listOf(SlotRate(3, 10), SlotRate(2, 3), SlotRate(1, 2), SlotRate(1, 8), SlotRate(0, 0)).map { it.percent })
     }

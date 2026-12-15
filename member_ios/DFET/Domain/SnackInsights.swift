@@ -9,6 +9,8 @@ enum SnackInsights {
     static let recentFeelingLimit = 5
     /// 시간대별 완료율을 보는 기간: 어제까지 최근 14일(평일 10일).
     static let rateWindowDays = 14
+    /// 분석 '최근 14일' 그래프와 하루 평균을 보는 기간: 오늘을 포함한 최근 14일.
+    static let chartDays = 14
     /// 기록 전체(보관함·분석)를 읽기 시작하는 날. 회원 앱은 2026년 12월부터 기록을 쌓았다.
     static let historyStart = "2026-12-01"
 
@@ -100,6 +102,26 @@ enum SnackInsights {
         let byID = Dictionary(sessions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let exercises = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return logs.filter(\.completed).reduce(0) { $0 + movedSeconds(of: $1, sessions: byID, exercises: exercises) }
+    }
+
+    /// 오늘을 포함한 최근 `days`일의 하루 평균 움직인 시간(초, 반올림). 첫 기록 날보다 앞선 날은 나누는 날에서 빼요
+    /// (막 시작한 사람의 평균이 낮게 나오지 않게). 주말도 하루로 센다. 기록이 없으면 0.
+    static func averageMovedSeconds(todayKey: String, days: Int, logs: [SnackLog],
+                                    sessions: [SnackSession], catalog: [Exercise]) -> Int {
+        guard let first = logs.map(\.date).min(), first <= todayKey else { return 0 }
+        let start = max(first, DayKey.plusDays(todayKey, -(days - 1)))
+        let span = DayKey.daysBetween(start, todayKey) + 1
+        let total = totalMovedSeconds(logs: logs.filter { $0.date >= start && $0.date <= todayKey },
+                                      sessions: sessions, catalog: catalog)
+        return Int((Double(total) / Double(span)).rounded())
+    }
+
+    /// 분석의 시간 글자: "2시간 14분", "6분 26초", "45초". 한 시간이 넘으면 초는 뺀다. 0은 "0분".
+    static func durationText(seconds: Int) -> String {
+        let hours = seconds / 3600, minutes = seconds % 3600 / 60, rest = seconds % 60
+        if hours > 0 { return minutes == 0 ? "\(hours)시간" : "\(hours)시간 \(minutes)분" }
+        if minutes == 0 && rest > 0 { return "\(rest)초" }
+        return rest == 0 ? "\(minutes)분" : "\(minutes)분 \(rest)초"
     }
 
     /// 이번 주 월~금에 마친 시간대 스낵 수. 운동 목록 기록과 주말은 빼요(목표 15 = 평일 3번).

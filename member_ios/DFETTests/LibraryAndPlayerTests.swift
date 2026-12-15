@@ -227,6 +227,15 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(model.summary?.todayCount, 1)
     }
 
+    func testLibraryExerciseRunsAtTheLevelChosenInTheDetail() async {
+        let model = player(.exercise("wall-push-up", level: 2), repo: PreviewSnackRepository(settings: alarms, completedSlots: []),
+                           source: .library)
+        await model.load()
+        XCTAssertEqual(model.focusMove?.level, 2)
+        XCTAssertEqual(model.focusMove?.levelLabel, "2단계")
+        XCTAssertEqual(model.focusMove?.levelText, "벽에서 멀리 서서")
+    }
+
     func testAlarmsOffAsksToTurnThemOn() async throws {
         let off = InMemoryAlarmSettingsStore(AlarmSettings(enabled: false))
         let model = player(.slot(.lunch), repo: PreviewSnackRepository(settings: off, completedSlots: []), alarms: off)

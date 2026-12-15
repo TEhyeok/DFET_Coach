@@ -97,11 +97,6 @@ struct Exercise: Identifiable, Codable, Sendable, Hashable {
         if let equipment { parts.append(equipment) }
         return parts.joined(separator: " · ")
     }
-
-    /// 상세·플레이어의 칩: 난이도 다음에 부위, 준비물, 표시.
-    var chips: [String] {
-        [bodyPart.label] + (equipment.map { [$0] } ?? []) + tags.map(\.label)
-    }
 }
 
 /// 운동을 마친 뒤 고르는 느낌. 안 골라도 된다.
@@ -189,10 +184,10 @@ struct Routine: Sendable, Hashable {
         return s == 0 ? "\(m)분" : m == 0 ? "\(s)초" : "\(m)분 \(s)초"
     }
 
-    /// 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다.
-    static func single(_ exercise: Exercise) -> Routine {
+    /// 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다. `level`은 동작 상세에서 고른 단계.
+    static func single(_ exercise: Exercise, level: Int? = nil) -> Routine {
         Routine(id: exercise.id, title: exercise.title, restSeconds: 0,
-                moves: [Move(exercise: exercise, seconds: exercise.durationSeconds)])
+                moves: [Move(exercise: exercise, seconds: exercise.durationSeconds, level: level)])
     }
 }
 

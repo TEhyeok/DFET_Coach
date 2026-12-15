@@ -91,7 +91,7 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel,
-    onStart: (date: String, exerciseId: String) -> Unit,
+    onStart: (date: String, exerciseId: String, level: Int?) -> Unit,
     onRecords: (day: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,9 +101,13 @@ fun LibraryScreen(
         ExerciseDetailScreen(
             exercise = exercise,
             isFavorite = exercise.id in state.favorites,
+            plannedLevel = state.plannedLevels[exercise.id],
+            record = state.record(exercise.id),
+            recordFailed = state.logsError != null,
+            today = viewModel.dateKey,
             onFavoriteChange = { on -> viewModel.setFavorite(exercise, on) },
             onBack = { viewModel.open(null) },
-            onStart = { onStart(viewModel.dateKey, exercise.id) },
+            onStart = { level -> onStart(viewModel.dateKey, exercise.id, level) },
             modifier = modifier,
             favoriteSaveFailed = state.favoriteSaveFailed,
         )

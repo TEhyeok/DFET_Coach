@@ -72,8 +72,12 @@ struct LibraryView: View {
                     ExerciseDetailView(
                         exercise: exercise,
                         isFavorite: model.favorites.contains(exercise.id),
+                        plannedLevel: model.plannedLevels[exercise.id],
+                        record: model.record(for: exercise.id),
+                        recordFailed: model.logsError != nil,
+                        today: model.dateKey,
                         setFavorite: { on in await model.setFavorite(exercise, on) },
-                        onStart: { router.startPlayer(date: model.dateKey, exerciseID: exercise.id) }
+                        onStart: { level in router.startPlayer(date: model.dateKey, exerciseID: exercise.id, level: level) }
                     )
                 case let .pack(pack):
                     PackView(pack: pack, exercises: pack.exercises(in: model.all), collected: model.collectedIDs)

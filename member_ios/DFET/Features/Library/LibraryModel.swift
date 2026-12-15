@@ -34,6 +34,8 @@ final class LibraryModel {
     /// 기록 전체(`SnackInsights.historyStart`부터 오늘까지).
     private(set) var logs: [SnackLog] = []
     private(set) var logsError: String?
+    /// 오늘 스낵에서 동작마다 하는 단계(동작 상세가 처음 고를 단계).
+    private(set) var plannedLevels: [String: Int] = [:]
     /// 찾는 길(부위별·상황별·시간별). 바꾸면 고른 칩을 지운다.
     private(set) var tab: LibraryTab = .bodyPart
     var filter = LibraryFilter()
@@ -59,6 +61,16 @@ final class LibraryModel {
 
     /// 전체 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것.
     var sections: [LibraryIndex.Section] { LibraryIndex.sections(visible) }
+
+    /// 동작 상세의 내 기록(처음·마지막 한 날, 한 횟수, 최근 느낌). 안 해 본 동작이면 nil.
+    func record(for exerciseID: String) -> SnackInsights.MoveRecord? {
+        SnackInsights.moveRecords(logs: logs, sessions: sessions)[exerciseID]
+    }
+
+    /// 동작 상세가 처음 고를 단계: 이번 주 스낵의 단계, 없으면 1단계.
+    func startLevel(for exercise: Exercise) -> Int? {
+        MoveDetail.startLevel(exercise, planned: plannedLevels[exercise.id])
+    }
 
     /// 보관함 목록(동작 목록 순서).
     func exercises(in list: StorageList) -> [Exercise] {
@@ -86,6 +98,7 @@ final class LibraryModel {
         } catch {
             loadError = "운동 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
         }
+        plannedLevels = (try? await repository.plans(dateKey: dateKey)).map(MoveDetail.plannedLevels) ?? [:]
         do {
             async let sessionList = repository.sessions()
             async let history = repository.logs(from: SnackInsights.historyStart, to: dateKey)

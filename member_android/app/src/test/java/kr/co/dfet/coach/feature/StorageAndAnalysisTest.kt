@@ -12,6 +12,7 @@ import kr.co.dfet.coach.domain.Feeling
 import kr.co.dfet.coach.domain.Fixtures
 import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
+import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.feature.analysis.AnalysisViewModel
@@ -88,6 +89,33 @@ class StorageAndAnalysisTest {
         )
         // 전체 동작 목록은 머리글로 묶어도 빠지는 동작이 없다.
         assertEquals(state.all.size, state.sections.flatMap { it.exercises }.size)
+    }
+
+    @Test
+    fun moveDetailShowsMyRecordAndThisWeeksLevel() = runTest {
+        val vm = LibraryViewModel(repository(), clock)
+        vm.load()
+        val state = vm.state.value
+        // 어깨 돌리기는 아침 스낵 두 번(15일 '쉬웠어요', 16일 '어려워요'). 느낌은 새것부터.
+        assertEquals(
+            SnackInsights.MoveRecord("2027-03-15", "2027-03-16", 2, listOf(Feeling.HARD, Feeling.EASY)),
+            state.record("shoulder-roll"),
+        )
+        assertEquals(1, state.record("chair-squat")?.count)
+        assertNull(state.record("wall-push-up"))
+        // 3주차 스낵은 모두 1단계이고, 벽 짚고 팔굽혀펴기는 점심 스낵에 있다. 의자에서 일어나 앉기는 이번 주 스낵에 없다.
+        assertEquals(1, state.plannedLevels["wall-push-up"])
+        assertNull(state.plannedLevels["chair-squat"])
+    }
+
+    @Test
+    fun moveDetailStartsAtThisWeeksLevel() = runTest {
+        // 2027-04-15(목) 12:00 KST, 7주차: 아침 스낵의 어깨 돌리기가 2단계.
+        val vm = LibraryViewModel(repository()) { Instant.ofEpochSecond(1_807_758_000) }
+        vm.load()
+        val state = vm.state.value
+        assertEquals(2, state.startLevel(state.all.first { it.id == "shoulder-roll" }))
+        assertEquals(1, state.startLevel(state.all.first { it.id == "chair-squat" }))
     }
 
     @Test

@@ -39,8 +39,9 @@ final class AppRouter {
         player = PlayerRequest(date: date, target: .slot(slot), source: .today)
     }
 
-    func startPlayer(date: String, exerciseID: String) {
-        player = PlayerRequest(date: date, target: .exercise(exerciseID), source: .library)
+    /// 운동 목록(동작 상세)에서 동작 하나를 연다. `level`은 상세에서 고른 단계.
+    func startPlayer(date: String, exerciseID: String, level: Int? = nil) {
+        player = PlayerRequest(date: date, target: .exercise(exerciseID, level: level), source: .library)
     }
 
     /// 완료 화면의 '홈으로': 라이브러리에서 연 운동이어도 홈 첫 화면으로 간다.
@@ -63,7 +64,8 @@ final class AppRouter {
 struct PlayerRequest: Identifiable, Hashable {
     enum Target: Hashable {
         case slot(SnackSlot)
-        case exercise(String)
+        /// 동작 하나와 고른 단계(없으면 단계 없이).
+        case exercise(String, level: Int? = nil)
     }
 
     let date: String
@@ -73,7 +75,7 @@ struct PlayerRequest: Identifiable, Hashable {
     var id: String {
         switch target {
         case let .slot(slot): "\(date)_\(slot.rawValue)"
-        case let .exercise(exerciseID): "\(date)_\(exerciseID)"
+        case let .exercise(exerciseID, _): "\(date)_\(exerciseID)"
         }
     }
 }

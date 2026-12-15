@@ -1,17 +1,33 @@
 import SwiftUI
 
-/// 회원 #6 동작 상세: 동작 사진(영상이 생기면 영상), 시간·난이도·표시, 하는 방법, 주의사항. 하트로 즐겨찾기.
+/// 회원 #6 동작 상세: 흐린 사진 바탕 위 사진 카드(영상이 생기면 영상), 코드와 팩, 이름, 처방 한 줄, 하트,
+/// 난이도 단계 탭(처음에는 이번 주 스낵의 단계), 하는 방법과 주의사항, 내 기록판, 아래 '이 동작 하기'(고른 단계로).
+/// 하트는 바로 바뀌고, 저장에 실패하면 되돌아가며 안내를 보여 준다. Android `ExerciseDetailScreen`과 같다.
 struct ExerciseDetailView: View {
     let exercise: Exercise
+    /// 이번 주 스낵에서 이 동작을 하는 단계. 이번 주 스낵에 없으면 nil.
+    let plannedLevel: Int?
+    /// 내 기록. 안 해 본 동작이면 nil.
+    let record: SnackInsights.MoveRecord?
+    /// 기록을 불러오지 못했으면 내 기록판에 안내만 보여 준다.
+    let recordFailed: Bool
+    /// 오늘(yyyy-MM-dd). 내 기록판의 '3일 전'을 센다.
+    let today: String
     @State private var isFavorite: Bool
+    @State private var level: Int?
     @State private var saveFailed = false
     private let setFavorite: @MainActor (Bool) async -> Bool
-    private let onStart: () -> Void
+    private let onStart: (Int?) -> Void
 
-    init(exercise: Exercise, isFavorite: Bool,
-         setFavorite: @escaping @MainActor (Bool) async -> Bool, onStart: @escaping () -> Void) {
+    init(exercise: Exercise, isFavorite: Bool, plannedLevel: Int?, record: SnackInsights.MoveRecord?, recordFailed: Bool,
+         today: String, setFavorite: @escaping @MainActor (Bool) async -> Bool, onStart: @escaping (Int?) -> Void) {
         self.exercise = exercise
+        self.plannedLevel = plannedLevel
+        self.record = record
+        self.recordFailed = recordFailed
+        self.today = today
         _isFavorite = State(initialValue: isFavorite)
+        _level = State(initialValue: MoveDetail.startLevel(exercise, planned: plannedLevel))
         self.setFavorite = setFavorite
         self.onStart = onStart
     }
@@ -20,27 +36,26 @@ struct ExerciseDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 figure
-                Text(exercise.title)
-                    .font(.system(size: 26, weight: .black))
-                    .kerning(-0.6)
-                    .foregroundStyle(DFColor.ink)
-                    .padding(.top, 20)
-                    .accessibilityAddTraits(.isHeader)
-                FlowChips(exercise: exercise).padding(.top, 10)
+                titleBlock.padding(.top, 20)
                 if saveFailed {
                     Text("즐겨찾기를 저장하지 못했어요. 다시 눌러 주세요.")
                         .font(.system(size: 13))
                         .foregroundStyle(Color(hex: 0xB42318))
                         .padding(.top, 8)
                 }
-                ExerciseInstructions(exercise: exercise).padding(.top, 22)
+                if let levels = exercise.levels, let level, levels.indices.contains(level - 1) {
+                    LevelSection(levels: levels, selected: level, planned: plannedLevel) { self.level = $0 }
+                        .padding(.top, 24)
+                }
+                ExerciseInstructions(exercise: exercise).padding(.top, 24)
+                RecordBoard(record: record, failed: recordFailed, today: today).padding(.top, 24)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
         .background(Color.white)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button(action: onStart) {
+            Button { onStart(level) } label: {
                 Label("이 동작 하기", systemImage: "play.fill")
             }
             .buttonStyle(PrimaryButtonStyle())
@@ -50,52 +65,193 @@ struct ExerciseDetailView: View {
             .background(Color.white)
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    let on = !isFavorite
-                    isFavorite = on
-                    Task {
-                        let saved = await setFavorite(on)
-                        saveFailed = !saved
-                        if !saved { isFavorite = !on }
-                    }
-                } label: {
-                    Image(systemName: isFavorite ? "heart.fill" : "heart")
-                        .foregroundStyle(DFColor.ink)
-                }
-                .accessibilityLabel(isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 넣기")
-            }
-        }
         .hidesTabBar()
     }
 
+    /// 영상이 있으면 영상, 없으면 흐린 같은 사진 위에 사진 카드(4:5 전체, 잘리지 않게).
     @ViewBuilder
     private var figure: some View {
         if let url = exercise.videoURL {
             ExerciseVideo(url: url)
                 .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))
         } else {
-            // 동작이 잘리지 않게 사진 전체(4:5)를 보여 준다.
-            PhotoFill(name: DFPhoto.move(exercise.id))
-                .aspectRatio(4 / 5, contentMode: .fit)
+            PhotoBackdrop(name: DFPhoto.move(exercise.id))
+                .frame(height: 300)
+                .overlay {
+                    PhotoFill(name: DFPhoto.move(exercise.id), alignment: .top)
+                        .frame(width: 208, height: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: DFRadius.tile))
+                        .overlay(RoundedRectangle(cornerRadius: DFRadius.tile).stroke(Color.white, lineWidth: 3))
+                        .shadow(color: Color.black.opacity(0.18), radius: 14, y: 6)
+                }
                 .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))
                 .padding(.top, 8)
         }
     }
+
+    /// 코드와 팩('M02 몸 깨우기'), 큰 이름, 굵은 처방 한 줄, 상황 표시, 오른쪽에 하트.
+    private var titleBlock: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
+                if let line = MoveDetail.packLine(exercise) {
+                    HStack(spacing: 8) {
+                        if let code = exercise.code {
+                            Text(code)
+                                .font(.system(size: 12, weight: .heavy))
+                                .monospacedDigit()
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(DFColor.navy, in: Capsule())
+                        }
+                        if let pack = ExercisePack.of(exercise) {
+                            Text(pack.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(DFColor.mute)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(line)
+                }
+                Text(exercise.title)
+                    .font(.system(size: 26, weight: .black))
+                    .kerning(-0.6)
+                    .foregroundStyle(DFColor.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(MoveDetail.prescription(exercise))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(DFColor.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let situation = MoveDetail.situation(exercise) {
+                    Text(situation)
+                        .font(.system(size: 13))
+                        .foregroundStyle(DFColor.mute)
+                }
+            }
+            Spacer(minLength: 0)
+            Button {
+                let on = !isFavorite
+                isFavorite = on
+                Task {
+                    let saved = await setFavorite(on)
+                    saveFailed = !saved
+                    if !saved { isFavorite = !on }
+                }
+            } label: {
+                Image(systemName: isFavorite ? "heart.fill" : "heart")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(DFColor.ink)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 넣기")
+        }
+    }
 }
 
-/// 시간 + 난이도 + 부위·준비물·표시 칩.
-struct FlowChips: View {
-    let exercise: Exercise
+/// 난이도 단계 탭(1·2·3단계)과 그 단계에서 바꾸는 점. 고른 단계는 라임. 이번 주 스낵의 단계면 한 줄 알려 준다.
+private struct LevelSection: View {
+    let levels: [String]
+    let selected: Int
+    let planned: Int?
+    let select: (Int) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                InfoChip(text: "\(exercise.durationMinutes)분", strong: true)
-                InfoChip(text: exercise.difficulty.label)
-                ForEach(exercise.chips, id: \.self) { InfoChip(text: $0) }
+        VStack(alignment: .leading, spacing: 10) {
+            Text("난이도 단계")
+                .font(.system(size: 18, weight: .black))
+                .foregroundStyle(DFColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                ForEach(Array(levels.indices), id: \.self) { index in
+                    let number = index + 1
+                    let on = number == selected
+                    Button { select(number) } label: {
+                        Text("\(number)단계")
+                            .font(.system(size: 15, weight: on ? .bold : .medium))
+                            .foregroundStyle(DFColor.ink)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(on ? DFColor.lime : Color.white, in: Capsule())
+                            .overlay(Capsule().stroke(on ? Color.clear : DFColor.line, lineWidth: 1))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
+                }
+            }
+            Text(levels[selected - 1])
+                .font(.system(size: 15))
+                .foregroundStyle(DFColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(DFColor.background, in: RoundedRectangle(cornerRadius: 12))
+            if selected == planned {
+                Text("이번 주 스낵에서 하는 단계예요.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(DFColor.mute)
             }
         }
+    }
+}
+
+/// 내 기록판: 처음 한 날, 마지막으로 한 날, 한 횟수, 최근 느낌(새것부터, 말로). 안 해 본 동작이면 한 줄.
+private struct RecordBoard: View {
+    let record: SnackInsights.MoveRecord?
+    let failed: Bool
+    let today: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("내 기록")
+                .font(.system(size: 18, weight: .black))
+                .foregroundStyle(DFColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            if failed {
+                note("기록을 불러오지 못했어요.")
+            } else if let record {
+                HStack(alignment: .top, spacing: 8) {
+                    stat("처음 한 날", MoveDetail.dayText(record.firstDate, today: today))
+                    stat("마지막으로 한 날", MoveDetail.agoText(record.lastDate, today: today))
+                    stat("한 횟수", "\(record.count)번")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("최근 느낌 · 새것부터")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(DFColor.mute)
+                    Text(record.recentFeelings.isEmpty ? "남긴 느낌이 없어요." : record.recentFeelings.map(\.label).joined(separator: " · "))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(record.recentFeelings.isEmpty ? DFColor.mute : DFColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                note("아직 안 해 본 동작이에요.")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.system(size: 14)).foregroundStyle(DFColor.mute)
+    }
+
+    private func stat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(DFColor.mute)
+            Text(value)
+                .font(.system(size: 17, weight: .heavy))
+                .monospacedDigit()
+                .foregroundStyle(DFColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

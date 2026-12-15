@@ -135,7 +135,7 @@ class PlayerViewModel(
                     plan?.slot to plan?.routine
                 }
                 is PlayerRequest.Target.Exercise ->
-                    null to repository.exercises().firstOrNull { it.id == target.exerciseId }?.let(Routine::single)
+                    null to repository.exercises().firstOrNull { it.id == target.exerciseId }?.let { Routine.single(it, target.level) }
             }
         }.getOrNull()
         val routine = loaded?.second

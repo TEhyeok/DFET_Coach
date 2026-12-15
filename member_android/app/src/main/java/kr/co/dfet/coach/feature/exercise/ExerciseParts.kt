@@ -2,7 +2,6 @@ package kr.co.dfet.coach.feature.exercise
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,7 +37,6 @@ import androidx.media3.ui.PlayerView
 import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
-import kr.co.dfet.coach.ui.theme.InfoChip
 
 /** 운동 영상. 주소가 없으면 자리 표시를 보여 준다. 영상이 들어오면 여기서 그대로 재생된다. */
 @Composable
@@ -73,20 +70,7 @@ private fun VideoPlayer(url: String, modifier: Modifier) {
     AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = modifier)
 }
 
-/** 시간 + 난이도 + 부위·준비물·표시 칩. */
-@Composable
-fun ExerciseChips(exercise: Exercise, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-    ) {
-        InfoChip("${exercise.durationMinutes}분", strong = true)
-        InfoChip(exercise.difficulty.label)
-        exercise.chips.forEach { InfoChip(it) }
-    }
-}
-
-/** 동작 순서(1, 2, 3), 난이도 단계, 주의사항. */
+/** 동작 순서(1, 2, 3)와 주의사항. 난이도 단계는 동작 상세의 단계 탭에서 보여 준다. */
 @Composable
 fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -102,29 +86,6 @@ fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) { Text("${index + 1}", fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White) }
                     Text(step, fontSize = 15.sp, color = DfColor.Ink)
-                }
-            }
-        }
-        if (exercise.levels.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "난이도 단계", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DfColor.Ink,
-                    modifier = Modifier.semantics { heading() },
-                )
-                exercise.levels.forEachIndexed { index, level ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.semantics(mergeDescendants = true) {},
-                    ) {
-                        Text(
-                            "${index + 1}단계", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DfColor.Ink,
-                            modifier = Modifier
-                                .background(DfColor.Background, CircleShape)
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
-                        Text(level, fontSize = 15.sp, color = DfColor.Ink)
-                    }
                 }
             }
         }

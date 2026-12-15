@@ -20,7 +20,8 @@ enum class AppTab(val route: String, val label: String) {
 data class PlayerRequest(val date: String, val target: Target, val source: SnackLog.Source) {
     sealed interface Target {
         data class Slot(val slot: SnackSlot) : Target
-        data class Exercise(val exerciseId: String) : Target
+        /** 동작 하나와 고른 단계(없으면 단계 없이). */
+        data class Exercise(val exerciseId: String, val level: Int? = null) : Target
     }
 }
 
@@ -64,8 +65,9 @@ class AppRouter : ViewModel() {
     fun startPlayer(date: String, slot: SnackSlot) =
         _state.update { it.copy(player = PlayerRequest(date, PlayerRequest.Target.Slot(slot), SnackLog.Source.TODAY)) }
 
-    fun startPlayer(date: String, exerciseId: String) = _state.update {
-        it.copy(player = PlayerRequest(date, PlayerRequest.Target.Exercise(exerciseId), SnackLog.Source.LIBRARY))
+    /** 운동 목록(동작 상세)에서 동작 하나를 연다. [level]은 상세에서 고른 단계. */
+    fun startPlayer(date: String, exerciseId: String, level: Int? = null) = _state.update {
+        it.copy(player = PlayerRequest(date, PlayerRequest.Target.Exercise(exerciseId, level), SnackLog.Source.LIBRARY))
     }
 
     /** 플레이어를 닫는다. 완료 화면의 '알림 받기'면 이어서 알림 설정을 연다. */

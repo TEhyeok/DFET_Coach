@@ -166,6 +166,14 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun libraryExerciseRunsAtTheLevelChosenInTheDetail() = runTest {
+        val vm = player(PlayerRequest.Target.Exercise("wall-push-up", level = 2), repo(), SnackLog.Source.LIBRARY)
+        assertEquals(2, vm.now.focusMove?.level)
+        assertEquals("2단계", vm.now.focusMove?.levelLabel)
+        assertEquals("벽에서 멀리 서서", vm.now.focusMove?.levelText)
+    }
+
+    @Test
     fun alarmsOffAsksToTurnThemOn() = runTest {
         val off = InMemoryAlarmSettingsStore(AlarmSettings(enabled = false))
         val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo(settings = off), settings = off)

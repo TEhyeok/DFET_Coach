@@ -125,8 +125,8 @@ final class PlayerModel {
                 let plan = try await repository.plans(dateKey: request.date).first { $0.slot == slot }
                 self.slot = plan?.slot
                 routine = plan?.routine
-            case let .exercise(id):
-                routine = try await repository.exercises().first { $0.id == id }.map(Routine.single)
+            case let .exercise(id, level):
+                routine = try await repository.exercises().first { $0.id == id }.map { Routine.single($0, level: level) }
             }
         } catch {
             routine = nil

@@ -69,9 +69,6 @@ data class Exercise(
     /** "3분 · 하체 · 보통 · 의자 필요" */
     val summary: String
         get() = listOfNotNull("${durationMinutes}분", bodyPart.label, difficulty.label, equipment).joinToString(" · ")
-
-    /** 상세·플레이어의 칩: 부위, 준비물, 표시. */
-    val chips: List<String> get() = listOf(bodyPart.label) + listOfNotNull(equipment) + tags.map { it.label }
 }
 
 /** 운동을 마친 뒤 고르는 느낌. 안 골라도 된다. */
@@ -145,8 +142,9 @@ data class Routine(
         }
 
     companion object {
-        /** 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다. */
-        fun single(exercise: Exercise) = Routine(exercise.id, exercise.title, 0, listOf(Move(exercise, exercise.durationSeconds)))
+        /** 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다. [level]은 동작 상세에서 고른 단계. */
+        fun single(exercise: Exercise, level: Int? = null) =
+            Routine(exercise.id, exercise.title, 0, listOf(Move(exercise, exercise.durationSeconds, level)))
     }
 }
 

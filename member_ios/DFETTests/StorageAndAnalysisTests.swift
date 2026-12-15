@@ -49,6 +49,30 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.sections.flatMap(\.exercises).count, model.all.count)
     }
 
+    func testMoveDetailShowsMyRecordAndThisWeeksLevel() async throws {
+        let model = LibraryModel(repository: try await repository(), clock: { [noon] in noon })
+        await model.load()
+        // 어깨 돌리기는 아침 스낵 두 번(15일 '쉬웠어요', 16일 '어려워요'). 느낌은 새것부터.
+        XCTAssertEqual(model.record(for: "shoulder-roll"),
+                       SnackInsights.MoveRecord(firstDate: "2027-03-15", lastDate: "2027-03-16", count: 2, recentFeelings: [.hard, .easy]))
+        XCTAssertEqual(model.record(for: "chair-squat")?.count, 1)
+        XCTAssertNil(model.record(for: "wall-push-up"))
+        // 3주차 스낵은 모두 1단계이고, 벽 짚고 팔굽혀펴기는 점심 스낵에 있다. 의자에서 일어나 앉기는 이번 주 스낵에 없다.
+        XCTAssertEqual(model.plannedLevels["wall-push-up"], 1)
+        XCTAssertNil(model.plannedLevels["chair-squat"])
+    }
+
+    func testMoveDetailStartsAtThisWeeksLevel() async throws {
+        // 2027-04-15(목) 7주차: 아침 스낵의 어깨 돌리기가 2단계.
+        let april = DayKey.date("2027-04-15", at: ClockTime(hour: 12, minute: 0))
+        let model = LibraryModel(repository: try await repository(), clock: { april })
+        await model.load()
+        let roll = try XCTUnwrap(model.all.first { $0.id == "shoulder-roll" })
+        let squat = try XCTUnwrap(model.all.first { $0.id == "chair-squat" })
+        XCTAssertEqual(model.startLevel(for: roll), 2)
+        XCTAssertEqual(model.startLevel(for: squat), 1)
+    }
+
     func testAnalysisCountsWeekSnacksAndCollectedCards() async throws {
         let model = AnalysisModel(repository: try await repository(), now: { [noon] in noon })
         await model.load()

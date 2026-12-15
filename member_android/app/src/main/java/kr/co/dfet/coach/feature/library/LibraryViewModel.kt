@@ -19,6 +19,7 @@ import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.domain.LibraryFilter
 import kr.co.dfet.coach.domain.LibraryIndex
 import kr.co.dfet.coach.domain.LibraryTab
+import kr.co.dfet.coach.domain.MoveDetail
 import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackRepository
@@ -57,6 +58,8 @@ data class LibraryUiState(
     /** 기록 전체([SnackInsights.HISTORY_START]부터 오늘까지). */
     val logs: List<SnackLog> = emptyList(),
     val logsError: String? = null,
+    /** 오늘 스낵에서 동작마다 하는 단계(동작 상세가 처음 고를 단계). */
+    val plannedLevels: Map<String, Int> = emptyMap(),
 ) {
     val visible: List<Exercise> get() = filter.apply(all, favorites)
 
@@ -68,6 +71,12 @@ data class LibraryUiState(
 
     /** 전체 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것. */
     val sections: List<LibraryIndex.Section> get() = LibraryIndex.sections(visible)
+
+    /** 동작 상세의 내 기록(처음·마지막 한 날, 한 횟수, 최근 느낌). 안 해 본 동작이면 null. */
+    fun record(exerciseId: String): SnackInsights.MoveRecord? = SnackInsights.moveRecords(logs, sessions)[exerciseId]
+
+    /** 동작 상세가 처음 고를 단계: 이번 주 스낵의 단계, 없으면 1단계. */
+    fun startLevel(exercise: Exercise): Int? = MoveDetail.startLevel(exercise, plannedLevels[exercise.id])
 
     /** 보관함 목록(동작 목록 순서). */
     fun exercises(list: StorageList): List<Exercise> = when (list) {
@@ -101,6 +110,10 @@ class LibraryViewModel(
             }.onFailure {
                 _state.update { it.copy(loadError = "운동 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") }
             }
+        }
+        viewModelScope.launch {
+            val planned = runCatching { MoveDetail.plannedLevels(repository.plans(dateKey)) }.getOrDefault(emptyMap())
+            _state.update { it.copy(plannedLevels = planned) }
         }
         viewModelScope.launch {
             runCatching {

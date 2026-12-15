@@ -230,7 +230,7 @@ private fun LibraryContent(
     }
 }
 
-/** 라이브러리 소제목('운동팩', '전체 동작 34'). */
+/** 라이브러리 소제목('운동팩', '전체 동작 44'). */
 @Composable
 private fun SubTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, color = DfColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier.semantics { heading() })

@@ -54,6 +54,12 @@ struct ExerciseDetailView: View {
             .padding(.bottom, 24)
         }
         .background(Color.white)
+        // 내비게이션 막대가 비쳐 올려 넘긴 사진이 시계·뒤로 단추와 겹친다. 그 자리를 흰색으로 덮는다(홈과 같은 방법).
+        .overlay(alignment: .top) {
+            Color.white
+                .ignoresSafeArea(edges: .top)
+                .frame(height: 0)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button { onStart(level) } label: {
                 Label("이 동작 하기", systemImage: "play.fill")

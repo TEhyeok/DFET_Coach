@@ -200,7 +200,8 @@ struct PackView: View {
     }
 }
 
-/// 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 이름만.
+/// 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 물음표만.
+/// 뒷면만 보고는 무슨 동작인지 모르게 하고(CHJ 의견), 눌러서 상세를 여는 건 모은 카드와 같다.
 struct CollectionCard: View {
     let exercise: Exercise
     let collected: Bool
@@ -211,7 +212,10 @@ struct CollectionCard: View {
                 if collected {
                     PhotoFill(name: DFPhoto.move(exercise.id), alignment: .top)
                 } else {
-                    Color.clear
+                    Text("?")
+                        .font(.system(size: 30, weight: .heavy))
+                        .foregroundStyle(Color.white.opacity(0.3))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .aspectRatio(4 / 5, contentMode: .fit)
@@ -228,12 +232,12 @@ struct CollectionCard: View {
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(exercise.title)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(collected ? DFColor.ink : Color.white)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.9)
                 if collected {
+                    Text(exercise.title)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(DFColor.ink)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.9)
                     Text(exercise.bodyPart.label)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(DFColor.mute)
@@ -253,9 +257,11 @@ struct CollectionCard: View {
         .accessibilityAddTraits(.isButton)
     }
 
+    /// 뒷면은 읽어 줄 때도 이름을 빼고 코드만.
     private var accessibilityText: String {
+        guard collected else { return [exercise.code, "아직 안 모은 카드"].compactMap { $0 }.joined(separator: ", ") }
         let name = [exercise.code, exercise.title].compactMap { $0 }.joined(separator: " ")
-        return collected ? "\(name), \(exercise.bodyPart.label), 모은 카드" : "\(name), 아직 안 모은 카드"
+        return "\(name), \(exercise.bodyPart.label), 모은 카드"
     }
 }
 

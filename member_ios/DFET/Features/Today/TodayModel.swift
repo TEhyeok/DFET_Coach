@@ -16,8 +16,8 @@ final class TodayModel {
     private(set) var week: [SnackStats.Day] = []
     /// 큰 제목 "6주차 화요일".
     private(set) var programTitle: String?
-    /// 스낵 카드 넘기기에서 보고 있는 시간대. 불러올 때마다 지금 할 스낵으로 맞춘다.
-    var focusedSlot: SnackSlot?
+    /// 스낵 카드 넘기기에서 먼저 보여 줄 시간대: 지금 할 스낵(없으면 마지막 카드).
+    private(set) var focusedSlot: SnackSlot?
 
     private let repository: any SnackRepository
     private let alarmSettings: any AlarmSettingsStore

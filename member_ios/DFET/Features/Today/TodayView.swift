@@ -5,6 +5,8 @@ import SwiftUI
 struct TodayView: View {
     @State var model: TodayModel
     @Environment(AppRouter.self) private var router
+    /// 스낵 카드 넘기기에서 보고 있는 카드.
+    @State private var position: SnackSlot?
 
     var body: some View {
         NavigationStack {
@@ -78,7 +80,8 @@ struct TodayView: View {
         }
     }
 
-    /// 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 라임 원. 누르면 기록 탭에서 그날을 연다.
+    /// 이번 주 월~일. 오늘은 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 기록 탭 달력처럼 잉크 원.
+    /// 누르면 기록 탭에서 그날을 연다.
     private var weekStrip: some View {
         HStack(spacing: 0) {
             ForEach(model.week, id: \.key) { day in
@@ -106,13 +109,11 @@ struct TodayView: View {
         Text("\(Self.dayOfMonth(day.key))")
             .font(.system(size: 16, weight: day.isToday ? .black : .semibold))
             .monospacedDigit()
-            .foregroundStyle(day.isToday ? Color.white : future ? DFColor.tabInactive : DFColor.ink)
+            .foregroundStyle(day.isToday || day.done ? Color.white : future ? DFColor.tabInactive : DFColor.ink)
             .frame(width: 34, height: 34)
             .background {
-                if day.isToday {
+                if day.isToday || day.done {
                     Circle().fill(DFColor.ink)
-                } else if day.done {
-                    Circle().fill(DFColor.lime)
                 }
             }
             .overlay {
@@ -160,9 +161,11 @@ struct TodayView: View {
             }
             .contentMargins(.horizontal, 32, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $model.focusedSlot)
+            .scrollPosition(id: $position)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            // 카드가 자리를 잡은 뒤에 옮긴다. 카드와 같은 갱신에서 주면 처음 열 때 첫 카드에 머문다.
+            .task(id: model.focusedSlot) { position = model.focusedSlot }
         } else if model.loaded {
             emptyCard
                 .padding(.horizontal, 20)

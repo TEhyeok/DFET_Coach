@@ -21,6 +21,13 @@ struct AlarmSettings: Codable, Sendable, Equatable {
     func time(_ slot: SnackSlot) -> ClockTime { times[slot] ?? Self.defaultTimes[slot]! }
 
     func isResting(_ dateKey: String) -> Bool { restDate == dateKey }
+
+    /// 내 정보 '운동 알림' 줄의 짧은 상태: 꺼져 있으면 '꺼짐', 켜져 있으면 켠 시간대('아침·점심·오후 켬'). Android `summary`와 같다.
+    var summary: String {
+        let on = SnackSlot.allCases.filter { slotsOn.contains($0) }
+        guard enabled, !on.isEmpty else { return "꺼짐" }
+        return on.map(\.label).joined(separator: "·") + " 켬"
+    }
 }
 
 /// 알림 설정을 기기에 저장한다. 앱에서는 UserDefaults, 테스트에서는 메모리.

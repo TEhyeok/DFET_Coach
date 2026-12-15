@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,17 +51,19 @@ import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.feature.account.ErrorText
+import kr.co.dfet.coach.feature.library.CardBack
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
-import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
+import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
 
 /** 내 정보 안에서 넘겨 보는 화면. */
 private enum class MePage { MAIN, EDIT, DOCUMENTS }
 
 /**
- * 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 탭 위에 연다). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
+ * 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 탭 위에 연다). 가입 정보(남색 D-FET 무늬 카드), 정보 고치기, 운동 알림(켠 시간대),
+ * 약관과 개인정보, 로그아웃, 회원 탈퇴.
  * 검사 신청·결과는 결과 형식이 정해지면 더한다. iOS `MeView`와 같다.
  * [onSaveProfile]은 저장에 성공하면 두 번째 인자를 부른다(정보 고치기 화면을 닫는다).
  */
@@ -69,6 +72,8 @@ fun MeScreen(
     profile: MemberProfile,
     session: SessionUi,
     consentDocuments: Map<ConsentDocument.Kind, ConsentDocument>,
+    /** 운동 알림 줄 오른쪽의 짧은 상태([kr.co.dfet.coach.domain.AlarmSettings.summary]). */
+    alarmSummary: String,
     onBack: () -> Unit,
     onAlarmSettings: () -> Unit,
     onSignOut: () -> Unit,
@@ -105,6 +110,7 @@ fun MeScreen(
         else -> MeMain(
             profile = profile,
             session = session,
+            alarmSummary = alarmSummary,
             onBack = onBack,
             onEdit = { page = MePage.EDIT },
             onAlarmSettings = onAlarmSettings,
@@ -120,6 +126,7 @@ fun MeScreen(
 private fun MeMain(
     profile: MemberProfile,
     session: SessionUi,
+    alarmSummary: String,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onAlarmSettings: () -> Unit,
@@ -132,7 +139,16 @@ private fun MeMain(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize()) {
         MePageFrame("내 정보", onBack) {
-            MeMainRows(profile, session, onEdit, onAlarmSettings, onDocuments, onSignOut = { confirmSignOut = true }, onDelete = { confirmDelete = true })
+            MeMainRows(
+                profile,
+                session,
+                alarmSummary,
+                onEdit,
+                onAlarmSettings,
+                onDocuments,
+                onSignOut = { confirmSignOut = true },
+                onDelete = { confirmDelete = true },
+            )
         }
         // 탈퇴하는 동안(다시 로그인 → 지우기) 기다리는 표시.
         if (session.working) {
@@ -177,26 +193,31 @@ private fun MeMain(
     }
 }
 
-/** 내 정보 첫 화면의 줄들(남색 가입 정보 카드, 메뉴, 안내, 회원 탈퇴). */
+/** 내 정보 첫 화면의 줄들(남색 D-FET 무늬 가입 정보 카드, 메뉴, 안내, 가운데 회원 탈퇴). */
 @Composable
 private fun MeMainRows(
     profile: MemberProfile,
     session: SessionUi,
+    alarmSummary: String,
     onEdit: () -> Unit,
     onAlarmSettings: () -> Unit,
     onDocuments: () -> Unit,
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth().background(DfBrush.heroCard, DfShape.Tile).padding(20.dp),
-    ) {
-        Text(profile.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        profile.summary?.let { Text(it, color = DfColor.OnNavyMuted, fontSize = 14.sp) }
+    Box(Modifier.fillMaxWidth().heightIn(min = 104.dp).clip(DfShape.Tile)) {
+        CardBack(Modifier.matchParentSize(), repeats = 12)
+        Box(Modifier.align(Alignment.TopEnd).padding(16.dp).clearAndSetSemantics {}) { DfLogo(size = 14) }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.align(Alignment.BottomStart).padding(20.dp),
+        ) {
+            Text(profile.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            profile.summary?.let { Text(it, color = DfColor.OnNavyMuted, fontSize = 14.sp) }
+        }
     }
     MeRow({ Icon(Icons.Filled.Person, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "정보 고치기", onEdit)
-    MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings)
+    MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings, detail = alarmSummary)
     MeRow({ Icon(Icons.Filled.Info, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
     MeRow(
         { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
@@ -206,8 +227,10 @@ private fun MeMainRows(
     session.message?.let {
         Text(it, color = ErrorText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
     }
-    TextButton(onClick = onDelete, enabled = !session.working, modifier = Modifier.padding(top = 20.dp).heightIn(min = 44.dp)) {
-        Text("회원 탈퇴", color = DfColor.Mute, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    Box(Modifier.fillMaxWidth().padding(top = 20.dp), contentAlignment = Alignment.Center) {
+        TextButton(onClick = onDelete, enabled = !session.working, modifier = Modifier.heightIn(min = 44.dp)) {
+            Text("회원 탈퇴", color = DfColor.Mute, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -236,9 +259,9 @@ internal fun MePageFrame(
     }
 }
 
-/** 내 정보의 한 줄(아이콘, 제목, 오른쪽 화살표). */
+/** 내 정보의 한 줄(아이콘, 제목, 오른쪽에 짧은 상태 [detail]과 화살표). */
 @Composable
-internal fun MeRow(icon: @Composable () -> Unit, title: String, onClick: () -> Unit) {
+internal fun MeRow(icon: @Composable () -> Unit, title: String, onClick: () -> Unit, detail: String? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -253,6 +276,9 @@ internal fun MeRow(icon: @Composable () -> Unit, title: String, onClick: () -> U
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
         Text(title, color = DfColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
+        if (!detail.isNullOrEmpty()) {
+            Text(detail, color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
     }
 }

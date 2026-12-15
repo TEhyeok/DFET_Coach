@@ -59,7 +59,8 @@ struct MainTabs: View {
         }
         .sheet(isPresented: $router.meOpen) {
             NavigationStack {
-                MeView(alarmSettings: { AlarmSettingsModel(store: services.alarmSettings, sync: services.alarmSync) })
+                MeView(alarmSettings: { AlarmSettingsModel(store: services.alarmSettings, sync: services.alarmSync) },
+                       alarmStatus: { services.alarmSettings.load() })
             }
             .preferredColorScheme(.light)
         }

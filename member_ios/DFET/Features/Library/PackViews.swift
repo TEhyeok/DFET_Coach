@@ -122,14 +122,16 @@ struct FannedCards: View {
     }
 }
 
-/// 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 D-FET 무늬.
+/// 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 D-FET 무늬. 넓은 카드(내 정보)는 `repeats`를 늘려 가로를 채운다.
 struct CardBack: View {
+    var repeats = 6
+
     var body: some View {
         DFColor.navy
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 7) {
                     ForEach(0..<18, id: \.self) { row in
-                        Text(String(repeating: "D-FET   ", count: 6))
+                        Text(String(repeating: "D-FET   ", count: repeats))
                             .font(.system(size: 10, weight: .heavy))
                             .foregroundStyle(Color.white.opacity(0.07))
                             .fixedSize()

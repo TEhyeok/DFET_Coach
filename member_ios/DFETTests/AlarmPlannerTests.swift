@@ -150,3 +150,13 @@ final class AlarmSyncTests: XCTestCase {
         XCTAssertTrue(isEmpty)
     }
 }
+
+final class AlarmSettingsSummaryTests: XCTestCase {
+    func testSummaryNamesTheSlotsThatAreOn() {
+        XCTAssertEqual(AlarmSettings().summary, "꺼짐")
+        XCTAssertEqual(AlarmSettings(enabled: true).summary, "아침·점심·오후 켬")
+        XCTAssertEqual(AlarmSettings(enabled: true, slotsOn: [.afternoon, .morning]).summary, "아침·오후 켬")
+        XCTAssertEqual(AlarmSettings(enabled: true, slotsOn: []).summary, "꺼짐")
+        XCTAssertEqual(AlarmSettings(enabled: false, slotsOn: [.lunch]).summary, "꺼짐")
+    }
+}

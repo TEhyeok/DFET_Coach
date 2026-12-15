@@ -22,6 +22,13 @@ data class AlarmSettings(
 
     fun isResting(dateKey: String): Boolean = restDate == dateKey
 
+    /** 내 정보 '운동 알림' 줄의 짧은 상태: 꺼져 있으면 '꺼짐', 켜져 있으면 켠 시간대('아침·점심·오후 켬'). iOS `summary`와 같다. */
+    val summary: String
+        get() {
+            val on = SnackSlot.entries.filter { it in slotsOn }
+            return if (!enabled || on.isEmpty()) "꺼짐" else on.joinToString("·") { it.label } + " 켬"
+        }
+
     companion object {
         val DEFAULT_TIMES = mapOf(
             SnackSlot.MORNING to ClockTime(9, 0),

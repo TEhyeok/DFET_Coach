@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -168,10 +169,13 @@ private fun MainContent(
 
     if (state.meOpen) {
         BackHandler(onBack = router::closeMe)
+        // 알림 설정을 닫을 때마다 다시 읽는다.
+        val alarmSummary = remember(state.alarmSettingsClosed) { container.alarmSettings.load().summary }
         MeScreen(
             profile = profile,
             session = session,
             consentDocuments = container.consentDocuments,
+            alarmSummary = alarmSummary,
             onBack = router::closeMe,
             onAlarmSettings = router::openAlarmSettings,
             onSignOut = onSignOut,

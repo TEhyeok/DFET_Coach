@@ -142,3 +142,14 @@ class AlarmSyncTest {
         assertTrue(scheduled.isEmpty())
     }
 }
+
+class AlarmSettingsSummaryTest {
+    @Test
+    fun summaryNamesTheSlotsThatAreOn() {
+        assertEquals("꺼짐", AlarmSettings().summary)
+        assertEquals("아침·점심·오후 켬", AlarmSettings(enabled = true).summary)
+        assertEquals("아침·오후 켬", AlarmSettings(enabled = true, slotsOn = setOf(SnackSlot.AFTERNOON, SnackSlot.MORNING)).summary)
+        assertEquals("꺼짐", AlarmSettings(enabled = true, slotsOn = emptySet()).summary)
+        assertEquals("꺼짐", AlarmSettings(enabled = false, slotsOn = setOf(SnackSlot.LUNCH)).summary)
+    }
+}

@@ -1,15 +1,19 @@
 import SwiftUI
 
-/// 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 여는 시트). 가입 정보, 정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴.
+/// 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 여는 시트). 가입 정보(남색 D-FET 무늬 카드), 정보 고치기, 운동 알림(켠 시간대),
+/// 약관과 개인정보, 로그아웃, 회원 탈퇴.
 /// 검사 신청·결과는 결과 형식이 정해지면 더한다.
 struct MeView: View {
     /// 운동 알림을 열 때마다 새로 만든다(시트 위에 한 겹 더 띄운다).
     let alarmSettings: () -> AlarmSettingsModel
+    /// 운동 알림 줄 오른쪽에 쓰는 지금 설정. 시트를 열 때와 알림 설정을 닫을 때 다시 읽는다.
+    let alarmStatus: () -> AlarmSettings
     @Environment(AppRouter.self) private var router
     @Environment(SessionModel.self) private var session
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
     @State private var alarmOpen = false
+    @State private var alarmSummary = ""
 
     var body: some View {
         ScrollView {
@@ -26,8 +30,12 @@ struct MeView: View {
                         }
                     }
                     .padding(20)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(DFGradient.heroCard, in: RoundedRectangle(cornerRadius: DFRadius.tile))
+                    .frame(maxWidth: .infinity, minHeight: 104, alignment: .bottomLeading)
+                    .background(CardBack(repeats: 12))
+                    .overlay(alignment: .topTrailing) {
+                        DFLogo(size: 14).padding(16).accessibilityHidden(true)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: DFRadius.tile))
 
                     NavigationLink {
                         ProfileEditView(model: ProfileEditModel(profile: profile))
@@ -36,7 +44,7 @@ struct MeView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Button { alarmOpen = true } label: { MeRow(icon: "bell", title: "운동 알림") }
+                Button { alarmOpen = true } label: { MeRow(icon: "bell", title: "운동 알림", detail: alarmSummary) }
                     .buttonStyle(.plain)
                 NavigationLink {
                     ConsentDocumentsView()
@@ -56,6 +64,7 @@ struct MeView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(DFColor.mute)
                     .frame(minHeight: 44)
+                    .frame(maxWidth: .infinity)
                     .padding(.top, 20)
                     .disabled(session.isWorking)
             }
@@ -76,10 +85,16 @@ struct MeView: View {
                 Button("닫기") { router.meOpen = false }
             }
         }
-        .sheet(isPresented: $alarmOpen, onDismiss: { router.alarmSettingsClosed += 1 }) {
+        .sheet(isPresented: $alarmOpen, onDismiss: {
+            router.alarmSettingsClosed += 1
+            alarmSummary = alarmStatus().summary
+        }) {
             AlarmSettingsView(model: alarmSettings())
         }
-        .onAppear { session.message = nil }
+        .onAppear {
+            session.message = nil
+            alarmSummary = alarmStatus().summary
+        }
         // 확인 창은 알림(alert)으로 띄운다. iOS 26의 confirmationDialog는 화면 위쪽 팝오버로 떠서 프로필 카드를 가리고 취소 버튼이 빠졌다.
         .alert("로그아웃할까요?", isPresented: $confirmSignOut) {
             Button("취소", role: .cancel) {}
@@ -112,10 +127,11 @@ struct MeView: View {
     }
 }
 
-/// 내 정보의 한 줄(아이콘, 제목, 오른쪽 화살표).
+/// 내 정보의 한 줄(아이콘, 제목, 오른쪽에 짧은 상태와 화살표).
 private struct MeRow: View {
     let icon: String
     let title: String
+    var detail: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -126,6 +142,12 @@ private struct MeRow: View {
                 .accessibilityHidden(true)
             Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(DFColor.ink)
             Spacer()
+            if let detail, !detail.isEmpty {
+                Text(detail)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(DFColor.mute)
+                    .lineLimit(1)
+            }
             Image(systemName: "chevron.right")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(DFColor.tabInactive)

@@ -120,10 +120,13 @@ struct TodayView: View {
                 if day.isToday {
                     ZStack {
                         Circle().stroke(DFColor.line, lineWidth: 3)
-                        Circle()
-                            .trim(from: 0, to: model.todayProgress)
-                            .stroke(DFColor.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
+                        // 아직 한 스낵이 없으면 둥근 끝이 점으로 남지 않게 그리지 않는다.
+                        if model.todayProgress > 0 {
+                            Circle()
+                                .trim(from: 0, to: model.todayProgress)
+                                .stroke(DFColor.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
                     }
                     .frame(width: 44, height: 44)
                 }

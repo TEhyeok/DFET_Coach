@@ -14,12 +14,14 @@ data class SnackProgram(
     val startDate: String,
     val days: List<Map<SnackSlot, String>>,
 ) {
-    /** 그날 시간대별 스낵(동작 묶음) ID. */
-    fun sessionIds(dateKey: String): Map<SnackSlot, String> {
-        if (days.isEmpty()) return emptyMap()
-        val index = Math.floorMod(DayKey.daysBetween(startDate, dateKey), days.size.toLong()).toInt()
-        return days[index]
+    /** 그날이 편성의 몇 번째 날인지(0부터, 끝나면 처음부터 다시). 편성이 비었으면 null. */
+    fun dayIndex(dateKey: String): Int? {
+        if (days.isEmpty()) return null
+        return Math.floorMod(DayKey.daysBetween(startDate, dateKey), days.size.toLong()).toInt()
     }
+
+    /** 그날 시간대별 스낵(동작 묶음) ID. */
+    fun sessionIds(dateKey: String): Map<SnackSlot, String> = dayIndex(dateKey)?.let(days::get) ?: emptyMap()
 
     companion object {
         const val ASSET_NAME = "program.json"

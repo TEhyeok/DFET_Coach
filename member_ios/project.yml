@@ -32,7 +32,7 @@ targets:
       # 가입 화면에서 펼쳐 보는 동의 문서 초안.
       - path: ../contracts/snack/fixtures/consent.json
         buildPhase: resources
-      # 동작·홈·로그인 실사 사진: Android와 같은 파일을 번들 맨 위에 넣는다(UIImage(named: "move-<운동 ID>.jpg")).
+      # 동작·로그인 실사 사진: Android와 같은 파일을 번들 맨 위에 넣는다(UIImage(named: "move-<운동 ID>.jpg")).
       - path: ../contracts/snack/photos
         buildPhase: resources
     dependencies:

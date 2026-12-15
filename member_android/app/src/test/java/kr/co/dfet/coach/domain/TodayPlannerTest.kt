@@ -73,18 +73,45 @@ class TodayPlannerTest {
     }
 
     @Test
-    fun greetingFollowsTheHeroThenTheDayEnd() {
+    fun focusIsTheHeroElseTheLastCard() {
         val lunchNow = TodayPlanner.states(plans, listOf(done(SnackSlot.MORNING)), ClockTime(12, 30))
-        assertEquals(HomeGreeting("점심 스낵 시간이에요", "1분", "만 움직여요"), TodayPlanner.greeting(lunchNow))
-        assertEquals("오늘의 스낵 · 2/3", TodayPlanner.heroCaption(lunchNow))
-
+        assertEquals(SnackSlot.LUNCH, TodayPlanner.focusSlot(lunchNow))
         val early = TodayPlanner.states(plans, emptyList(), ClockTime(8, 0))
-        assertEquals("아침 스낵은 09:00에 해요", TodayPlanner.greeting(early).title)
-
+        assertEquals(SnackSlot.MORNING, TodayPlanner.focusSlot(early))
         val allDone = TodayPlanner.states(plans, SnackSlot.entries.map(::done), ClockTime(20, 0))
-        assertEquals(HomeGreeting("오늘 스낵을 마쳤어요", "3번", " 움직였어요"), TodayPlanner.greeting(allDone))
-        assertNull(TodayPlanner.heroCaption(allDone))
+        assertEquals(SnackSlot.AFTERNOON, TodayPlanner.focusSlot(allDone))
+        assertNull(TodayPlanner.focusSlot(emptyList()))
+    }
 
-        assertEquals("오늘 정해진 스낵이 없어요", TodayPlanner.greeting(emptyList()).title)
+    @Test
+    fun cardLineFollowsTheSlotStatus() {
+        val lunchNow = TodayPlanner.states(plans, listOf(done(SnackSlot.MORNING)), ClockTime(12, 30))
+        assertEquals(
+            listOf("오늘 이 스낵은 했어요.", "지금 할 시간이에요.", "16:00에 할 스낵이에요."),
+            lunchNow.map(TodayPlanner::cardLine),
+        )
+        val late = TodayPlanner.states(plans, emptyList(), ClockTime(13, 0))
+        assertEquals("시간이 지났지만 지금 해도 돼요.", TodayPlanner.cardLine(late[0]))
+    }
+
+    @Test
+    fun programTitleCountsWeeksFromTheStartAndWraps() {
+        val program = SnackProgram("p", "", "2027-03-01", List(112) { emptyMap() })
+        assertEquals("1주차 월요일", TodayPlanner.programTitle("2027-03-01", program))
+        assertEquals("3주차 목요일", TodayPlanner.programTitle("2027-03-18", program))
+        assertEquals("16주차 일요일", TodayPlanner.programTitle("2027-06-20", program))
+        // 16주가 끝나면 1주차부터 다시. 시작 전 날짜도 같은 규칙으로 돈다.
+        assertEquals("1주차 월요일", TodayPlanner.programTitle("2027-06-21", program))
+        assertEquals("6주차 화요일", TodayPlanner.programTitle("2026-12-15", program))
+        assertNull(TodayPlanner.programTitle("2027-03-01", SnackProgram("e", "", "2027-03-01", emptyList())))
+    }
+
+    @Test
+    fun durationTextIsExact() {
+        val move = Routine.Move(e[0], 30)
+        // 동작 4개 × 30초 + 쉬는 시간 3번 × 10초 = 150초.
+        assertEquals("2분 30초", Routine("r", "t", 10, List(4) { move }).durationText)
+        assertEquals("2분", Routine("r", "t", 0, listOf(Routine.Move(e[0], 120))).durationText)
+        assertEquals("45초", Routine("r", "t", 0, listOf(Routine.Move(e[0], 45))).durationText)
     }
 }

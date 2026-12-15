@@ -67,9 +67,6 @@ class LibraryViewModel(
 
     fun setFilter(filter: LibraryFilter) = _state.update { it.copy(filter = filter) }
 
-    /** 홈 즐겨찾기의 '전체 보기'. */
-    fun showFavoritesOnly() = _state.update { it.copy(filter = it.filter.copy(favoritesOnly = true), selected = null) }
-
     fun open(exercise: Exercise?) = _state.update { it.copy(selected = exercise, favoriteSaveFailed = false) }
 
     /** 상세 화면의 하트. 바로 바꾸고, 저장에 실패하면 되돌린다. */

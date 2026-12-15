@@ -26,7 +26,7 @@ data class PlayerRequest(val date: String, val target: Target, val source: Snack
 
 /**
  * [playerClosed]·[alarmSettingsClosed]는 그 화면이 닫힐 때마다 1씩 오른다. 오늘 화면이 보고 다시 불러온다.
- * [meOpen]은 홈에서 들어간 내 정보, [pendingFavoritesOnly]는 홈 즐겨찾기 '전체 보기'(라이브러리가 받으면 끈다).
+ * [meOpen]은 홈에서 들어간 내 정보, [pendingRecordsDay]는 홈 주간 달력에서 누른 날(기록 탭이 받으면 비운다).
  */
 data class RouterState(
     val tab: AppTab = AppTab.TODAY,
@@ -35,7 +35,7 @@ data class RouterState(
     val alarmSettingsOpen: Boolean = false,
     val alarmSettingsClosed: Int = 0,
     val meOpen: Boolean = false,
-    val pendingFavoritesOnly: Boolean = false,
+    val pendingRecordsDay: String? = null,
 )
 
 /** 탭 선택과 플레이어 열기를 한곳에서 다룬다. 알림·딥링크·버튼이 모두 여기로 들어온다. iOS `AppRouter`와 같다. */
@@ -80,9 +80,10 @@ class AppRouter : ViewModel() {
 
     fun closeMe() = _state.update { it.copy(meOpen = false) }
 
-    fun showFavorites() = _state.update { it.copy(tab = AppTab.LIBRARY, pendingFavoritesOnly = true) }
+    /** 홈 주간 달력의 날짜: 기록 탭에서 그날을 고른다. */
+    fun showRecords(day: String) = _state.update { it.copy(tab = AppTab.RECORDS, pendingRecordsDay = day) }
 
-    fun favoritesShown() = _state.update { it.copy(pendingFavoritesOnly = false) }
+    fun recordsDayShown() = _state.update { it.copy(pendingRecordsDay = null) }
 
     fun openAlarmSettings() = _state.update { it.copy(alarmSettingsOpen = true) }
 

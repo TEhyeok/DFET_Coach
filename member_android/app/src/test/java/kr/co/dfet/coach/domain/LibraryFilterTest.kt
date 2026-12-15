@@ -86,14 +86,4 @@ class LibraryFilterTest {
         val filter = LibraryFilter(query = "스쿼트", bodyPart = BodyPart.LOWER_BODY, tag = ExerciseTag.QUIET, favoritesOnly = true)
         assertEquals(LibraryFilter(query = "스쿼트", favoritesOnly = true), filter.withoutChips())
     }
-
-    @Test
-    fun favoritesSortByTab() {
-        val picked = all.filter { it.id in setOf("march-in-place", "calf-raise", "neck-shoulder-stretch") }
-        assertEquals(listOf("neck-shoulder-stretch", "calf-raise", "march-in-place"), LibraryTab.BODY_PART.sorted(picked).map { it.id })
-        // 시간: 1분 둘은 이름순(목 옆 늘리기, 발뒤꿈치 들기) → 3분(제자리 걷기)
-        assertEquals(listOf("neck-shoulder-stretch", "calf-raise", "march-in-place"), LibraryTab.DURATION.sorted(picked).map { it.id })
-        // 상황: 자리에서(목 옆 늘리기) → 조용히는 이름순(발뒤꿈치 들기, 제자리 걷기)
-        assertEquals(listOf("neck-shoulder-stretch", "calf-raise", "march-in-place"), LibraryTab.SITUATION.sorted(picked).map { it.id })
-    }
 }

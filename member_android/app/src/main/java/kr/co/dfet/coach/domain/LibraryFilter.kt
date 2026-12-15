@@ -14,20 +14,10 @@ enum class DurationRange(val label: String) {
 }
 
 /** 운동 목록의 찾는 길: 부위별, 상황별, 시간별. 한 번에 하나만 고른다. */
-enum class LibraryTab(val label: String, val shortLabel: String) {
-    BODY_PART("부위별", "부위"),
-    SITUATION("상황별", "상황"),
-    DURATION("시간별", "시간");
-
-    /** 홈 즐겨찾기를 이 기준으로 줄 세운다. 같으면 이름순. */
-    fun sorted(exercises: List<Exercise>): List<Exercise> {
-        fun key(e: Exercise): Int = when (this) {
-            BODY_PART -> e.bodyPart.ordinal
-            SITUATION -> e.tags.minOfOrNull { it.ordinal } ?: ExerciseTag.entries.size
-            DURATION -> e.durationSeconds
-        }
-        return exercises.sortedWith(compareBy<Exercise>({ key(it) }, { it.title }))
-    }
+enum class LibraryTab(val label: String) {
+    BODY_PART("부위별"),
+    SITUATION("상황별"),
+    DURATION("시간별"),
 }
 
 /** 운동 목록 거르기. iOS `LibraryFilter.swift`와 같은 규칙이다. 조건은 모두 AND. */

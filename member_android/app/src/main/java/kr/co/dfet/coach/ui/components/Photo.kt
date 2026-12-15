@@ -21,24 +21,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kr.co.dfet.coach.domain.ClockTime
-import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.ui.theme.DfBrush
 
 /** 앱에 넣은 실사 사진. 파일은 `contracts/snack/photos/`(assets 맨 위)에 있고 iOS와 같은 이름을 쓴다. */
 object DfPhoto {
     /** 동작 사진(세로 4:5). */
     fun move(exerciseId: String) = "move-$exerciseId.jpg"
-
-    /** 홈 위쪽 사진(가로 2:1, 얼굴이 오른쪽). 지금 시각에 맞춰 11시 전은 아침, 15시 전은 점심, 그 뒤는 오후 사진. */
-    fun home(time: ClockTime): String {
-        val slot = when {
-            time.hour < 11 -> SnackSlot.MORNING
-            time.hour < 15 -> SnackSlot.LUNCH
-            else -> SnackSlot.AFTERNOON
-        }
-        return "hero-home-${slot.key}.jpg"
-    }
 
     /** 로그인 바탕(세로 9:16). */
     const val LOGIN = "hero-login.jpg"

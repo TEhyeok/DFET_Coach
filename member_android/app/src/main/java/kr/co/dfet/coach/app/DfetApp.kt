@@ -96,7 +96,7 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
 /**
  * 로그인과 기본 정보를 마친 뒤의 세 탭(홈, 라이브러리, 기록). iOS `MainTabs`와 같다.
  * 탭 화면 상태는 회원마다 따로 둔다(다른 계정으로 다시 로그인해도 섞이지 않게).
- * 플레이어·알림 설정·내 정보는 탭 위에 전체 화면으로 열고, 탭 안의 동작 상세에서는 아래 탭을 숨긴다.
+ * 플레이어·알림 설정·내 정보는 탭 위에 전체 화면으로 열고, 라이브러리의 동작 상세에서는 아래 탭을 숨긴다.
  */
 @Composable
 private fun MainContent(
@@ -111,7 +111,6 @@ private fun MainContent(
     val today: TodayViewModel = viewModel(key = "today-${user.uid}", factory = TodayViewModel.factory(container))
     val library: LibraryViewModel = viewModel(key = "library-${user.uid}", factory = LibraryViewModel.factory(container))
     val records: RecordsViewModel = viewModel(key = "records-${user.uid}", factory = RecordsViewModel.factory(container))
-    val todayState by today.state.collectAsStateWithLifecycle()
     val libraryState by library.state.collectAsStateWithLifecycle()
 
     // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
@@ -126,11 +125,11 @@ private fun MainContent(
             AppTab.RECORDS -> records.load()
         }
     }
-    // 홈 즐겨찾기의 '전체 보기': 라이브러리를 즐겨찾기만 보이게 연다.
-    LaunchedEffect(state.pendingFavoritesOnly) {
-        if (state.pendingFavoritesOnly) {
-            library.showFavoritesOnly()
-            router.favoritesShown()
+    // 홈 주간 달력에서 누른 날: 기록 탭에서 그날을 고른다(탭을 다시 읽은 뒤에).
+    LaunchedEffect(state.pendingRecordsDay) {
+        state.pendingRecordsDay?.let { day ->
+            records.show(day)
+            router.recordsDayShown()
         }
     }
 
@@ -143,9 +142,8 @@ private fun MainContent(
         PlayerScreen(
             viewModel = player,
             onClose = { router.closePlayer() },
-            // 라이브러리·홈에서 연 동작 상세도 닫고 홈 첫 화면으로.
+            // 라이브러리에서 연 동작 상세도 닫고 홈 첫 화면으로.
             onHome = {
-                today.open(null)
                 library.open(null)
                 router.goHome()
             },
@@ -189,14 +187,11 @@ private fun MainContent(
         return
     }
 
-    val detailOpen = when (state.tab) {
-        AppTab.TODAY -> todayState.selected != null
-        AppTab.LIBRARY -> libraryState.selected != null
-        AppTab.RECORDS -> false
-    }
+    // 라이브러리의 동작 상세에서만 아래 탭을 숨긴다.
+    val detailOpen = state.tab == AppTab.LIBRARY && libraryState.selected != null
     Scaffold(
         containerColor = Color.White,
-        // 화면마다 상태 표시줄을 직접 다룬다(홈은 남색이 위까지 올라간다).
+        // 화면마다 상태 표시줄 영역을 직접 다룬다.
         contentWindowInsets = WindowInsets(0),
         bottomBar = { if (!detailOpen) DfTabBar(state.tab, router::select) },
     ) { padding ->
@@ -205,10 +200,10 @@ private fun MainContent(
             AppTab.TODAY -> TodayScreen(
                 viewModel = today,
                 onStart = router::startPlayer,
-                onStartExercise = router::startPlayer,
                 onAlarmSettings = router::openAlarmSettings,
                 onMe = router::openMe,
-                onShowFavorites = router::showFavorites,
+                onDay = router::showRecords,
+                onLibrary = { router.select(AppTab.LIBRARY) },
                 modifier = modifier,
             )
             AppTab.LIBRARY -> LibraryScreen(viewModel = library, onStart = router::startPlayer, modifier = modifier)

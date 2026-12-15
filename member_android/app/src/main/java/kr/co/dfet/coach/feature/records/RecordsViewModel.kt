@@ -109,6 +109,25 @@ class RecordsViewModel(
         }
     }
 
+    /** 홈 주간 달력에서 누른 날을 연다. 다른 달이면 그 달을 읽고 고른다. 앞으로 올 날은 열지 않는다. */
+    fun show(key: String) {
+        val current = _state.value
+        if (key > current.todayKey) return
+        val target = RecordsCalendar.month(key)
+        if (target == current.month) {
+            _state.update { it.copy(selectedKey = key) }
+            return
+        }
+        _state.update { it.copy(month = target, monthLogs = emptyList(), selectedKey = key) }
+        viewModelScope.launch {
+            runCatching { repository.logs(RecordsCalendar.firstDay(target), RecordsCalendar.lastDay(target)) }
+                .onSuccess { logs ->
+                    _state.update { if (it.month != target) it else it.copy(monthLogs = logs, loadError = null) }
+                }
+                .onFailure { _state.update { it.copy(loadError = LOAD_ERROR) } }
+        }
+    }
+
     /** 앞으로 올 날은 고르지 않는다. */
     fun select(key: String) = _state.update { if (key > it.todayKey) it else it.copy(selectedKey = key) }
 

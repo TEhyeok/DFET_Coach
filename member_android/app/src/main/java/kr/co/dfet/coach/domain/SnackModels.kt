@@ -132,6 +132,18 @@ data class Routine(
 
     val minutes: Int get() = maxOf(1, Math.round(totalSeconds / 60.0).toInt())
 
+    /** "2분 30초": 반올림하지 않은 전체 시간(플레이어에 보이는 시간과 같다). */
+    val durationText: String
+        get() {
+            val m = totalSeconds / 60
+            val s = totalSeconds % 60
+            return when {
+                s == 0 -> "${m}분"
+                m == 0 -> "${s}초"
+                else -> "${m}분 ${s}초"
+            }
+        }
+
     companion object {
         /** 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다. */
         fun single(exercise: Exercise) = Routine(exercise.id, exercise.title, 0, listOf(Move(exercise, exercise.durationSeconds)))

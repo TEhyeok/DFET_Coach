@@ -16,39 +16,42 @@ import kr.co.dfet.coach.app.AppContainer
 import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
-import kr.co.dfet.coach.domain.Exercise
-import kr.co.dfet.coach.domain.HomeGreeting
-import kr.co.dfet.coach.domain.LibraryTab
 import kr.co.dfet.coach.domain.SlotState
+import kr.co.dfet.coach.domain.SlotStatus
+import kr.co.dfet.coach.domain.SnackProgram
 import kr.co.dfet.coach.domain.SnackRepository
+import kr.co.dfet.coach.domain.SnackSlot
+import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.domain.TodayPlanner
 import java.time.Instant
 
 data class TodayUiState(
     val dateKey: String = "",
-    val dateTitle: String = "",
     val now: ClockTime = ClockTime(0, 0),
     val states: List<SlotState> = emptyList(),
+    /** 처음 한 번 다 불러왔는지. 그 전에는 '오늘 정해진 스낵이 없어요'를 띄우지 않는다. */
+    val loaded: Boolean = false,
     /** 운동 알림을 켰는지. 꺼져 있으면 '알림 켜기' 줄을 보여 준다. */
     val alarmsOn: Boolean = false,
-    val favorites: List<Exercise> = emptyList(),
-    /** 홈 즐겨찾기 줄 세우기(부위·상황·시간). */
-    val favoriteOrder: LibraryTab = LibraryTab.BODY_PART,
-    /** 홈에서 연 동작 상세. */
-    val selected: Exercise? = null,
-    /** 상세 화면의 하트를 저장하지 못했을 때. */
-    val favoriteSaveFailed: Boolean = false,
+    /** 위쪽 주간 달력(월~일). 운동한 날은 표시한다. */
+    val week: List<SnackStats.Day> = emptyList(),
+    /** 큰 제목 "6주차 화요일". */
+    val programTitle: String? = null,
+    /** 스낵 카드 넘기기에서 먼저 보여 줄 시간대: 지금 할 스낵(없으면 마지막 카드). */
+    val focusedSlot: SnackSlot? = null,
     val loadError: String? = null,
 ) {
-    val hero: SlotState? get() = TodayPlanner.hero(states)
-    val heroCaption: String? get() = TodayPlanner.heroCaption(states)
-    val greeting: HomeGreeting get() = TodayPlanner.greeting(states)
-    val sortedFavorites: List<Exercise> get() = favoriteOrder.sorted(favorites)
+    val completedCount: Int get() = states.count { it.status == SlotStatus.DONE }
+
+    /** 오늘 스낵 중 마친 몫(0~1). 주간 달력에서 오늘 둘레의 고리. */
+    val todayProgress: Float get() = if (states.isEmpty()) 0f else completedCount.toFloat() / states.size
 }
 
+/** 회원 #3 홈. iOS `TodayModel`과 같다. */
 class TodayViewModel(
     private val repository: SnackRepository,
     private val alarmSettings: AlarmSettingsStore,
+    private val program: SnackProgram,
     private val clock: () -> Instant,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TodayUiState())
@@ -60,48 +63,44 @@ class TodayViewModel(
             val now = DayKey.clock(at)
             val key = DayKey.of(at)
             val alarmsOn = alarmSettings.load().enabled
-            _state.update { it.copy(dateKey = key, dateTitle = DayKey.title(at), now = now, alarmsOn = alarmsOn) }
+            _state.update {
+                it.copy(
+                    dateKey = key,
+                    now = now,
+                    alarmsOn = alarmsOn,
+                    week = if (it.dateKey == key) it.week else SnackStats.week(key, emptySet()),
+                    programTitle = TodayPlanner.programTitle(key, program),
+                )
+            }
             runCatching {
                 // coroutineScope: 하나가 실패해도 예외가 여기서 잡히고 앱 전체로 번지지 않는다.
                 coroutineScope {
                     val plans = async { repository.plans(key) }
-                    val logs = async { repository.logs(key) }
-                    val exercises = async { repository.exercises() }
-                    val favoriteIds = async { repository.favoriteIds() }
-                    val ids = favoriteIds.await()
-                    TodayPlanner.states(plans.await(), logs.await(), now) to exercises.await().filter { it.id in ids }
+                    val weekLogs = async { repository.logs(SnackStats.weekStart(key), key) }
+                    val logs = weekLogs.await()
+                    TodayPlanner.states(plans.await(), logs.filter { it.date == key }, now) to SnackStats.doneDays(logs)
                 }
-            }.onSuccess { (states, favorites) ->
-                _state.update { it.copy(states = states, favorites = favorites, loadError = null) }
+            }.onSuccess { (states, doneDays) ->
+                _state.update {
+                    it.copy(
+                        states = states,
+                        week = SnackStats.week(key, doneDays),
+                        focusedSlot = TodayPlanner.focusSlot(states),
+                        loaded = true,
+                        loadError = null,
+                    )
+                }
             }.onFailure {
                 _state.update { it.copy(loadError = "오늘 운동을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") }
             }
         }
     }
 
-    fun setFavoriteOrder(order: LibraryTab) = _state.update { it.copy(favoriteOrder = order) }
-
-    fun open(exercise: Exercise?) = _state.update { it.copy(selected = exercise, favoriteSaveFailed = false) }
-
-    /** 상세 화면의 하트. 바로 바꾸고, 저장에 실패하면 되돌린다. */
-    fun setFavorite(exercise: Exercise, on: Boolean) {
-        val before = _state.value.favorites
-        _state.update { s ->
-            s.copy(
-                favorites = s.favorites.filter { it.id != exercise.id } + listOfNotNull(exercise.takeIf { on }),
-                favoriteSaveFailed = false,
-            )
-        }
-        viewModelScope.launch {
-            runCatching { repository.setFavorite(exercise.id, on) }.onFailure {
-                _state.update { it.copy(favorites = before, favoriteSaveFailed = true) }
-            }
-        }
-    }
-
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TodayViewModel(container.snackRepository, container.alarmSettings, container.clock) }
+            initializer {
+                TodayViewModel(container.snackRepository, container.alarmSettings, container.program, container.clock)
+            }
         }
     }
 }

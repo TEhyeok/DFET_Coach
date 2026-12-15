@@ -13,6 +13,15 @@ enum StorageList: Hashable, CaseIterable {
         }
     }
 
+    /// 보관함 카드의 한 줄 설명.
+    var summary: String {
+        switch self {
+        case .favorites: "하트를 누른 동작"
+        case .hard: "최근에 '어려워요'를 고른 동작"
+        case .untried: "해 보면 카드가 모여요"
+        }
+    }
+
     /// 목록이 비었을 때.
     var emptyText: String {
         switch self {
@@ -53,6 +62,11 @@ final class LibraryModel {
 
     /// 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록).
     var doneCount: Int { logs.filter(\.completed).count }
+
+    /// 보관함 '운동 기록' 카드의 이번 주 월~금(운동한 날 표시).
+    var weekdays: [SnackStats.Day] {
+        Array(SnackStats.week(todayKey: dateKey, doneDays: SnackStats.doneDays(logs)).prefix(5))
+    }
 
     /// 모은 카드: 한 번이라도 마친 동작(스낵 안에서 한 동작도 든다).
     var collectedIDs: Set<String> {

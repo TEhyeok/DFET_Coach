@@ -76,6 +76,7 @@ import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.domain.ExerciseTag
 import kr.co.dfet.coach.domain.LibraryFilter
 import kr.co.dfet.coach.domain.LibraryTab
+import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfColor
@@ -85,7 +86,8 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 /**
  * 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
  * 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 전체 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록). 검색어를 넣거나
- * 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작).
+ * 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 운동 기록 카드(이번 주 월~금, 운동한 횟수)와 '모아 둔 동작' 카드 셋
+ * (즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작: 개수와 부채꼴 미리보기).
  * 동작 상세·팩 상세·보관함 목록은 같은 탭 안에서 열리고, 운동 기록은 [onRecords]로 탭 위에 연다. iOS `LibraryView`와 같다.
  */
 @Composable
@@ -125,6 +127,7 @@ fun LibraryScreen(
     }
     LibraryContent(
         state = state,
+        todayKey = viewModel.dateKey,
         onSection = viewModel::selectSection,
         onTab = viewModel::select,
         onFilter = viewModel::setFilter,
@@ -141,6 +144,7 @@ fun LibraryScreen(
 @Composable
 private fun LibraryContent(
     state: LibraryUiState,
+    todayKey: String,
     onSection: (LibrarySection) -> Unit,
     onTab: (LibraryTab) -> Unit,
     onFilter: (LibraryFilter) -> Unit,
@@ -219,10 +223,19 @@ private fun LibraryContent(
                         }
                     }
                 }
-                item { StorageRow("운동 기록", state.doneCount, "번", onRecords, Modifier.padding(top = 16.dp)) }
+                item { StorageRecordsCard(state.weekdays(todayKey), state.doneCount, onRecords, Modifier.padding(top = 16.dp)) }
+                item {
+                    Text(
+                        "모아 둔 동작",
+                        color = DfColor.Mute,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 26.dp).semantics { heading() },
+                    )
+                }
                 StorageList.entries.forEach { list ->
                     item {
-                        StorageRow(list.title, state.exercises(list).size, "개", onClick = { onList(list) }, modifier = Modifier.padding(top = 10.dp))
+                        StorageCard(list, state.exercises(list), onClick = { onList(list) }, modifier = Modifier.padding(top = 12.dp))
                     }
                 }
             }
@@ -314,24 +327,93 @@ private fun SectionTabs(current: LibrarySection, onSelect: (LibrarySection) -> U
     }
 }
 
-/** 보관함 한 줄: 이름, 오른쪽에 개수와 화살표. 읽어 줄 때는 "운동 기록 3번"처럼 [unit]을 붙인다. */
+/** 보관함 '운동 기록' 카드: 이번 주 월~금 칸(운동한 날은 진하게, 오늘은 테두리), 지금까지 운동한 횟수. iOS `StorageRecordsCard`와 같다. */
 @Composable
-private fun StorageRow(title: String, count: Int, unit: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun StorageRecordsCard(days: List<SnackStats.Day>, doneCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val done = days.filter { it.done }.map { it.label }
+    val week = if (done.isEmpty()) "이번 주 평일에는 아직 안 했어요" else "이번 주 ${done.joinToString(", ")}요일에 했어요"
+    Column(
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(DfShape.Tile)
+            .background(DfColor.Background)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = "운동 기록, $week, 지금까지 ${doneCount}번" }
+            .padding(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("운동 기록", color = DfColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            days.forEach { day ->
+                val shape = RoundedCornerShape(12.dp)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 40.dp)
+                        .clip(shape)
+                        .background(if (day.done) DfColor.Ink else Color.White)
+                        .then(
+                            when {
+                                day.done -> Modifier
+                                day.isToday -> Modifier.border(1.5.dp, DfColor.Ink, shape)
+                                else -> Modifier.border(1.dp, DfColor.Line, shape)
+                            },
+                        ),
+                ) {
+                    Text(
+                        day.label,
+                        color = if (day.done) Color.White else DfColor.Ink,
+                        fontSize = 14.sp,
+                        fontWeight = if (day.done) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+        Text("지금까지 ${doneCount}번 운동했어요", color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/**
+ * 보관함 '모아 둔 동작' 카드: 이름과 개수, 한 줄 설명, 오른쪽에 앞의 세 동작 부채꼴(아직 안 해 본 동작은 코드만 적은 뒷면).
+ * 목록이 비면 부채꼴 자리를 비워 둔다. iOS `StorageCard`와 같다.
+ */
+@Composable
+private fun StorageCard(list: StorageList, exercises: List<Exercise>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 58.dp)
-            .clip(DfShape.Card)
+            .clip(DfShape.Tile)
             .background(DfColor.Background)
             .clickable(role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = "$title $count$unit" }
-            .padding(horizontal = 16.dp),
+            .clearAndSetSemantics { contentDescription = "${list.title} ${exercises.size}개, ${list.summary}" }
+            .padding(18.dp),
     ) {
-        Text(title, color = DfColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.weight(1f))
-        Text("$count", color = DfColor.Mute, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(list.title, color = DfColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "${exercises.size}개",
+                    color = DfColor.Mute,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.border(1.dp, DfColor.Border, DfShape.Pill).padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            Text(list.summary, color = DfColor.Mute, fontSize = 13.5.sp, lineHeight = 19.sp)
+        }
+        if (exercises.isEmpty()) {
+            Spacer(Modifier.size(width = 104.dp, height = 100.dp))
+        } else {
+            FannedCards(
+                exercises.take(3).map { if (list == StorageList.UNTRIED) FanFace.Back(it.code) else FanFace.Photo(it.id) },
+            )
+        }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
     }
 }
@@ -560,6 +642,7 @@ private fun LibraryPreview() {
     DfetTheme {
         LibraryContent(
             state = LibraryUiState(all = all, favorites = setOf("chair-squat")),
+            todayKey = "2027-03-18",
             onSection = {},
             onTab = {},
             onFilter = {},

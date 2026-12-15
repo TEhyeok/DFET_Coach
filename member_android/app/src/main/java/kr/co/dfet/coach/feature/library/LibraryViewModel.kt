@@ -24,6 +24,7 @@ import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackRepository
 import kr.co.dfet.coach.domain.SnackSession
+import kr.co.dfet.coach.domain.SnackStats
 import java.time.Instant
 
 /** 라이브러리 위쪽 큰 제목 탭. */
@@ -32,11 +33,11 @@ enum class LibrarySection(val title: String) {
     STORAGE("보관함"),
 }
 
-/** 보관함의 동작 목록. [emptyText]는 목록이 비었을 때. */
-enum class StorageList(val title: String, val emptyText: String) {
-    FAVORITES("즐겨찾기", "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."),
-    HARD("어려웠던 동작", "최근에 '어려워요'를 고른 동작이 없어요."),
-    UNTRIED("아직 안 해 본 동작", "모든 동작을 한 번씩 해 봤어요."),
+/** 보관함의 동작 목록. [summary]는 보관함 카드의 한 줄 설명, [emptyText]는 목록이 비었을 때. */
+enum class StorageList(val title: String, val summary: String, val emptyText: String) {
+    FAVORITES("즐겨찾기", "하트를 누른 동작", "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."),
+    HARD("어려웠던 동작", "최근에 '어려워요'를 고른 동작", "최근에 '어려워요'를 고른 동작이 없어요."),
+    UNTRIED("아직 안 해 본 동작", "해 보면 카드가 모여요", "모든 동작을 한 번씩 해 봤어요."),
 }
 
 data class LibraryUiState(
@@ -65,6 +66,9 @@ data class LibraryUiState(
 
     /** 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록). */
     val doneCount: Int get() = logs.count { it.completed }
+
+    /** 보관함 '운동 기록' 카드의 이번 주 월~금(운동한 날 표시). */
+    fun weekdays(todayKey: String): List<SnackStats.Day> = SnackStats.week(todayKey, SnackStats.doneDays(logs)).take(5)
 
     /** 모은 카드: 한 번이라도 마친 동작(스낵 안에서 한 동작도 든다). */
     val collectedIds: Set<String> get() = SnackInsights.collected(SnackInsights.moveRecords(logs, sessions), all).map { it.id }.toSet()

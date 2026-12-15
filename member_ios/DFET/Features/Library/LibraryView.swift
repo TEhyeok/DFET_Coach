@@ -22,7 +22,8 @@ enum LibraryRoute: Hashable {
 
 /// 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
 /// 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 전체 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록).
-/// 검색어를 넣거나 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 개수가 붙은 줄 넷(운동 기록, 즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작).
+/// 검색어를 넣거나 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 운동 기록 카드(이번 주 월~금, 운동한 횟수)와
+/// '모아 둔 동작' 카드 셋(즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작: 개수와 부채꼴 미리보기).
 struct LibraryView: View {
     @State var model: LibraryModel
     /// 보관함의 '운동 기록'을 열 때마다 새로 만든다.
@@ -287,46 +288,31 @@ struct LibraryView: View {
 
     // MARK: 보관함
 
-    /// 줄마다 개수: 운동 기록은 마친 기록 수, 나머지는 동작 수.
+    /// 운동 기록 카드(마친 기록 수), 그 아래 '모아 둔 동작' 카드 셋(동작 수).
     private var storage: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             if let error = model.logsError {
                 Text(error)
                     .font(.system(size: 14))
                     .foregroundStyle(DFColor.mute)
                     .padding(.bottom, 4)
             }
-            storageRow("운동 기록", count: model.doneCount, unit: "번", route: .records)
+            NavigationLink(value: LibraryRoute.records) {
+                StorageRecordsCard(days: model.weekdays, doneCount: model.doneCount)
+            }
+            .buttonStyle(.plain)
+            Text("모아 둔 동작")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(DFColor.mute)
+                .padding(.top, 14)
+                .accessibilityAddTraits(.isHeader)
             ForEach(StorageList.allCases, id: \.self) { list in
-                storageRow(list.title, count: model.exercises(in: list).count, unit: "개", route: .list(list))
+                NavigationLink(value: LibraryRoute.list(list)) {
+                    StorageCard(list: list, exercises: model.exercises(in: list))
+                }
+                .buttonStyle(.plain)
             }
         }
-    }
-
-    private func storageRow(_ title: String, count: Int, unit: String, route: LibraryRoute) -> some View {
-        NavigationLink(value: route) {
-            HStack(spacing: 10) {
-                Text(title)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(DFColor.ink)
-                Spacer()
-                Text("\(count)")
-                    .font(.system(size: 16, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(DFColor.mute)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(DFColor.tabInactive)
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 58)
-            .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.card))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title) \(count)\(unit)")
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -408,6 +394,105 @@ struct LibraryCard: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// 보관함 '운동 기록' 카드: 이번 주 월~금 칸(운동한 날은 진하게, 오늘은 테두리), 지금까지 운동한 횟수. Android `StorageRecordsCard`와 같다.
+struct StorageRecordsCard: View {
+    let days: [SnackStats.Day]
+    let doneCount: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("운동 기록")
+                    .font(.system(size: 19, weight: .heavy))
+                    .foregroundStyle(DFColor.ink)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DFColor.tabInactive)
+            }
+            HStack(spacing: 8) {
+                ForEach(days, id: \.key) { day in
+                    Text(day.label)
+                        .font(.system(size: 14, weight: day.done ? .heavy : .semibold))
+                        .foregroundStyle(day.done ? Color.white : DFColor.ink)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(day.done ? DFColor.ink : Color.white, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay {
+                            if !day.done {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(day.isToday ? DFColor.ink : DFColor.line, lineWidth: day.isToday ? 1.5 : 1)
+                            }
+                        }
+                }
+            }
+            Text("지금까지 \(doneCount)번 운동했어요")
+                .font(.system(size: 13, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(DFColor.mute)
+        }
+        .padding(18)
+        .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.tile))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var accessibilityText: String {
+        let done = days.filter(\.done).map(\.label)
+        let week = done.isEmpty ? "이번 주 평일에는 아직 안 했어요" : "이번 주 \(done.joined(separator: ", "))요일에 했어요"
+        return "운동 기록, \(week), 지금까지 \(doneCount)번"
+    }
+}
+
+/// 보관함 '모아 둔 동작' 카드: 이름과 개수, 한 줄 설명, 오른쪽에 앞의 세 동작 부채꼴(아직 안 해 본 동작은 코드만 적은 뒷면).
+/// 목록이 비면 부채꼴 없이 둔다. Android `StorageCard`와 같다.
+struct StorageCard: View {
+    let list: StorageList
+    /// 이 목록의 동작(동작 목록 순서).
+    let exercises: [Exercise]
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(list.title)
+                        .font(.system(size: 19, weight: .heavy))
+                        .foregroundStyle(DFColor.ink)
+                    Text("\(exercises.count)개")
+                        .font(.system(size: 12, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(DFColor.mute)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .overlay(Capsule().stroke(DFColor.border, lineWidth: 1))
+                }
+                Text(list.summary)
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(DFColor.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if exercises.isEmpty {
+                Color.clear.frame(width: 104, height: 100)
+            } else {
+                FannedCards(faces: exercises.prefix(3).map { exercise -> FannedCards.Face in
+                    list == .untried ? .back(code: exercise.code) : .photo(exercise.id)
+                })
+            }
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(DFColor.tabInactive)
+        }
+        .padding(18)
+        .background(DFColor.background, in: RoundedRectangle(cornerRadius: DFRadius.tile))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(list.title) \(exercises.count)개, \(list.summary)")
+        .accessibilityAddTraits(.isButton)
     }
 }
 

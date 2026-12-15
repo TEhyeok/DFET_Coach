@@ -47,19 +47,39 @@ struct PackCard: View {
     }
 }
 
-/// 팩 카드 오른쪽: 사진 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위). 사진이 없으면 뒷면 카드 셋.
+/// 팩 카드와 보관함 카드 오른쪽: 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위).
+/// 뒷면에 코드를 적으면 맨 위 카드에 물음표를 둔다(보관함 '아직 안 해 본 동작'). Android `FannedCards`와 같다.
 struct FannedCards: View {
-    let exerciseIDs: [String]
+    enum Face: Hashable {
+        case photo(String)
+        case back(code: String?)
+    }
+
+    let faces: [Face]
+
+    /// 팩 카드: 모은 동작 사진, 하나도 없으면 뒷면 카드 셋.
+    init(exerciseIDs: [String]) {
+        faces = exerciseIDs.isEmpty ? Array(repeating: .back(code: nil), count: 3) : exerciseIDs.map { .photo($0) }
+    }
+
+    init(faces: [Face]) {
+        self.faces = faces
+    }
 
     var body: some View {
-        let count = exerciseIDs.isEmpty ? 3 : exerciseIDs.count
+        let count = faces.count
         ZStack {
-            ForEach(0..<count, id: \.self) { index in
+            ForEach(Array(faces.enumerated()), id: \.offset) { index, face in
                 Group {
-                    if exerciseIDs.isEmpty {
-                        CardBack()
-                    } else {
-                        PhotoFill(name: DFPhoto.move(exerciseIDs[index]), alignment: .top)
+                    switch face {
+                    case .photo(let id):
+                        PhotoFill(name: DFPhoto.move(id), alignment: .top)
+                    case .back(let code):
+                        CardBack().overlay {
+                            if let code {
+                                codedBack(code, isTop: index == count - 1)
+                            }
+                        }
                     }
                 }
                 .frame(width: 60, height: 75)
@@ -72,6 +92,24 @@ struct FannedCards: View {
         }
         .frame(width: 104, height: 100)
         .accessibilityHidden(true)
+    }
+
+    /// 뒷면 왼쪽 위에 코드, 맨 위 카드에만 가운데 물음표(팩 상세의 뒷면 카드와 같은 모양을 작게).
+    private func codedBack(_ code: String, isTop: Bool) -> some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            if isTop {
+                Text("?")
+                    .font(.system(size: 20, weight: .heavy))
+                    .foregroundStyle(Color.white.opacity(0.3))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            Text(code)
+                .font(.system(size: 9, weight: .heavy))
+                .monospacedDigit()
+                .foregroundStyle(Color.white.opacity(0.6))
+                .padding(6)
+        }
     }
 
     /// 한 장이면 살짝 기울이고, 여러 장이면 -10도에서 8도까지 고르게 편다.

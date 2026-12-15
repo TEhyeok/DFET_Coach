@@ -64,6 +64,11 @@ class StorageAndAnalysisTest {
         val state = vm.state.value
         assertNull(state.logsError)
         assertEquals(3, state.doneCount)
+        // 운동 기록 카드의 이번 주 월~금: 월·화 스낵, 수요일은 운동 목록 기록(건너뛴 점심은 빼도 남는다), 목요일이 오늘.
+        val week = state.weekdays(vm.dateKey)
+        assertEquals(listOf("월", "화", "수", "목", "금"), week.map { it.label })
+        assertEquals(listOf(true, true, true, false, false), week.map { it.done })
+        assertEquals(listOf("2027-03-18"), week.filter { it.isToday }.map { it.key })
         // 동작 목록 순서. 즐겨찾기는 미리보기 저장소의 기본 둘.
         assertEquals(listOf("chair-squat", "wall-push-up"), state.exercises(StorageList.FAVORITES).map { it.id })
         // 마지막 느낌이 '어려워요'인 스낵의 네 동작. 의자 스쿼트는 '적당해요'.

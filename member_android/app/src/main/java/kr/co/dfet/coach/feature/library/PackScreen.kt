@@ -105,16 +105,26 @@ fun PackCard(pack: ExercisePack, total: Int, collected: List<String>, onClick: (
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        FannedCards(collected.take(3))
+        FannedCards(if (collected.isEmpty()) List(3) { FanFace.Back(null) } else collected.take(3).map { FanFace.Photo(it) })
     }
 }
 
-/** 팩 카드 오른쪽: 사진 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위). 사진이 없으면 뒷면 카드 셋. */
+/** 부채꼴 카드 한 장: 동작 사진, 또는 뒷면(코드를 적으면 맨 위 카드에 물음표). iOS `FannedCards.Face`와 같다. */
+sealed interface FanFace {
+    data class Photo(val exerciseId: String) : FanFace
+
+    data class Back(val code: String?) : FanFace
+}
+
+/**
+ * 팩 카드와 보관함 카드 오른쪽: 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위).
+ * 뒷면에 코드를 적으면 맨 위 카드에 물음표를 둔다(보관함 '아직 안 해 본 동작'). iOS `FannedCards`와 같다.
+ */
 @Composable
-private fun FannedCards(exerciseIds: List<String>) {
-    val count = if (exerciseIds.isEmpty()) 3 else exerciseIds.size
+fun FannedCards(faces: List<FanFace>) {
+    val count = faces.size
     Box(Modifier.size(width = 104.dp, height = 100.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        repeat(count) { index ->
+        faces.forEachIndexed { index, face ->
             // 한 장이면 살짝 기울이고, 여러 장이면 -10도에서 8도까지 고르게 편다.
             val angle = if (count == 1) 4f else -10f + 18f * index / (count - 1)
             val shift = if (count == 1) 0f else -20f + 40f * index / (count - 1)
@@ -127,10 +137,31 @@ private fun FannedCards(exerciseIds: List<String>) {
                     .shadow(5.dp, shape)
                     .border(2.dp, Color.White, shape),
             ) {
-                if (exerciseIds.isEmpty()) {
-                    CardBack(Modifier.matchParentSize())
-                } else {
-                    PhotoFill(DfPhoto.move(exerciseIds[index]), Modifier.matchParentSize(), alignment = Alignment.TopCenter, maxSidePx = 240)
+                when (face) {
+                    is FanFace.Photo ->
+                        PhotoFill(DfPhoto.move(face.exerciseId), Modifier.matchParentSize(), alignment = Alignment.TopCenter, maxSidePx = 240)
+                    is FanFace.Back -> {
+                        CardBack(Modifier.matchParentSize())
+                        if (face.code != null) {
+                            // 팩 상세의 뒷면 카드와 같은 모양을 작게: 왼쪽 위 코드, 맨 위 카드만 가운데 물음표.
+                            if (index == count - 1) {
+                                Text(
+                                    "?",
+                                    color = Color.White.copy(alpha = 0.3f),
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
+                            Text(
+                                face.code,
+                                color = Color.White.copy(alpha = 0.6f),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

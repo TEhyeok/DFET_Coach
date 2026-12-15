@@ -27,6 +27,10 @@ final class StorageAndAnalysisTests: XCTestCase {
         await model.load()
         XCTAssertNil(model.logsError)
         XCTAssertEqual(model.doneCount, 3)
+        // 운동 기록 카드의 이번 주 월~금: 월·화 스낵, 수요일은 운동 목록 기록(건너뛴 점심은 빼도 남는다), 목요일이 오늘.
+        XCTAssertEqual(model.weekdays.map(\.label), ["월", "화", "수", "목", "금"])
+        XCTAssertEqual(model.weekdays.map(\.done), [true, true, true, false, false])
+        XCTAssertEqual(model.weekdays.filter(\.isToday).map(\.key), ["2027-03-18"])
         // 동작 목록 순서. 즐겨찾기는 미리보기 저장소의 기본 둘.
         XCTAssertEqual(model.exercises(in: .favorites).map(\.id), ["chair-squat", "wall-push-up"])
         // 마지막 느낌이 '어려워요'인 스낵의 네 동작. 의자 스쿼트는 '적당해요'.

@@ -17,7 +17,7 @@ class ExerciseCatalogTest {
         val squat = all.first { it.id == "chair-squat" }
         assertEquals("L01", squat.code)
         assertEquals(BodyPart.LOWER_BODY, squat.bodyPart)
-        assertEquals("2분 · 하체 · 보통 · 의자 필요", squat.summary)
+        assertEquals("1분 · 하체 · 보통 · 의자 필요", squat.summary)
         assertNull(squat.videoUrl)
         assertFalse(all.any { it.steps.isEmpty() })
         assertTrue("단계는 셋", all.all { it.levels.size == 3 })
@@ -60,9 +60,9 @@ class LibraryFilterTest {
 
     @Test
     fun durationBuckets() {
-        assertEquals(31, ids(LibraryFilter(duration = DurationRange.UP_TO_1)).size)
+        assertEquals(37, ids(LibraryFilter(duration = DurationRange.UP_TO_1)).size)
         assertEquals(
-            listOf("chair-squat", "squat", "reverse-lunge", "side-leg-raise", "wall-push-up", "desk-push-up", "box-breathing", "long-exhale"),
+            listOf("box-breathing", "long-exhale"),
             ids(LibraryFilter(duration = DurationRange.TWO)),
         )
         assertEquals(

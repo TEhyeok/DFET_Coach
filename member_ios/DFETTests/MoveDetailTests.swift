@@ -15,7 +15,7 @@ final class MoveDetailTests: XCTestCase {
         XCTAssertEqual(MoveDetail.packLine(try move("shoulder-roll")), "M02 · 몸 깨우기")
         XCTAssertEqual(MoveDetail.prescription(try move("shoulder-roll")), "1분 · 목·어깨 · 쉬움 · 준비물 없음")
         XCTAssertEqual(MoveDetail.packLine(try move("chair-squat")), "L01 · 하체 근력")
-        XCTAssertEqual(MoveDetail.prescription(try move("chair-squat")), "2분 · 하체 · 보통 · 의자 필요")
+        XCTAssertEqual(MoveDetail.prescription(try move("chair-squat")), "1분 · 하체 · 보통 · 의자 필요")
         // 코드도 준비물 표시도 없으면 그 칸을 뺀다.
         XCTAssertNil(MoveDetail.packLine(plain))
         XCTAssertEqual(MoveDetail.prescription(plain), "2분 · 허리·몸통 · 쉬움")

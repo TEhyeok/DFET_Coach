@@ -56,7 +56,7 @@ final class RecordsCalendarTests: XCTestCase {
         XCTAssertEqual(entries[1].detail, "점심 스낵 · 4분")
         XCTAssertEqual(entries[1].exerciseID, "calf-raise")
         XCTAssertEqual(entries[2].title, "맨몸 스쿼트")
-        XCTAssertEqual(entries[2].detail, "라이브러리 · 2분")
+        XCTAssertEqual(entries[2].detail, "라이브러리 · 1분")
         XCTAssertEqual(entries[3].title, "운동")
         XCTAssertEqual(entries[3].detail, "라이브러리 · 건너뜀")
         XCTAssertTrue(entries[0].canSetFeeling)

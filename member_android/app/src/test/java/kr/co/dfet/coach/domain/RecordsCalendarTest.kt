@@ -65,7 +65,7 @@ class RecordsCalendarTest {
         assertEquals("점심 스낵 · 4분", entries[1].detail)
         assertEquals("calf-raise", entries[1].exerciseId)
         assertEquals("맨몸 스쿼트", entries[2].title)
-        assertEquals("라이브러리 · 2분", entries[2].detail)
+        assertEquals("라이브러리 · 1분", entries[2].detail)
         assertEquals("운동", entries[3].title)
         assertEquals("라이브러리 · 건너뜀", entries[3].detail)
         assertTrue(entries[0].canSetFeeling)

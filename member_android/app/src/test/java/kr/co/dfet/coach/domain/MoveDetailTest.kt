@@ -16,7 +16,7 @@ class MoveDetailTest {
         assertEquals("M02 · 몸 깨우기", MoveDetail.packLine(move("shoulder-roll")))
         assertEquals("1분 · 목·어깨 · 쉬움 · 준비물 없음", MoveDetail.prescription(move("shoulder-roll")))
         assertEquals("L01 · 하체 근력", MoveDetail.packLine(move("chair-squat")))
-        assertEquals("2분 · 하체 · 보통 · 의자 필요", MoveDetail.prescription(move("chair-squat")))
+        assertEquals("1분 · 하체 · 보통 · 의자 필요", MoveDetail.prescription(move("chair-squat")))
         // 코드도 준비물 표시도 없으면 그 칸을 뺀다.
         assertNull(MoveDetail.packLine(plain))
         assertEquals("2분 · 허리·몸통 · 쉬움", MoveDetail.prescription(plain))

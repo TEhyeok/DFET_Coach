@@ -165,10 +165,10 @@ class PlayerViewModelTest {
     fun libraryExerciseRunsOnceWithoutSlot() = runTest {
         val repo = repo()
         val vm = player(PlayerRequest.Target.Exercise("wall-push-up"), repo, SnackLog.Source.LIBRARY)
-        assertEquals("벽 짚고 팔굽혀펴기 · 2분", vm.now.title)
+        assertEquals("벽 짚고 팔굽혀펴기 · 1분", vm.now.title)
         assertEquals(1, vm.now.moveCount)
-        // 근력 동작은 라이브러리에서도 2세트: 2분을 60초 × 2로 나누고 사이에 15초 쉰다.
-        assertEquals("60초 × 2세트", vm.now.focusMove?.prescription)
+        // 근력 동작은 라이브러리에서도 2세트: 1분을 30초 × 2로 나누고 사이에 15초 쉰다.
+        assertEquals("30초 × 2세트", vm.now.focusMove?.prescription)
         assertEquals(Routine.SINGLE_REST_SECONDS, vm.now.run.restSeconds)
         assertEquals(2, (vm.now.upNext as UpNext.NextSet).number)
         vm.startNow()

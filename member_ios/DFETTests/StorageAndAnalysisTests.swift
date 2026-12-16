@@ -100,9 +100,9 @@ final class StorageAndAnalysisTests: XCTestCase {
     func testAnalysisShowsTimeRatesAndBodyBalance() async throws {
         let model = AnalysisModel(repository: try await repository(), now: { [noon] in noon })
         await model.load()
-        // 아침 스낵 두 번(2분 30초씩) + 의자에서 일어나 앉기 2분 = 7분. 첫 기록 15일부터 나흘 평균 1분 45초.
-        XCTAssertEqual(model.movedSeconds, 420)
-        XCTAssertEqual(model.averageSeconds, 105)
+        // 아침 스낵 두 번(3분 10초씩) + 의자에서 일어나 앉기 1분 = 7분 20초. 첫 기록 15일부터 나흘 평균 1분 50초.
+        XCTAssertEqual(model.movedSeconds, 440)
+        XCTAssertEqual(model.averageSeconds, 110)
         // 최근 14일(3월 5일~18일): 15·16일에 아침 스낵 하나씩. 건너뛴 점심과 운동 목록 기록은 그래프에 없다.
         XCTAssertEqual(model.recentDays.first?.date, "2027-03-05")
         XCTAssertEqual(model.recentDays.map(\.count), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0])

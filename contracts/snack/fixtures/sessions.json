@@ -1,7 +1,7 @@
 {
   "contract": "snack-sessions",
   "version": 1,
-  "note": "16주 × 아침·점심·오후 = 스낵 48개(w주차-시간대). 동작 수가 달라도 길이가 비슷하게: 아침 약 2분 반, 점심 약 4분, 오후 약 2분 반. level은 그 주에 하는 난이도 단계(1~3)예요. 근력 동작(코드 L·U·C)은 2세트(sets)로 하고, seconds는 한 세트 시간이에요. 세트 사이에도 restSeconds만큼 쉬어요.",
+  "note": "16주 × 아침·점심·오후 = 스낵 48개(w주차-시간대). 길이: 아침 2:00~3:10, 점심 3:30~4:25, 오후 2:40~3:30. level은 그 주에 하는 난이도 단계(1~3)예요. seconds는 한 세트 시간이고, sets가 있으면 세트 사이에도 restSeconds만큼 쉬어요. 세트 구성(2026-12-16 확정, 트레이너 검토 전): 근력 동작(L·U·C)은 점심에만 2세트(동작 3개면 25초, 4개면 20초)이고 아침에는 30초 1세트. 몸 깨우기(M)·스트레칭(S)은 1세트로, 양쪽을 한 번에 하면 30초, 좌우를 따로 하면 40초(한쪽 20초). 걷기·유산소(A)는 1세트, 호흡(B)은 60초.",
   "sessions": [
     {
       "id": "w01-morning",
@@ -10,8 +10,8 @@
       "moves": [
         { "exerciseId": "shoulder-roll", "seconds": 30, "level": 1 },
         { "exerciseId": "arm-circle", "seconds": 30, "level": 1 },
-        { "exerciseId": "ankle-circle", "seconds": 30, "level": 1 },
-        { "exerciseId": "long-exhale", "seconds": 30, "level": 1 }
+        { "exerciseId": "ankle-circle", "seconds": 40, "level": 1 },
+        { "exerciseId": "long-exhale", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -29,10 +29,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-shoulder-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "seated-back-twist", "seconds": 35, "level": 1 },
-        { "exerciseId": "wrist-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "seated-hip-stretch", "seconds": 35, "level": 1 }
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "seated-back-twist", "seconds": 40, "level": 1 },
+        { "exerciseId": "wrist-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "seated-hip-stretch", "seconds": 40, "level": 1 }
       ]
     },
     {
@@ -42,7 +42,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 1 },
         { "exerciseId": "seated-cat-cow", "seconds": 30, "level": 1 },
-        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 1 },
+        { "exerciseId": "calf-raise", "seconds": 30, "level": 1 },
         { "exerciseId": "march-in-place", "seconds": 30, "level": 1 }
       ]
     },
@@ -61,10 +61,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "cross-body-shoulder-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "wall-chest-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "seated-hamstring-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "box-breathing", "seconds": 35, "level": 1 }
+        { "exerciseId": "cross-body-shoulder-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "wall-chest-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "seated-hamstring-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "box-breathing", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -94,10 +94,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "seated-cat-cow", "seconds": 35, "level": 1 },
-        { "exerciseId": "seated-hip-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "triceps-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "side-stretch", "seconds": 35, "level": 1 }
+        { "exerciseId": "seated-cat-cow", "seconds": 30, "level": 1 },
+        { "exerciseId": "seated-hip-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "triceps-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "side-stretch", "seconds": 40, "level": 1 }
       ]
     },
     {
@@ -107,7 +107,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 1 },
         { "exerciseId": "wall-angel", "seconds": 30, "level": 1 },
-        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 1 },
+        { "exerciseId": "calf-raise", "seconds": 30, "level": 1 },
         { "exerciseId": "march-in-place", "seconds": 30, "level": 1 }
       ]
     },
@@ -126,10 +126,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-shoulder-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "seated-lower-back-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "wall-chest-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "long-exhale", "seconds": 35, "level": 1 }
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "seated-lower-back-stretch", "seconds": 30, "level": 1 },
+        { "exerciseId": "wall-chest-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "long-exhale", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -140,7 +140,7 @@
         { "exerciseId": "arm-circle", "seconds": 30, "level": 2 },
         { "exerciseId": "hip-hinge", "seconds": 30, "level": 2 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 2 },
-        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 2 }
+        { "exerciseId": "calf-raise", "seconds": 30, "level": 2 }
       ]
     },
     {
@@ -158,10 +158,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "seated-back-twist", "seconds": 35, "level": 2 },
-        { "exerciseId": "standing-quad-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "wall-calf-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "side-stretch", "seconds": 35, "level": 2 }
+        { "exerciseId": "seated-back-twist", "seconds": 40, "level": 2 },
+        { "exerciseId": "standing-quad-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "wall-calf-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "side-stretch", "seconds": 40, "level": 2 }
       ]
     },
     {
@@ -169,8 +169,8 @@
       "title": "몸 깨우기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "wall-angel", "seconds": 40, "level": 2 },
-        { "exerciseId": "hip-hinge", "seconds": 40, "level": 2 },
+        { "exerciseId": "wall-angel", "seconds": 30, "level": 2 },
+        { "exerciseId": "hip-hinge", "seconds": 30, "level": 2 },
         { "exerciseId": "step-jack", "seconds": 40, "level": 2 }
       ]
     },
@@ -190,10 +190,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-back-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-hip-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-hamstring-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "box-breathing", "seconds": 35, "level": 2 }
+        { "exerciseId": "neck-back-stretch", "seconds": 30, "level": 2 },
+        { "exerciseId": "seated-hip-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "seated-hamstring-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "box-breathing", "seconds": 60, "level": 2 }
       ]
     },
     {
@@ -202,9 +202,9 @@
       "restSeconds": 10,
       "moves": [
         { "exerciseId": "shoulder-roll", "seconds": 30, "level": 2 },
-        { "exerciseId": "seated-back-twist", "seconds": 30, "level": 2 },
+        { "exerciseId": "seated-back-twist", "seconds": 40, "level": 2 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 2 },
-        { "exerciseId": "single-leg-balance", "seconds": 15, "sets": 2, "level": 2 }
+        { "exerciseId": "single-leg-balance", "seconds": 30, "level": 2 }
       ]
     },
     {
@@ -222,10 +222,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "seated-cat-cow", "seconds": 35, "level": 2 },
-        { "exerciseId": "standing-quad-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "wrist-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-groin-stretch", "seconds": 35, "level": 2 }
+        { "exerciseId": "seated-cat-cow", "seconds": 30, "level": 2 },
+        { "exerciseId": "standing-quad-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "wrist-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "seated-groin-stretch", "seconds": 30, "level": 2 }
       ]
     },
     {
@@ -233,9 +233,9 @@
       "title": "가볍게 몸 깨우기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "shoulder-roll", "seconds": 40, "level": 1 },
-        { "exerciseId": "arm-circle", "seconds": 40, "level": 1 },
-        { "exerciseId": "long-exhale", "seconds": 40, "level": 1 }
+        { "exerciseId": "shoulder-roll", "seconds": 30, "level": 1 },
+        { "exerciseId": "arm-circle", "seconds": 30, "level": 1 },
+        { "exerciseId": "long-exhale", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -253,9 +253,9 @@
       "title": "몸 풀고 숨 고르기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-shoulder-stretch", "seconds": 45, "level": 1 },
-        { "exerciseId": "wall-chest-stretch", "seconds": 45, "level": 1 },
-        { "exerciseId": "box-breathing", "seconds": 45, "level": 1 }
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "wall-chest-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "box-breathing", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -265,7 +265,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 2 },
         { "exerciseId": "step-jack", "seconds": 30, "level": 3 },
-        { "exerciseId": "squat", "seconds": 15, "sets": 2, "level": 3 },
+        { "exerciseId": "squat", "seconds": 30, "level": 3 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 3 }
       ]
     },
@@ -285,10 +285,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "seated-back-twist", "seconds": 35, "level": 2 },
-        { "exerciseId": "standing-outer-thigh-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-hip-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "long-exhale", "seconds": 35, "level": 2 }
+        { "exerciseId": "seated-back-twist", "seconds": 40, "level": 2 },
+        { "exerciseId": "standing-outer-thigh-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "seated-hip-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "long-exhale", "seconds": 60, "level": 2 }
       ]
     },
     {
@@ -299,7 +299,7 @@
         { "exerciseId": "wall-angel", "seconds": 30, "level": 2 },
         { "exerciseId": "hip-hinge", "seconds": 30, "level": 2 },
         { "exerciseId": "skater-step", "seconds": 30, "level": 3 },
-        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 3 }
+        { "exerciseId": "calf-raise", "seconds": 30, "level": 3 }
       ]
     },
     {
@@ -318,10 +318,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-shoulder-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "wall-chest-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-hamstring-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "upper-back-stretch", "seconds": 35, "level": 2 }
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "wall-chest-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "seated-hamstring-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "upper-back-stretch", "seconds": 30, "level": 2 }
       ]
     },
     {
@@ -329,7 +329,7 @@
       "title": "몸 깨우기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "arm-circle", "seconds": 40, "level": 2 },
+        { "exerciseId": "arm-circle", "seconds": 30, "level": 2 },
         { "exerciseId": "step-jack", "seconds": 40, "level": 3 },
         { "exerciseId": "skater-step", "seconds": 40, "level": 3 }
       ]
@@ -349,10 +349,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "seated-cat-cow", "seconds": 35, "level": 2 },
-        { "exerciseId": "standing-quad-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "standing-shin-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "box-breathing", "seconds": 35, "level": 2 }
+        { "exerciseId": "seated-cat-cow", "seconds": 30, "level": 2 },
+        { "exerciseId": "standing-quad-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "standing-shin-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "box-breathing", "seconds": 60, "level": 2 }
       ]
     },
     {
@@ -363,7 +363,7 @@
         { "exerciseId": "shoulder-roll", "seconds": 30, "level": 2 },
         { "exerciseId": "hip-hinge", "seconds": 30, "level": 2 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 3 },
-        { "exerciseId": "side-leg-raise", "seconds": 15, "sets": 2, "level": 3 }
+        { "exerciseId": "side-leg-raise", "seconds": 30, "level": 3 }
       ]
     },
     {
@@ -382,10 +382,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "seated-back-twist", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-hip-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "side-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "long-exhale", "seconds": 35, "level": 2 }
+        { "exerciseId": "seated-back-twist", "seconds": 40, "level": 2 },
+        { "exerciseId": "seated-hip-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "side-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "long-exhale", "seconds": 60, "level": 2 }
       ]
     },
     {
@@ -393,9 +393,9 @@
       "title": "몸 깨우기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "wall-angel", "seconds": 40, "level": 2 },
+        { "exerciseId": "wall-angel", "seconds": 30, "level": 2 },
         { "exerciseId": "step-jack", "seconds": 40, "level": 3 },
-        { "exerciseId": "squat", "seconds": 20, "sets": 2, "level": 3 }
+        { "exerciseId": "squat", "seconds": 30, "level": 3 }
       ]
     },
     {
@@ -414,10 +414,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-shoulder-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "standing-quad-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "wall-chest-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "box-breathing", "seconds": 35, "level": 2 }
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "standing-quad-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "wall-chest-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "box-breathing", "seconds": 60, "level": 2 }
       ]
     },
     {
@@ -427,7 +427,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 2 },
         { "exerciseId": "skater-step", "seconds": 30, "level": 3 },
-        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 3 },
+        { "exerciseId": "calf-raise", "seconds": 30, "level": 3 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 3 }
       ]
     },
@@ -446,10 +446,10 @@
       "title": "앉은 몸 풀기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "seated-cat-cow", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-hip-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "seated-hamstring-stretch", "seconds": 35, "level": 2 },
-        { "exerciseId": "side-stretch", "seconds": 35, "level": 2 }
+        { "exerciseId": "seated-cat-cow", "seconds": 30, "level": 2 },
+        { "exerciseId": "seated-hip-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "seated-hamstring-stretch", "seconds": 40, "level": 2 },
+        { "exerciseId": "side-stretch", "seconds": 40, "level": 2 }
       ]
     },
     {
@@ -459,8 +459,8 @@
       "moves": [
         { "exerciseId": "shoulder-roll", "seconds": 30, "level": 1 },
         { "exerciseId": "seated-cat-cow", "seconds": 30, "level": 1 },
-        { "exerciseId": "ankle-circle", "seconds": 30, "level": 1 },
-        { "exerciseId": "long-exhale", "seconds": 30, "level": 1 }
+        { "exerciseId": "ankle-circle", "seconds": 40, "level": 1 },
+        { "exerciseId": "long-exhale", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -478,10 +478,10 @@
       "title": "몸 풀고 숨 고르기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-shoulder-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "side-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "wrist-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "box-breathing", "seconds": 35, "level": 1 }
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "side-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "wrist-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "box-breathing", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -489,9 +489,9 @@
       "title": "가볍게 몸 깨우기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "arm-circle", "seconds": 40, "level": 1 },
+        { "exerciseId": "arm-circle", "seconds": 30, "level": 1 },
         { "exerciseId": "seated-back-twist", "seconds": 40, "level": 1 },
-        { "exerciseId": "long-exhale", "seconds": 40, "level": 1 }
+        { "exerciseId": "long-exhale", "seconds": 60, "level": 1 }
       ]
     },
     {
@@ -509,10 +509,10 @@
       "title": "몸 풀고 숨 고르기",
       "restSeconds": 10,
       "moves": [
-        { "exerciseId": "neck-shoulder-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "seated-hip-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "wall-chest-stretch", "seconds": 35, "level": 1 },
-        { "exerciseId": "box-breathing", "seconds": 35, "level": 1 }
+        { "exerciseId": "neck-shoulder-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "seated-hip-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "wall-chest-stretch", "seconds": 40, "level": 1 },
+        { "exerciseId": "box-breathing", "seconds": 60, "level": 1 }
       ]
     }
   ]

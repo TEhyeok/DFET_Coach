@@ -11,7 +11,7 @@ final class ExerciseCatalogTests: XCTestCase {
         let squat = all.first { $0.id == "chair-squat" }
         XCTAssertEqual(squat?.code, "L01")
         XCTAssertEqual(squat?.bodyPart, .lowerBody)
-        XCTAssertEqual(squat?.summary, "2분 · 하체 · 보통 · 의자 필요")
+        XCTAssertEqual(squat?.summary, "1분 · 하체 · 보통 · 의자 필요")
         XCTAssertNil(squat?.videoURL)
         XCTAssertFalse(all.contains { $0.steps.isEmpty })
         XCTAssertTrue(all.allSatisfy { $0.levels?.count == 3 }, "단계는 셋")
@@ -61,10 +61,8 @@ final class LibraryFilterTests: XCTestCase {
     }
 
     func testDurationBuckets() {
-        XCTAssertEqual(ids(LibraryFilter(duration: .upTo1)).count, 31)
-        XCTAssertEqual(ids(LibraryFilter(duration: .two)),
-                       ["chair-squat", "squat", "reverse-lunge", "side-leg-raise", "wall-push-up", "desk-push-up",
-                        "box-breathing", "long-exhale"])
+        XCTAssertEqual(ids(LibraryFilter(duration: .upTo1)).count, 37)
+        XCTAssertEqual(ids(LibraryFilter(duration: .two)), ["box-breathing", "long-exhale"])
         XCTAssertEqual(ids(LibraryFilter(duration: .from3)),
                        ["march-in-place", "fast-march", "stair-climb", "step-jack", "skater-step"])
     }
@@ -235,11 +233,11 @@ final class PlayerModelTests: XCTestCase {
         let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
         let model = player(.exercise("wall-push-up"), repo: repo, source: .library)
         await model.load()
-        XCTAssertEqual(model.title, "벽 짚고 팔굽혀펴기 · 2분")
+        XCTAssertEqual(model.title, "벽 짚고 팔굽혀펴기 · 1분")
         XCTAssertEqual(model.moveCount, 1)
-        // 근력 동작은 라이브러리에서도 2세트: 2분을 60초 × 2로 나누고 사이에 15초 쉰다.
+        // 근력 동작은 라이브러리에서도 2세트: 1분을 30초 × 2로 나누고 사이에 15초 쉰다.
         let move = try XCTUnwrap(model.focusMove)
-        XCTAssertEqual(move.prescription, "60초 × 2세트")
+        XCTAssertEqual(move.prescription, "30초 × 2세트")
         XCTAssertEqual(model.run.restSeconds, Routine.singleRestSeconds)
         XCTAssertEqual(model.upNext, .set(move, number: 2))
         model.startNow()

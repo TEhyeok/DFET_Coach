@@ -155,9 +155,9 @@ class StorageAndAnalysisTest {
         val vm = AnalysisViewModel(repository(), clock)
         vm.load()
         val state = vm.state.value
-        // 아침 스낵 두 번(2분 30초씩) + 의자에서 일어나 앉기 2분 = 7분. 첫 기록 15일부터 나흘 평균 1분 45초.
-        assertEquals(420, state.movedSeconds)
-        assertEquals(105, state.averageSeconds)
+        // 아침 스낵 두 번(3분 10초씩) + 의자에서 일어나 앉기 1분 = 7분 20초. 첫 기록 15일부터 나흘 평균 1분 50초.
+        assertEquals(440, state.movedSeconds)
+        assertEquals(110, state.averageSeconds)
         // 최근 14일(3월 5일~18일): 15·16일에 아침 스낵 하나씩. 건너뛴 점심과 운동 목록 기록은 그래프에 없다.
         assertEquals("2027-03-05", state.recentDays.first().date)
         assertEquals(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0), state.recentDays.map { it.count })

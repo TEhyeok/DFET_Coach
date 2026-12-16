@@ -46,17 +46,27 @@ class LaunchMosaic(val width: Float, val height: Float) {
 
     companion object {
         /**
-         * 타일 사진 차례(맨 윗줄 왼쪽부터). 그림은 `contracts/snack/splash/tile-<운동 ID>.jpg`
-         * (동작 사진을 사람 둘레로 정사각형으로 잘라 남색으로 물들인 것).
+         * 로딩 화면 사진 36장(실제 스포츠 사진, 종목마다 하나). 그림은 `contracts/snack/splash/tile-<종목>.jpg`
+         * (무료 사진을 사람 둘레로 정사각형으로 잘라 남색으로 물들인 것, 출처는 `contracts/snack/README.md`).
          */
-        val TILE_IDS = listOf(
-            "step-jack", "reverse-lunge", "w-raise", "fast-march", "side-stretch", "skater-step", "desk-push-up",
-            "hip-hinge", "standing-cross-crunch", "overhead-reach", "wall-sit", "single-leg-balance",
-            "standing-quad-stretch", "arm-circle", "side-leg-raise", "march-in-place", "squat", "stair-climb",
-            "chair-squat", "wall-push-up", "standing-outer-thigh-stretch",
+        val PHOTO_IDS = listOf(
+            "sprint", "basketball", "boxing", "surfing", "skateboard", "climbing", "cycling", "mtb", "soccer",
+            "tennis", "volleyball", "beach-volleyball", "baseball", "hurdles", "high-jump", "pole-vault", "swimming",
+            "rhythmic", "kettlebell", "diving", "rowing", "kayak", "ski", "snowboard", "figure-skating",
+            "speed-skating", "martial-arts", "judo", "fencing", "badminton", "golf", "breakdance", "trail-running",
+            "jump-rope", "parkour", "rugby",
         )
 
-        fun fileName(exerciseId: String) = "tile-$exerciseId.jpg"
+        /** 한 번 켤 때 쓰는 사진 수: 3칸 × 8줄까지 한 화면에 같은 사진이 두 번 나오지 않는다. */
+        const val PER_LAUNCH = 24
+
+        /**
+         * 이번에 켠 앱의 타일 사진 차례(맨 윗줄 왼쪽부터): 36장에서 겹치지 않게 골라 섞는다.
+         * 앱을 켤 때마다 달라지고, 로딩·로그인 화면은 같은 차례를 쓴다.
+         */
+        val TILE_IDS: List<String> = PHOTO_IDS.shuffled().take(PER_LAUNCH)
+
+        fun fileName(photoId: String) = "tile-$photoId.jpg"
 
         /** 1번 로고(흰색, 투명 바탕). */
         const val LOGO_FILE = "splash-logo.png"

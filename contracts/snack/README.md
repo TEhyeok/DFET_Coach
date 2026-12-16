@@ -18,7 +18,7 @@
 | `consent.schema.json` | 가입 화면에서 펼쳐 보는 동의 문서(이용약관, 개인정보 수집·이용 필수·선택, 운동 알림) |
 | `fixtures/consent.json` | 동의 문서 초안. 두 앱이 번들로 넣어 가입 화면에 그대로 보여 줘요 |
 | `photos/` | 앱에 넣는 실사 사진(JPEG). 두 앱이 번들 맨 위에 넣어요(아래 '사진') |
-| `splash/` | 1번 로고(PNG: 로딩·로그인 화면용, 앱 안 작은 로고용, DF 심볼)와 동작 사진 타일(JPEG). 두 앱이 번들 맨 위에 넣어요(아래 '로딩 화면') |
+| `splash/` | 1번 로고(PNG: 로딩·로그인 화면용, 앱 안 작은 로고용, DF 심볼)와 스포츠 사진 타일(JPEG). 두 앱이 번들 맨 위에 넣어요(아래 '로딩 화면') |
 
 값 규칙
 
@@ -36,10 +36,51 @@
 - `splash-logo.png`: 1번 로고(흰색 D-FET, "Dong-A Functional Exercise Training / All about the movement"), 투명 바탕, 869×220. 예전 앱(`dfet_final`)의 `assets/image/dfet_logo.png`에서 빈 테두리만 잘랐어요.
 - `logo-mark.png`: 같은 로고에서 위아래 영문 문구만 지운 것(DF 심볼 + D-FET 글자), 869×220. 작은 자리에서 문구가 뭉개지지 않게 앱 안 로고(홈 맨 위, 내 정보 카드)에 써요. 흰색이라 앱이 글자색으로 물들여요.
 - `logo-symbol.png`: DF 심볼만, 197×220. 아직 모으지 않은 카드 뒷면(남색)에 7%로 엇갈려 깔아요.
-- `tile-<운동 ID>.jpg`: 동작 사진을 사람 둘레로 정사각형으로 잘라 남색으로 물들인 타일(어두운 #0A1228부터 밝은 #4A62A0까지, 원래 색 12%를 남김), 384×384, JPEG 품질 80. 21개라 휴대폰 화면(3칸 × 7줄)에서 같은 사진이 두 번 나오지 않아요.
+- `tile-<종목>.jpg`: 실제 스포츠 사진 36장(종목마다 하나)을 사람 둘레로 정사각형으로 잘라 남색으로 물들인 타일(어두운 #0A1228부터 밝은 #4A62A0까지, 밝기를 늘려 펴고 원래 색 12%를 남김), 384×384, JPEG 품질 80. 앱을 켤 때마다 36장에서 겹치지 않게 24장을 골라 섞어 깔아요(휴대폰 한 화면은 3칸 × 7줄 = 21칸). 로딩·로그인 화면은 같은 차례를 써요.
+- 사진은 모두 Unsplash 무료 라이선스(상업 이용 가능, 출처 표시 의무 없음, Unsplash+ 아님)예요. 얼굴이 잘 안 보이는 컷만 골랐고, 상표·글씨(신발·옷 로고, 골프공 글씨, 간판, 출구 표시, 샌드백 라벨, 바 라벨, 뒤 진열장)는 지웠어요. AI로 만든 사진은 쓰지 않아요(2026-12-16 CHJ: "실제 사진으로 36장"). 사진을 바꾸면 같은 이름으로 덮어쓰고 아래 표를 고쳐요.
+
+| 파일 | 종목 | Unsplash 사진 |
+|---|---|---|
+| `tile-sprint.jpg` | 단거리 달리기 | [6PujGXV5kyc](https://unsplash.com/photos/6PujGXV5kyc) |
+| `tile-basketball.jpg` | 농구 | [CREqtqgBFcU](https://unsplash.com/photos/CREqtqgBFcU) |
+| `tile-boxing.jpg` | 복싱 | [xH_TvMt3dSU](https://unsplash.com/photos/xH_TvMt3dSU) |
+| `tile-surfing.jpg` | 서핑 | [stj-A6E6II8](https://unsplash.com/photos/stj-A6E6II8) |
+| `tile-skateboard.jpg` | 스케이트보드 | [OS2WODdxy1A](https://unsplash.com/photos/OS2WODdxy1A) |
+| `tile-climbing.jpg` | 암벽 등반 | [1WsT-wxnaMY](https://unsplash.com/photos/1WsT-wxnaMY) |
+| `tile-cycling.jpg` | 도로 사이클 | [yUMQH4tZ5Os](https://unsplash.com/photos/yUMQH4tZ5Os) |
+| `tile-mtb.jpg` | 산악자전거 | [W2vKVr4C3Xc](https://unsplash.com/photos/W2vKVr4C3Xc) |
+| `tile-soccer.jpg` | 축구 | [Z0KjmjxUsKs](https://unsplash.com/photos/Z0KjmjxUsKs) |
+| `tile-tennis.jpg` | 테니스 | [n9RZ0dCunpY](https://unsplash.com/photos/n9RZ0dCunpY) |
+| `tile-volleyball.jpg` | 배구 | [kJqoqKDQhwM](https://unsplash.com/photos/kJqoqKDQhwM) |
+| `tile-beach-volleyball.jpg` | 비치발리볼 | [WNMfEYSlyUY](https://unsplash.com/photos/WNMfEYSlyUY) |
+| `tile-baseball.jpg` | 야구 | [q1RtTApCZxY](https://unsplash.com/photos/q1RtTApCZxY) |
+| `tile-hurdles.jpg` | 허들 | [uMDNR3rW5lM](https://unsplash.com/photos/uMDNR3rW5lM) |
+| `tile-high-jump.jpg` | 높이뛰기 | [icPQQ0r5CYU](https://unsplash.com/photos/icPQQ0r5CYU) |
+| `tile-pole-vault.jpg` | 장대높이뛰기 | [5o368Mx9SCY](https://unsplash.com/photos/5o368Mx9SCY) |
+| `tile-swimming.jpg` | 수영 | [0KD7pKSK268](https://unsplash.com/photos/0KD7pKSK268) |
+| `tile-rhythmic.jpg` | 리듬체조 | [qLGhEt8sVWQ](https://unsplash.com/photos/qLGhEt8sVWQ) |
+| `tile-kettlebell.jpg` | 케틀벨 | [10FlDY7YBWo](https://unsplash.com/photos/10FlDY7YBWo) |
+| `tile-diving.jpg` | 다이빙 | [Me3s2RsyWQY](https://unsplash.com/photos/Me3s2RsyWQY) |
+| `tile-rowing.jpg` | 조정 | [Ev1XqeVL2wI](https://unsplash.com/photos/Ev1XqeVL2wI) |
+| `tile-kayak.jpg` | 카약 | [slpIoEoL47E](https://unsplash.com/photos/slpIoEoL47E) |
+| `tile-ski.jpg` | 스키 | [8Gy3yCFgwi0](https://unsplash.com/photos/8Gy3yCFgwi0) |
+| `tile-snowboard.jpg` | 스노보드 | [bpz-MQJDJuA](https://unsplash.com/photos/bpz-MQJDJuA) |
+| `tile-figure-skating.jpg` | 피겨스케이팅 | [jlKu5qub8dw](https://unsplash.com/photos/jlKu5qub8dw) |
+| `tile-speed-skating.jpg` | 스피드스케이팅 | [QckdmETcdXs](https://unsplash.com/photos/QckdmETcdXs) |
+| `tile-martial-arts.jpg` | 무술 발차기 | [HN_4K2diUWs](https://unsplash.com/photos/HN_4K2diUWs) |
+| `tile-judo.jpg` | 유도 | [cKPNZuKi-wo](https://unsplash.com/photos/cKPNZuKi-wo) |
+| `tile-fencing.jpg` | 펜싱 | [CD6bvMhjC7A](https://unsplash.com/photos/CD6bvMhjC7A) |
+| `tile-badminton.jpg` | 배드민턴 | [rjWfNR_AC5g](https://unsplash.com/photos/rjWfNR_AC5g) |
+| `tile-golf.jpg` | 골프 | [C5B3AMsBep8](https://unsplash.com/photos/C5B3AMsBep8) |
+| `tile-breakdance.jpg` | 브레이킹 | [z8Tul255kGg](https://unsplash.com/photos/z8Tul255kGg) |
+| `tile-trail-running.jpg` | 트레일 러닝 | [I1EWTM5mFEM](https://unsplash.com/photos/I1EWTM5mFEM) |
+| `tile-jump-rope.jpg` | 줄넘기 | [fR_8hVkCUDs](https://unsplash.com/photos/fR_8hVkCUDs) |
+| `tile-parkour.jpg` | 파쿠르 | [N8NIxjFR4q8](https://unsplash.com/photos/N8NIxjFR4q8) |
+| `tile-rugby.jpg` | 럭비 | [ft7vJxwl2RY](https://unsplash.com/photos/ft7vJxwl2RY) |
+
 - 로딩 화면은 남색 바탕 가운데에 로고를 두고, 타일이 맨 아랫줄부터 칸 가운데에서 작게 생겨 커지며 1.7초쯤에 화면을 채워요(GetSet 로딩처럼). 로고 뒤는 둥글게 어둡게 깔아 글씨가 보이게 해요.
 - 로그인 화면도 같은 무대를 깔고 로고만 위쪽 빈 곳 가운데로 올리고, 글·버튼 뒤는 짙은 남색으로 깔아요(사람 사진을 따로 쓰지 않아요).
-- 동작 사진을 바꾸면 타일도 다시 만들어요. 로딩 화면에 쓰는 동작과 차례는 두 앱의 `LaunchMosaic`에 있어요.
+- 로딩 화면에 쓰는 사진 목록(36장)과 한 번에 쓰는 장수(24장)는 두 앱의 `LaunchMosaic`에 있어요.
 
 스낵(동작 묶음)
 

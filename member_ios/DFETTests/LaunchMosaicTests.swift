@@ -33,14 +33,17 @@ final class LaunchMosaicTests: XCTestCase {
         XCTAssertTrue(top.allSatisfy { $0 == 0 }, "\(top)")
     }
 
-    func testEachTileOnAPhoneIsADifferentBundledMovePhoto() {
-        let ids = Set(ExerciseCatalog.bundled.map(\.id))
-        XCTAssertEqual(Set(LaunchMosaic.tileIDs).count, LaunchMosaic.tileIDs.count)
-        XCTAssertEqual(Set(mosaic.tiles(at: 0).map(\.photo)).count, 21)
-        for id in LaunchMosaic.tileIDs {
-            XCTAssertTrue(ids.contains(id), id)
+    func testEachLaunchShowsDifferentBundledSportsPhotos() {
+        XCTAssertEqual(LaunchMosaic.photoIDs.count, 36)
+        XCTAssertEqual(Set(LaunchMosaic.photoIDs).count, 36)
+        for id in LaunchMosaic.photoIDs {
             XCTAssertNotNil(DFPhoto.image(LaunchMosaic.fileName(id)), id)
         }
+        // 이번 실행의 차례: 36장에서 겹치지 않게 24장. 휴대폰 한 화면(21칸)에 같은 사진이 두 번 나오지 않는다.
+        XCTAssertEqual(LaunchMosaic.tileIDs.count, LaunchMosaic.perLaunch)
+        XCTAssertEqual(Set(LaunchMosaic.tileIDs).count, LaunchMosaic.perLaunch)
+        XCTAssertTrue(Set(LaunchMosaic.tileIDs).isSubset(of: LaunchMosaic.photoIDs))
+        XCTAssertEqual(Set(mosaic.tiles(at: 0).map(\.photo)).count, 21)
         XCTAssertNotNil(DFPhoto.image(LaunchMosaic.logoFileName))
     }
 }

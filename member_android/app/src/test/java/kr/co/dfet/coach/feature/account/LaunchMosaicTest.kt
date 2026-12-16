@@ -1,7 +1,6 @@
 package kr.co.dfet.coach.feature.account
 
 import java.io.File
-import kr.co.dfet.coach.domain.Fixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,14 +41,17 @@ class LaunchMosaicTest {
     }
 
     @Test
-    fun eachTileOnAPhoneIsADifferentBundledMovePhoto() {
-        val ids = Fixtures.exercises.map { it.id }.toSet()
-        assertEquals(LaunchMosaic.TILE_IDS.size, LaunchMosaic.TILE_IDS.toSet().size)
-        assertEquals(21, mosaic.tiles(0f).map { it.photo }.toSet().size)
-        LaunchMosaic.TILE_IDS.forEach { id ->
-            assertTrue(id, id in ids)
+    fun eachLaunchShowsDifferentBundledSportsPhotos() {
+        assertEquals(36, LaunchMosaic.PHOTO_IDS.size)
+        assertEquals(36, LaunchMosaic.PHOTO_IDS.toSet().size)
+        LaunchMosaic.PHOTO_IDS.forEach { id ->
             assertTrue(id, File("../../contracts/snack/splash/${LaunchMosaic.fileName(id)}").isFile)
         }
+        // 이번 실행의 차례: 36장에서 겹치지 않게 24장. 휴대폰 한 화면(21칸)에 같은 사진이 두 번 나오지 않는다.
+        assertEquals(LaunchMosaic.PER_LAUNCH, LaunchMosaic.TILE_IDS.size)
+        assertEquals(LaunchMosaic.PER_LAUNCH, LaunchMosaic.TILE_IDS.toSet().size)
+        assertTrue(LaunchMosaic.PHOTO_IDS.containsAll(LaunchMosaic.TILE_IDS))
+        assertEquals(21, mosaic.tiles(0f).map { it.photo }.toSet().size)
         assertTrue(File("../../contracts/snack/splash/${LaunchMosaic.LOGO_FILE}").isFile)
     }
 }

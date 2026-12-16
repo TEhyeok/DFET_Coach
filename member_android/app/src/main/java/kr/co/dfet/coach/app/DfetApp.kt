@@ -52,7 +52,7 @@ import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionState
 import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.feature.account.ConfigMissingScreen
-import kr.co.dfet.coach.feature.account.LaunchParade
+import kr.co.dfet.coach.feature.account.LaunchMosaic
 import kr.co.dfet.coach.feature.account.LaunchScreen
 import kr.co.dfet.coach.feature.account.LoginScreen
 import kr.co.dfet.coach.feature.account.OfflineScreen
@@ -91,11 +91,11 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
     // 앱을 열면 로딩 화면을 잠깐은 보여 주고 흐리게 넘긴다(로그인 화면으로는 바로). 화면을 돌려 다시 그려도 또 기다리지 않는다.
     var introDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(LaunchParade.MINIMUM_MILLIS)
+        delay(LaunchMosaic.MINIMUM_MILLIS)
         introDone = true
     }
     val state = session.state
-    // 로그인 화면은 로딩 화면과 같은 무대(로고·동작 줄)에서 이어지므로 겹쳐 흐리지 않고 바로 바꾼다(겹치면 로고가 잠깐 흐려진다).
+    // 로그인 화면은 로딩 화면과 같은 무대(로고·사진 타일)에서 이어지므로 겹쳐 흐리지 않고 바로 바꾼다(겹치면 로고가 잠깐 흐려진다).
     Crossfade(
         targetState = state == SessionState.Loading || !introDone,
         animationSpec = if (state == SessionState.SignedOut) snap() else tween(350),

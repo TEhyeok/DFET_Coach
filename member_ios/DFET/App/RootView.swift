@@ -9,7 +9,7 @@ struct RootView: View {
 
     var body: some View {
         let showsIntro = session.state == .loading || !introDone
-        // 로그인 화면은 로딩 화면과 같은 무대(로고·동작 줄)에서 이어지므로 겹쳐 흐리지 않고 바로 바꾼다(겹치면 로고가 잠깐 흐려진다).
+        // 로그인 화면은 로딩 화면과 같은 무대(로고·사진 타일)에서 이어지므로 겹쳐 흐리지 않고 바로 바꾼다(겹치면 로고가 잠깐 흐려진다).
         let change: AnyTransition = session.state == .signedOut ? .identity : .opacity
         ZStack {
             if showsIntro {

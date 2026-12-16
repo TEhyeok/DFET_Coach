@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -28,7 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
@@ -48,32 +54,43 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 /**
- * 회원 #1 로그인. 로딩 화면 무대([LaunchStage]: 1번 로고와 지나가는 동작 줄)를 그대로 깔고,
- * 로고 묶음이 위쪽 빈 곳으로 올라가면서 아래에서 글과 네 버튼(같은 크기)이 나타난다. 카카오·네이버는 PR 5에서 연다. iOS `LoginView`와 같다.
+ * 회원 #1 로그인. 로딩 화면 무대([LaunchStage]: 1번 로고와 동작 사진 타일)를 그대로 깔고,
+ * 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 네 버튼(같은 크기)이 나타난다. 카카오·네이버는 PR 5에서 연다. iOS `LoginView`와 같다.
  */
 @Composable
 fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
     LightStatusBarIcons()
-    // 로고 묶음이 놓일 빈 곳(상태 표시줄 아래부터 글·버튼 묶음 위까지, 화면 위쪽에서 px). 재기 전에는 null.
+    // 로고가 놓일 빈 곳(상태 표시줄 아래부터 글·버튼 묶음 위까지, 화면 위쪽에서 px). 재기 전에는 null.
     var open by remember { mutableStateOf<Rect?>(null) }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    // 로고 묶음이 올라가는 것과 같은 때(0.25초 뒤 0.6초 동안) 글·버튼 묶음이 24dp 아래에서 올라오며 나타난다.
+    // 로고가 올라가는 것과 같은 때(0.25초 뒤 0.6초 동안) 글·버튼 묶음이 24dp 아래에서 올라오며 나타난다.
     val appear = animateFloatAsState(if (shown) 1f else 0f, tween(600, delayMillis = 250, easing = EaseOut), label = "login")
-    val lift = with(LocalDensity.current) { 5.dp.toPx() }
+    // 글·버튼 뒤 짙은 바탕은 아래 시스템 막대 뒤까지 깐다.
+    val bottomBar = WindowInsets.systemBars.getBottom(LocalDensity.current).toFloat()
     Box(Modifier.fillMaxSize()) {
         // 처음에는 로딩 화면처럼 가운데에 있다가, 글·버튼 묶음이 나타날 때 빈 곳의 가운데로 올라간다.
-        // 묶음(로고 위 끝부터 동작이 딛는 줄까지)의 가운데가 기준 높이보다 5dp 아래라 그만큼 올린다.
-        LaunchStage(Modifier.fillMaxSize(), middle = open?.takeIf { shown }?.let { it.center.y - lift })
+        LaunchStage(Modifier.fillMaxSize(), middle = open?.takeIf { shown }?.center?.y)
         Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { open = it.boundsInRoot() })
             Column(
                 Modifier
-                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+                    .fillMaxWidth()
                     .graphicsLayer {
                         alpha = appear.value
                         translationY = (1 - appear.value) * 24.dp.toPx()
-                    },
+                    }
+                    .drawBehind {
+                        // 글·버튼 뒤를 짙은 남색으로 깔아 사진 타일 위에서도 잘 보이게 한다(위 120dp는 점점 짙어진다).
+                        val fade = 120.dp.toPx()
+                        drawRect(
+                            Brush.verticalGradient(listOf(DfColor.Deep.copy(alpha = 0f), DfColor.Deep.copy(alpha = 0.94f)), -fade, 0f),
+                            topLeft = Offset(0f, -fade),
+                            size = Size(size.width, fade),
+                        )
+                        drawRect(DfColor.Deep.copy(alpha = 0.94f), size = Size(size.width, size.height + bottomBar))
+                    }
+                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("정한 시간에 짧게, 스낵 운동", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)

@@ -1,8 +1,8 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 회원 #1 로그인. 로딩 화면 무대(`LaunchStage`: 1번 로고와 지나가는 동작 줄)를 그대로 깔고,
-/// 로고 묶음이 위쪽 빈 곳으로 올라가면서 아래에서 글과 네 버튼(같은 크기)이 나타난다. 카카오·네이버는 PR 5에서 연다.
+/// 회원 #1 로그인. 로딩 화면 무대(`LaunchStage`: 1번 로고와 동작 사진 타일)를 그대로 깔고,
+/// 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 네 버튼(같은 크기)이 나타난다. 카카오·네이버는 PR 5에서 연다.
 struct LoginView: View {
     /// 실제 Firebase일 때만 시스템 Apple 버튼을 쓴다(미리보기는 가짜 로그인).
     let usesSystemAppleButton: Bool
@@ -13,19 +13,29 @@ struct LoginView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // 로고 묶음이 놓일 빈 곳(상태 표시줄 아래부터 글·버튼 묶음 위까지).
+            // 로고가 놓일 빈 곳(상태 표시줄 아래부터 글·버튼 묶음 위까지).
             Color.clear
                 .anchorPreference(key: OpenAreaKey.self, value: .bounds) { $0 }
             panel
                 .padding([.horizontal, .bottom], DFSpace.l)
+                .background(alignment: .top) {
+                    // 글·버튼 뒤를 짙은 남색으로 깔아 사진 타일 위에서도 잘 보이게 한다(위 120pt는 점점 짙어진다).
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [DFColor.deep.opacity(0), DFColor.deep.opacity(0.94)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: 120)
+                        DFColor.deep.opacity(0.94)
+                    }
+                    .padding(.top, -120)
+                    .ignoresSafeArea(edges: .bottom)
+                }
                 .opacity(shown ? 1 : 0)
                 .offset(y: shown || reduceMotion ? 0 : 24)
         }
         .backgroundPreferenceValue(OpenAreaKey.self) { open in
             GeometryReader { proxy in
                 // 처음에는 로딩 화면처럼 가운데에 있다가, 글·버튼 묶음이 나타날 때 빈 곳의 가운데로 올라간다.
-                // 묶음(로고 위 끝부터 동작이 딛는 줄까지)의 가운데가 기준 높이보다 5pt 아래라 그만큼 올린다.
-                LaunchStage(middle: shown ? open.map { proxy[$0].midY - 5 } : nil)
+                LaunchStage(middle: shown ? open.map { proxy[$0].midY } : nil)
             }
             .ignoresSafeArea()
         }
@@ -34,7 +44,7 @@ struct LoginView: View {
             if session.isWorking { ProgressView().controlSize(.large).tint(.white) }
         }
         .onAppear {
-            // 로고 묶음이 올라가는 것과 같은 때(0.25초 뒤 0.6초 동안) 아래에서 올라오며 나타난다.
+            // 로고가 올라가는 것과 같은 때(0.25초 뒤 0.6초 동안) 아래에서 올라오며 나타난다.
             withAnimation(.easeOut(duration: 0.6).delay(0.25)) { shown = true }
         }
     }
@@ -140,7 +150,7 @@ private struct LoginButton: View {
     }
 }
 
-/// 로그인 화면에서 로고 묶음이 놓일 빈 곳.
+/// 로그인 화면에서 로고가 놓일 빈 곳.
 private struct OpenAreaKey: PreferenceKey {
     static var defaultValue: Anchor<CGRect>? { nil }
 

@@ -41,7 +41,7 @@ android {
     sourceSets["main"].assets.srcDir("../../contracts/snack/fixtures")
     // 동작·로그인 실사 사진: iOS와 같은 파일(contracts/snack/photos)을 assets 맨 위에 넣는다.
     sourceSets["main"].assets.srcDir("../../contracts/snack/photos")
-    // 로딩 화면의 1번 로고와 동작 실루엣: iOS와 같은 파일(contracts/snack/splash)을 assets 맨 위에 넣는다.
+    // 로딩 화면의 1번 로고와 동작 사진 타일: iOS와 같은 파일(contracts/snack/splash)을 assets 맨 위에 넣는다.
     sourceSets["main"].assets.srcDir("../../contracts/snack/splash")
 }
 

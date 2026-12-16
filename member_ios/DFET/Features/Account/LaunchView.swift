@@ -2,11 +2,11 @@ import SwiftUI
 import UIKit
 
 /// 앱을 열고 로그인 상태를 확인하는 동안 보여 주는 화면. Android `LaunchScreen`과 같다.
-/// 남색 무대(`LaunchStage`) 가운데에 1번 로고가 있고 그 아래로 동작 실루엣이 지나간다.
+/// 남색 무대(`LaunchStage`) 가운데에 1번 로고가 있고, 그 뒤로 동작 사진 타일이 아랫줄부터 커지며 화면을 채운다.
 /// 시스템 시작 화면(남색 `LaunchBackground`)에서 그대로 이어진다.
 struct LaunchView: View {
-    /// 확인이 빨리 끝나도 이만큼은 보여 준다(동작 두세 개가 가운데를 지나는 시간).
-    static let minimumDuration: Duration = .milliseconds(1800)
+    /// 확인이 빨리 끝나도 이만큼은 보여 준다(타일이 화면을 다 채우는 시간).
+    static let minimumDuration: Duration = .milliseconds(1900)
 
     var body: some View {
         LaunchStage()
@@ -15,19 +15,21 @@ struct LaunchView: View {
     }
 }
 
-/// 로딩 화면의 무대: 남색 바탕, 1번 로고(흰색 D-FET), 그 아래 가는 줄 위로 동작 실루엣이 왼쪽에서 오른쪽으로 지나가며
-/// 가운데에 온 동작이 라임색으로 커진다. 로그인 화면도 이 무대를 깔고 로고 묶음만 위로 올린다.
-/// 동작 자리는 앱을 연 때(`LaunchParade.origin`)부터 세어, 로딩에서 로그인으로 바뀌어도 끊기지 않는다. Android `LaunchStage`와 같다.
+/// 로딩 화면의 무대: 남색 바탕 가운데에 1번 로고(흰색 D-FET), 그 뒤로 남색으로 물들인 정사각형 동작 사진 타일이
+/// 아랫줄부터 칸 가운데에서 작게 생겨 커지며 화면을 채운다(GetSet 로딩처럼). 로그인 화면도 이 무대를 깔고 로고만 위로 올린다.
+/// 타일은 앱을 연 때(`LaunchMosaic.origin`)부터 세어, 로딩에서 로그인으로 바뀌어도 끊기지 않는다. Android `LaunchStage`와 같다.
 struct LaunchStage: View {
-    /// 로고 묶음의 기준 높이(이 뷰 위쪽에서 pt). 로고 가운데는 이보다 58pt 위, 동작이 딛는 줄은 96pt 아래. nil이면 가운데.
-    /// 바뀌면 0.25초 뒤 0.6초 동안 그리로 옮겨 간다(로그인 화면에서 로고 묶음이 위로 올라갈 때).
+    /// 로고 가운데 높이(이 뷰 위쪽에서 pt). nil이면 가운데.
+    /// 바뀌면 0.25초 뒤 0.6초 동안 그리로 옮겨 간다(로그인 화면에서 로고가 위로 올라갈 때).
     var middle: CGFloat?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var figures = LaunchParade.figureIDs.map { DFPhoto.image(LaunchParade.fileName($0)) }
-    @State private var logo = DFPhoto.image(LaunchParade.logoFileName)
-    /// 로고 묶음이 옮겨 가는 길. `middle`이 바뀌면 `onChange`가 새로 적는다(적기 전 한 번은 바뀌기 전 모습을 그린다).
+    @State private var tiles = LaunchMosaic.tileIDs.map { DFPhoto.image(LaunchMosaic.fileName($0)) }
+    @State private var logo = DFPhoto.image(LaunchMosaic.logoFileName)
+    /// 로고가 옮겨 가는 길. `middle`이 바뀌면 `onChange`가 새로 적는다(적기 전 한 번은 바뀌기 전 모습을 그린다).
     @State private var move: Move
+    /// 타일이 다 차고 로고도 멈췄으면 다시 그리지 않는다.
+    @State private var settled = false
 
     init(middle: CGFloat? = nil) {
         self.middle = middle
@@ -37,9 +39,9 @@ struct LaunchStage: View {
     var body: some View {
         // 본문에서 읽어 둬야 길이 바뀔 때 다시 그린다(움직임 줄이기로 시계가 멈춰 있어도).
         let path = move
-        // 움직임 줄이기를 켜면 첫 동작이 가운데에 온 모습에서 멈추고, 로고 묶음도 바로 제자리로 간다.
-        TimelineView(.animation(paused: reduceMotion)) { timeline in
-            let time = reduceMotion ? LaunchParade.spotlightTime : timeline.date.timeIntervalSince(LaunchParade.origin)
+        // 움직임 줄이기를 켜면 타일이 다 찬 모습으로 두고, 로고도 바로 제자리로 간다.
+        TimelineView(.animation(paused: reduceMotion || settled)) { timeline in
+            let time = reduceMotion ? LaunchMosaic.settleTime : timeline.date.timeIntervalSince(LaunchMosaic.origin)
             let progress = reduceMotion ? 1 : Self.progress(since: path.since, now: timeline.date)
             GeometryReader { proxy in
                 let from = path.from ?? proxy.size.height / 2
@@ -50,11 +52,19 @@ struct LaunchStage: View {
         .onChange(of: middle) { old, new in
             move = Move(from: old, to: new, since: Date.now.addingTimeInterval(0.25))
         }
+        // 타일이 다 차고 로고가 다 옮겨 간 뒤에 시계를 멈춘다. 로고가 다시 옮겨 가면 그동안만 다시 돈다.
+        .task(id: path.since) {
+            settled = false
+            let end = max(LaunchMosaic.origin.addingTimeInterval(LaunchMosaic.settleTime), path.since.addingTimeInterval(0.6))
+            let wait = end.timeIntervalSinceNow
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait + 0.05)) }
+            if !Task.isCancelled { settled = true }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("D-FET")
     }
 
-    /// 로고 묶음이 `from`에서 `to`로 `since`부터 옮겨 간다. nil은 가운데.
+    /// 로고가 `from`에서 `to`로 `since`부터 옮겨 간다. nil은 가운데.
     private struct Move {
         let from: CGFloat?
         let to: CGFloat?
@@ -62,142 +72,123 @@ struct LaunchStage: View {
     }
 
     private func stage(size: CGSize, middle: CGFloat, time: TimeInterval) -> some View {
-        let baseline = middle + 96
-        // 로고는 0.5초 동안 살짝 커지며 나타나고, 동작 줄은 0.6초 동안 나타난다.
+        // 로고는 0.5초 동안 살짝 커지며 나타난다.
         let grow = 1 - pow(1 - min(1, time / 0.5), 3)
-        let fade = min(1, time / 0.6)
-        let figures = figures
-        let parade = LaunchParade(sizes: figures.map { image -> CGSize in
-            guard let image else { return .zero }
-            return CGSize(width: image.size.width * LaunchParade.pointsPerPixel,
-                          height: image.size.height * LaunchParade.pointsPerPixel)
-        })
-        let line = Gradient(stops: [.init(color: .white.opacity(0), location: 0),
-                                    .init(color: .white.opacity(0.16), location: 0.3),
-                                    .init(color: .white.opacity(0.16), location: 0.7),
-                                    .init(color: .white.opacity(0), location: 1)])
+        let logoWidth = min(280, size.width - 72)
+        let tiles = tiles
+        let mosaic = LaunchMosaic(width: size.width, height: size.height)
         return ZStack {
             DFColor.deep
             DFGradient.homeTop.opacity(min(1, time / 0.5))
-            Canvas { context, canvasSize in
-                // 동작이 딛는 가는 줄(양끝으로 갈수록 흐려진다).
-                var ground = context
-                ground.opacity = fade
-                ground.fill(Path(CGRect(x: 0, y: baseline + 8, width: canvasSize.width, height: 1)),
-                            with: .linearGradient(line, startPoint: CGPoint(x: 0, y: baseline),
-                                                  endPoint: CGPoint(x: canvasSize.width, y: baseline)))
-                for spot in parade.placements(width: canvasSize.width, time: time) {
-                    guard let image = figures[spot.index] else { continue }
-                    let base = parade.sizes[spot.index]
-                    let scale = 1 + LaunchParade.pop * spot.highlight
-                    // 아래(발) 가운데를 기준으로 커진다.
-                    let rect = CGRect(x: spot.x + base.width * (1 - scale) / 2, y: baseline - base.height * scale,
-                                      width: base.width * scale, height: base.height * scale)
-                    var figure = context.resolve(Image(uiImage: image).renderingMode(.template))
-                    figure.shading = .color(Self.tint(spot.highlight))
-                    var layer = context
-                    layer.opacity = Double(spot.opacity) * fade
-                    layer.draw(figure, in: rect)
+            Canvas { context, _ in
+                for tile in mosaic.tiles(at: time) where tile.scale > 0 {
+                    guard let image = tiles[tile.photo] else { continue }
+                    // 칸 가운데를 기준으로 커진다. 칸 사이에는 바탕이 가늘게 보인다.
+                    let side = (tile.cell.width - LaunchMosaic.gap) * tile.scale
+                    context.draw(Image(uiImage: image),
+                                 in: CGRect(x: tile.cell.midX - side / 2, y: tile.cell.midY - side / 2, width: side, height: side))
                 }
+                // 로고 뒤를 둥글게 어둡게 깔아 사진 위에서도 로고 글씨가 보이게 한다.
+                let radius = logoWidth * 0.8
+                var glow = context
+                glow.translateBy(x: size.width / 2, y: middle)
+                glow.scaleBy(x: 1, y: 0.42)
+                glow.fill(Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2)),
+                          with: .radialGradient(Gradient(colors: [DFColor.deep.opacity(0.62), DFColor.deep.opacity(0)]),
+                                                center: .zero, startRadius: 0, endRadius: radius))
             }
             if let logo {
                 Image(uiImage: logo)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: min(280, size.width - 72))
+                    .frame(width: logoWidth)
                     .scaleEffect(0.94 + 0.06 * grow)
                     .opacity(grow)
-                    .position(x: size.width / 2, y: middle - 58)
+                    .position(x: size.width / 2, y: middle)
             }
         }
     }
 
-    /// 로고 묶음이 옮겨 간 정도(0~1): `since`부터 0.6초 동안 부드럽게.
+    /// 로고가 옮겨 간 정도(0~1): `since`부터 0.6초 동안 부드럽게.
     private nonisolated static func progress(since: Date, now: Date) -> CGFloat {
         let progress = CGFloat(min(1, max(0, now.timeIntervalSince(since) / 0.6)))
         return progress * progress * (3 - 2 * progress)
     }
-
-    /// 흰색에서 라임(#C6FF3D)으로, 가운데에 온 정도만큼.
-    private nonisolated static func tint(_ highlight: CGFloat) -> Color {
-        Color(red: 1 - (1 - 198.0 / 255) * highlight, green: 1, blue: 1 - (1 - 61.0 / 255) * highlight)
-    }
 }
 
-/// 로딩 화면 동작 줄의 자리 계산(그리기와 떼어 시험한다). Android `LaunchParade`와 같다.
-struct LaunchParade {
-    /// 가운데를 지나는 차례. 그림은 `contracts/snack/splash/splash-<운동 ID>.png`(동작 사진에서 사람만 오린 흰 실루엣).
-    static let figureIDs = [
-        "step-jack", "reverse-lunge", "squat", "fast-march", "side-stretch", "skater-step", "arm-circle",
-        "hip-hinge", "standing-cross-crunch", "desk-push-up", "overhead-reach", "single-leg-balance",
-        "standing-quad-stretch", "side-leg-raise", "march-in-place", "stair-climb", "w-raise", "wall-push-up",
+/// 로딩 화면 사진 타일의 자리와 크기 계산(그리기와 떼어 시험한다). Android `LaunchMosaic`과 같다.
+/// 화면 폭을 3칸으로 나눈 정사각형 칸을 맨 윗줄부터 채운다(맨 아랫줄은 화면 밖으로 조금 잘린다).
+/// 아랫줄부터 한 줄씩 늦게, 같은 줄 안에서는 칸마다 조금씩 엇갈려 타일이 칸 가운데에서 커진다.
+struct LaunchMosaic {
+    /// 타일 사진 차례(맨 윗줄 왼쪽부터). 그림은 `contracts/snack/splash/tile-<운동 ID>.jpg`
+    /// (동작 사진을 사람 둘레로 정사각형으로 잘라 남색으로 물들인 것).
+    static let tileIDs = [
+        "step-jack", "reverse-lunge", "w-raise", "fast-march", "side-stretch", "skater-step", "desk-push-up",
+        "hip-hinge", "standing-cross-crunch", "overhead-reach", "wall-sit", "single-leg-balance",
+        "standing-quad-stretch", "arm-circle", "side-leg-raise", "march-in-place", "squat", "stair-climb",
+        "chair-squat", "wall-push-up", "standing-outer-thigh-stretch",
     ]
 
-    static func fileName(_ exerciseID: String) -> String { "splash-\(exerciseID).png" }
+    static func fileName(_ exerciseID: String) -> String { "tile-\(exerciseID).jpg" }
 
     /// 1번 로고(흰색, 투명 바탕).
     static let logoFileName = "splash-logo.png"
 
-    /// 동작 줄 시각의 0초: 무대를 처음 그린 때(앱을 연 때). 로딩·로그인 화면이 같이 쓴다.
+    /// 타일 시각의 0초: 무대를 처음 그린 때(앱을 연 때). 로딩·로그인 화면이 같이 쓴다.
     static let origin = Date.now
 
-    /// 그림 1px의 크기(pt). 서 있는 사람(약 365px)이 80pt쯤 된다.
-    static let pointsPerPixel: CGFloat = 0.22
-    /// 그림 사이 간격(pt).
-    static let gap: CGFloat = 22
-    /// 1초에 움직이는 거리(pt).
-    static let speed: CGFloat = 80
-    /// 가운데에서 이 거리 안으로 들어오면 라임색으로 커지기 시작한다(pt).
-    static let spotlightRadius: CGFloat = 90
-    /// 가운데에 온 그림이 커지는 비율.
-    static let pop: CGFloat = 0.18
-    /// 첫 그림이 가운데에 오는 때(로고와 줄이 다 나타난 뒤).
-    static let spotlightTime: TimeInterval = 0.6
-    /// 화면 왼쪽 밖에서 들어올 여유(pt).
-    static let margin: CGFloat = 80
+    static let columns = 3
+    /// 타일 사이 틈(pt).
+    static let gap: CGFloat = 2
+    /// 맨 아랫줄 타일이 커지기 시작하는 때(로고가 나타나는 동안).
+    static let start: TimeInterval = 0.2
+    /// 한 줄 위로 갈 때마다 늦어지는 시간.
+    static let rowDelay: TimeInterval = 0.15
+    /// 같은 줄 안에서 칸마다 엇갈리는 시간의 최대.
+    static let jitter: TimeInterval = 0.2
+    /// 타일 하나가 다 커지는 데 걸리는 시간.
+    static let growTime: TimeInterval = 0.4
+    /// 칸마다 엇갈리는 정도(0~1, `jitter`에 곱한다). 9칸마다 되풀이한다.
+    static let offsets: [Double] = [0, 0.6, 0.3, 0.85, 0.15, 0.7, 0.45, 1, 0.25]
+    /// 이때면 어느 휴대폰 화면(10줄까지)에서도 타일이 다 찬다.
+    static let settleTime: TimeInterval = 2.2
 
-    struct Placement: Equatable {
-        let index: Int
-        /// 커지기 전 그림의 왼쪽 끝(pt, 화면 왼쪽이 0).
-        let x: CGFloat
-        /// 가운데에 온 정도(0~1). 1이면 라임색으로 가장 크다.
-        let highlight: CGFloat
-        /// 가운데에서 멀수록 흐리고 화면 양끝에서 사라진다(0~1).
-        let opacity: CGFloat
+    struct Tile: Equatable {
+        /// `tileIDs`에서 몇 번째 사진인지.
+        let photo: Int
+        /// 칸(틈 포함).
+        let cell: CGRect
+        /// 지금 크기(0~1). 칸 가운데를 기준으로 커진다.
+        let scale: CGFloat
     }
 
-    /// 그림 크기(pt). `figureIDs`와 같은 차례.
-    let sizes: [CGSize]
+    let width: CGFloat
+    let height: CGFloat
 
-    /// 그 순간 화면 폭 안에 그릴 그림들. 줄은 오른쪽으로 흐르고, 한 바퀴를 돌면 같은 모습이 된다.
-    func placements(width: CGFloat, time: TimeInterval) -> [Placement] {
-        guard let first = sizes.first else { return [] }
-        let lap = sizes.reduce(0) { $0 + $1.width + Self.gap }
-        let travel = Self.speed * CGFloat(time - Self.spotlightTime)
-        var placements: [Placement] = []
-        // 첫 그림의 오른쪽 끝을 0으로 두고 다음 그림은 그 왼쪽에 둔다. 줄이 오른쪽으로 흐르니 차례대로 가운데를 지난다.
-        var rightEdge: CGFloat = 0
-        for (index, size) in sizes.enumerated() {
-            let base = rightEdge - size.width
-            rightEdge = base - Self.gap
-            var x = Self.wrap(base + width / 2 + first.width / 2 + Self.margin + travel, lap) - Self.margin
-            while x < width {
-                if x + size.width * (1 + Self.pop) > 0 {
-                    let distance = abs(x + size.width / 2 - width / 2)
-                    let near = max(0, 1 - distance / Self.spotlightRadius)
-                    let highlight = near * near * (3 - 2 * near)
-                    let edge = min(1, max(0, 3 * (1 - distance / (width / 2 + 20))))
-                    placements.append(Placement(index: index, x: x, highlight: highlight,
-                                                opacity: (0.26 + 0.74 * highlight) * edge))
-                }
-                x += lap
+    /// 칸 한 변(pt).
+    var side: CGFloat { width / CGFloat(Self.columns) }
+
+    var rows: Int { side > 0 ? Int((height / side).rounded(.up)) : 0 }
+
+    /// 마지막 타일이 다 커지는 때.
+    var finishTime: TimeInterval {
+        Self.start + Double(max(0, rows - 1)) * Self.rowDelay + Self.jitter + Self.growTime
+    }
+
+    /// 그 순간 모든 칸의 타일(아직 안 나온 타일은 크기 0).
+    func tiles(at time: TimeInterval) -> [Tile] {
+        var tiles: [Tile] = []
+        for row in 0..<rows {
+            for column in 0..<Self.columns {
+                let index = row * Self.columns + column
+                let begin = Self.start + Double(rows - 1 - row) * Self.rowDelay
+                    + Self.offsets[index % Self.offsets.count] * Self.jitter
+                let progress = min(1, max(0, (time - begin) / Self.growTime))
+                tiles.append(Tile(photo: index % Self.tileIDs.count,
+                                  cell: CGRect(x: CGFloat(column) * side, y: CGFloat(row) * side, width: side, height: side),
+                                  scale: CGFloat(1 - pow(1 - progress, 3))))
             }
         }
-        return placements
-    }
-
-    private static func wrap(_ value: CGFloat, _ length: CGFloat) -> CGFloat {
-        let rest = value.truncatingRemainder(dividingBy: length)
-        return rest < 0 ? rest + length : rest
+        return tiles
     }
 }

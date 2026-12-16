@@ -3,7 +3,9 @@ package kr.co.dfet.coach.feature.account
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +16,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -40,22 +43,24 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kr.co.dfet.coach.R
 import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.domain.SignInRequest
 import kr.co.dfet.coach.ui.theme.DfColor
-import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 /**
  * 회원 #1 로그인. 로딩 화면 무대([LaunchStage]: 1번 로고와 동작 사진 타일)를 그대로 깔고,
- * 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 네 버튼(같은 크기)이 나타난다. 카카오·네이버는 PR 5에서 연다. iOS `LoginView`와 같다.
+ * 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 Google·Apple 로그인 버튼이 나타난다.
+ * 두 버튼은 각 회사의 공식 버튼 모양을 따른다. 카카오·네이버는 CHJ가 일단 빼라고 해서(2026-12-16) 넣지 않았다. iOS `LoginView`와 같다.
  */
 @Composable
 fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
@@ -99,12 +104,8 @@ fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
                 Spacer(Modifier.height(36.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val ready = !ui.working
-                    LoginButton("Google로 계속하기", DfColor.Ink, Color.White, enabled = ready) {
-                        onSignIn(SignInRequest.GOOGLE)
-                    }
-                    LoginButton("Apple로 계속하기", Color.Black, Color.White, enabled = ready) { onSignIn(SignInRequest.APPLE) }
-                    LoginButton("카카오로 계속하기", Color(0xFF191919), Color(0xFFFEE500), note = "준비 중", onClick = null)
-                    LoginButton("네이버로 계속하기", Color.White, Color(0xFF03C75A), note = "준비 중", onClick = null)
+                    GoogleButton(enabled = ready) { onSignIn(SignInRequest.GOOGLE) }
+                    AppleButton(enabled = ready) { onSignIn(SignInRequest.APPLE) }
                 }
                 val message = ui.message
                 val notice = ui.notice
@@ -126,30 +127,61 @@ fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
     }
 }
 
-/** 로그인 버튼 하나. [onClick]이 없으면 '준비 중'으로 흐리게 보인다. */
+/** 로그인 버튼 높이. Apple 버튼 글자는 높이의 43%(Apple 시스템 버튼과 같은 비율), Google 버튼은 기본 높이 40을 1.2배로 키웠다. iOS와 같다. */
+private val ButtonHeight = 48.dp
+
+/**
+ * Google 공식 로그인 버튼(밝은 테마, 알약 모양): 흰 바탕, 1dp #747775 안쪽 테두리, 표준 색 G 로고, #1F1F1F 글자.
+ * 기본 크기(높이 40, 로고 20, 글자 14, 로고와 글자 사이 10)를 1.2배로 키웠다. G 로고(`google_g_logo`)는 Google의
+ * signin-assets.zip(브랜드 가이드라인 자료)에 든 그림을 그대로 쓴다. 문구는 가이드라인의 'Google 계정으로 계속'. iOS `GoogleButton`과 같다.
+ */
 @Composable
-private fun LoginButton(
-    title: String,
-    foreground: Color,
-    background: Color,
-    note: String? = null,
-    enabled: Boolean = true,
-    onClick: (() -> Unit)?,
-) {
-    val active = onClick != null
+private fun GoogleButton(enabled: Boolean, onClick: () -> Unit) {
+    // 글자는 버튼 높이에 맞춘 크기라 글자 크기 설정을 따라 커지지 않는다(Apple 버튼과 같게).
+    val textSize = with(LocalDensity.current) { (ButtonHeight * 0.35f).toSp() }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .alpha(if (active) 1f else 0.5f)
-            .clip(DfShape.Button)
-            .background(background, DfShape.Button)
-            .clickable(enabled = active && enabled, role = Role.Button) { onClick?.invoke() },
+            .height(ButtonHeight)
+            .clip(CircleShape)
+            .background(Color.White)
+            .border(1.dp, Color(0xFF747775), CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     ) {
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = foreground)
-        note?.let { Text(it, fontSize = 12.sp, color = foreground) }
+        Image(painterResource(R.drawable.google_g_logo), contentDescription = null, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Text("Google 계정으로 계속하기", fontSize = textSize, fontWeight = FontWeight.Medium, color = Color(0xFF1F1F1F))
+    }
+}
+
+/**
+ * Apple 공식 로그인 버튼(흰색, 알약 모양)과 같게: 흰 바탕에 검은 Apple 로고와 "Apple로 계속하기".
+ * 로고는 Apple Design Resources의 왼쪽 정렬 Medium 파일(`apple_logo_left_medium_black`, 높이 44에 로고와 양옆 여백 포함)을
+ * 버튼 높이에 맞춰 그대로 쓰고, 글자는 버튼 높이의 43%다. iOS는 Apple 시스템 버튼을 쓴다.
+ */
+@Composable
+private fun AppleButton(enabled: Boolean, onClick: () -> Unit) {
+    val textSize = with(LocalDensity.current) { (ButtonHeight * 0.43f).toSp() }
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(ButtonHeight)
+            .clip(CircleShape)
+            .background(Color.White)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    ) {
+        Image(
+            painterResource(R.drawable.apple_logo_left_medium_black),
+            contentDescription = null,
+            modifier = Modifier.size(width = ButtonHeight * (31f / 44f), height = ButtonHeight),
+        )
+        Text("Apple로 계속하기", fontSize = textSize, fontWeight = FontWeight.Medium, color = Color.Black)
+        // 로고 파일 왼쪽 여백(44 중 7.75)만큼 오른쪽에도 두어 로고와 글자 묶음이 가운데에 오게 한다.
+        Spacer(Modifier.width(ButtonHeight * (7.75f / 44f)))
     }
 }
 

@@ -2,7 +2,8 @@ import AuthenticationServices
 import SwiftUI
 
 /// 회원 #1 로그인. 로딩 화면 무대(`LaunchStage`: 1번 로고와 동작 사진 타일)를 그대로 깔고,
-/// 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 네 버튼(같은 크기)이 나타난다. 카카오·네이버는 PR 5에서 연다.
+/// 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 Google·Apple 로그인 버튼이 나타난다.
+/// 두 버튼은 각 회사의 공식 버튼 모양을 따른다. 카카오·네이버는 CHJ가 일단 빼라고 해서(2026-12-16) 넣지 않았다.
 struct LoginView: View {
     /// 실제 Firebase일 때만 시스템 Apple 버튼을 쓴다(미리보기는 가짜 로그인).
     let usesSystemAppleButton: Bool
@@ -56,14 +57,10 @@ struct LoginView: View {
                 Text("알림이 오면 자리에서 2~3분만 움직여요.").font(.system(size: 15)).foregroundStyle(DFColor.onNavyMuted)
             }
             VStack(spacing: 10) {
-                LoginButton(title: "Google로 계속하기", foreground: DFColor.ink, background: .white) {
+                GoogleButton {
                     Task { await session.signIn(.google) }
                 }
                 appleButton
-                LoginButton(title: "카카오로 계속하기", foreground: Color(hex: 0x191919), background: Color(hex: 0xFEE500),
-                            note: "준비 중", action: nil)
-                LoginButton(title: "네이버로 계속하기", foreground: .white, background: Color(hex: 0x03C75A),
-                            note: "준비 중", action: nil)
             }
             .disabled(session.isWorking)
             .padding(.top, 36)
@@ -87,23 +84,29 @@ struct LoginView: View {
         }
     }
 
+    /// Apple 시스템 버튼(흰색, "Apple로 계속하기"). 글자 크기와 로고 비율은 시스템이 버튼 높이에 맞춰 정한다.
     @ViewBuilder
     private var appleButton: some View {
+        let button = SignInWithAppleButton(.continue) { request in
+            appleNonce = AppleNonce.random()
+            request.requestedScopes = [.fullName, .email]
+            request.nonce = AppleNonce.sha256(appleNonce)
+        } onCompletion: { result in
+            handleApple(result)
+        }
+        .signInWithAppleButtonStyle(.white)
+        .frame(height: loginButtonHeight)
+        .clipShape(Capsule())
         if usesSystemAppleButton {
-            SignInWithAppleButton(.continue) { request in
-                appleNonce = AppleNonce.random()
-                request.requestedScopes = [.fullName, .email]
-                request.nonce = AppleNonce.sha256(appleNonce)
-            } onCompletion: { result in
-                handleApple(result)
-            }
-            .signInWithAppleButtonStyle(.white)
-            .frame(height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: DFRadius.button))
+            button
         } else {
-            LoginButton(title: "Apple로 계속하기", foreground: .black, background: .white) {
+            // 미리보기: 실제와 같은 시스템 버튼을 보이고, 누르면 가짜 로그인으로 들어간다.
+            Button {
                 Task { await session.signIn(.apple(idToken: "preview", rawNonce: "preview", fullName: nil)) }
+            } label: {
+                button.allowsHitTesting(false)
             }
+            .buttonStyle(.plain)
         }
     }
 
@@ -125,28 +128,31 @@ struct LoginView: View {
     }
 }
 
-/// 로그인 버튼 하나. `action`이 없으면 '준비 중'으로 흐리게 보인다.
-private struct LoginButton: View {
-    let title: String
-    let foreground: Color
-    let background: Color
-    var note: String?
-    let action: (() -> Void)?
+/// 로그인 버튼 높이. Apple 시스템 버튼은 글자를 높이의 43%로 그리고, Google 버튼은 기본 높이 40을 1.2배로 키웠다. Android와 같다.
+private let loginButtonHeight: CGFloat = 48
+
+/// Google 공식 로그인 버튼(밝은 테마, 알약 모양): 흰 바탕, 1pt #747775 안쪽 테두리, 표준 색 G 로고, #1F1F1F 글자.
+/// 기본 크기(높이 40, 로고 20, 글자 14, 로고와 글자 사이 12)를 1.2배로 키웠다. G 로고(`GoogleG`)는 Google의
+/// signin-assets.zip(브랜드 가이드라인 자료)에 든 그림을 그대로 쓴다. 문구는 가이드라인의 'Google 계정으로 계속'. Android `GoogleButton`과 같다.
+private struct GoogleButton: View {
+    let action: () -> Void
 
     var body: some View {
-        Button {
-            action?()
-        } label: {
-            HStack(spacing: 6) {
-                Text(title).font(.body.weight(.semibold))
-                if let note { Text(note).font(.caption) }
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image("GoogleG")
+                    .resizable()
+                    .frame(width: 24, height: 24)
+                Text("Google 계정으로 계속하기")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(Color(hex: 0x1F1F1F))
             }
-            .foregroundStyle(foreground)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(background, in: RoundedRectangle(cornerRadius: DFRadius.button))
+            .frame(maxWidth: .infinity, minHeight: loginButtonHeight)
+            .background(.white, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color(hex: 0x747775), lineWidth: 1))
+            .contentShape(Capsule())
         }
-        .disabled(action == nil)
-        .opacity(action == nil ? 0.5 : 1)
+        .buttonStyle(.plain)
     }
 }
 

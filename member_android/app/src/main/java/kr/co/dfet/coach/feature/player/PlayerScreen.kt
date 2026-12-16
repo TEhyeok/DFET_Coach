@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -137,12 +138,34 @@ fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onHome: () -> 
             last = now
         }
     }
+    // 햅틱: 카운트다운 숫자마다 톡, 시작에 쿵, 동작·쉬는 시간이 끝나기 3초 전부터 초마다 톡, 바뀔 때 쿵,
+    // 멈춤·계속은 딸깍, 다 하면 확인, 저장 실패는 거절. iOS PlayerView와 같은 자리.
     val haptic = LocalHapticFeedback.current
+    LaunchedEffect(state.countdownNumber) {
+        if (state.phase == PlayerPhase.COUNTDOWN) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
+    LaunchedEffect(state.finalSeconds) {
+        if (state.finalSeconds > 0) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    }
     LaunchedEffect(state.segmentIndex) {
-        if (state.segmentIndex > 0) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        if (state.segmentIndex > 0) haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+    }
+    var wasPaused by remember { mutableStateOf(state.isPaused) }
+    LaunchedEffect(state.isPaused) {
+        if (state.isPaused != wasPaused && state.phase == PlayerPhase.RUNNING) {
+            haptic.performHapticFeedback(if (state.isPaused) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+        }
+        wasPaused = state.isPaused
     }
     LaunchedEffect(state.phase) {
-        if (state.phase == PlayerPhase.DONE) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        when (state.phase) {
+            PlayerPhase.RUNNING -> haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            PlayerPhase.DONE -> haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            else -> Unit
+        }
+    }
+    LaunchedEffect(state.saveError != null) {
+        if (state.saveError != null) haptic.performHapticFeedback(HapticFeedbackType.Reject)
     }
 
     when (state.phase) {
@@ -286,7 +309,7 @@ private fun StartCard(move: Routine.Move, onStartNow: () -> Unit) {
         PhotoFill(DfPhoto.move(move.exercise.id), Modifier.size(44.dp, 55.dp).clip(RoundedCornerShape(10.dp)), maxSidePx = 240)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                "${move.seconds}초 · ${move.levelLabel}",
+                "${move.prescription} · ${move.levelLabel}",
                 color = DfColor.OnDarkFaint,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -331,12 +354,17 @@ private fun RunScreen(state: PlayerUiState, onQuit: () -> Unit, onTogglePause: (
 private fun Stage(state: PlayerUiState, modifier: Modifier = Modifier) {
     // 밝은 스튜디오 사진이 검은 화면에 띠처럼 걸리지 않게 둥근 카드로 넣는다.
     Box(modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp).clip(DfShape.Hero)) {
-        Box(Modifier.matchParentSize().alpha(if (state.isPaused) 0.45f else 1f), contentAlignment = Alignment.Center) {
+        val dim = when {
+            state.isPaused -> 0.45f
+            state.isResting -> 0.6f
+            else -> 1f
+        }
+        Box(Modifier.matchParentSize().alpha(dim), contentAlignment = Alignment.Center) {
             Figure(state.focusMove)
         }
-        if (state.isPaused) {
+        if (state.isPaused || state.isResting) {
             Text(
-                "일시정지",
+                if (state.isPaused) "일시정지" else "휴식",
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -393,7 +421,7 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(caption(state), color = DfColor.Lime, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(caption(state), color = DfColor.Lime, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             state.focusMove?.let { move ->
                 Text(
                     move.exercise.title,
@@ -405,6 +433,7 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Text(prescription(state, move), color = DfColor.Lime, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 move.levelText?.let { level ->
                     Text(level, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -415,42 +444,58 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
             TimerRing(
                 remaining = if (position.length > 0) (position.remaining / position.length).toFloat() else 0f,
                 seconds = position.secondsLeft,
+                resting = state.isResting,
             )
         }
     }
 }
 
+/** "동작 1/3 · 세트 1/2 · 1단계". 쉬는 중이면 "휴식 · 다음 세트 2/2" 또는 "휴식 · 다음 동작 2/3". iOS와 같다. */
 private fun caption(state: PlayerUiState): String {
     val number = "${state.focusIndex + 1}/${state.moveCount}"
-    if (state.isResting) return "쉬는 시간 · 다음 $number"
     val move = state.focusMove ?: return "동작 $number"
-    return "동작 $number · ${move.levelLabel}"
+    val set = "${state.focusSet}/${move.sets}"
+    if (state.isResting) return if (state.focusSet > 1) "휴식 · 다음 세트 $set" else "휴식 · 다음 동작 $number"
+    return if (move.sets > 1) "동작 $number · 세트 $set · ${move.levelLabel}" else "동작 $number · ${move.levelLabel}"
 }
 
-/** 동작 타이머: 남은 비율만큼 라임 호, 가운데 남은 초. */
+/** "25초 × 2세트 · 휴식 15초". 뒤에 쉬는 시간이 없으면 쉬는 시간은 뺀다. */
+private fun prescription(state: PlayerUiState, move: Routine.Move): String {
+    val rest = state.run.restSeconds
+    return if (rest > 0 && state.upNext != UpNext.Finish) "${move.prescription} · 휴식 ${rest}초" else move.prescription
+}
+
+/** 동작 타이머: 남은 비율만큼 라임 호, 가운데 남은 초. 쉬는 중이면 흰 호에 '휴식'. */
 @Composable
-private fun TimerRing(remaining: Float, seconds: Int) {
+private fun TimerRing(remaining: Float, seconds: Int, resting: Boolean = false) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(118.dp)
-            .clearAndSetSemantics { contentDescription = "${seconds}초 남음" },
+            .clearAndSetSemantics { contentDescription = if (resting) "휴식 ${seconds}초 남음" else "${seconds}초 남음" },
     ) {
-        Canvas(Modifier.fillMaxSize()) { ring(fraction = remaining, width = 7.dp.toPx(), track = Color.White.copy(alpha = 0.1f)) }
+        Canvas(Modifier.fillMaxSize()) {
+            ring(
+                fraction = remaining,
+                width = 7.dp.toPx(),
+                track = Color.White.copy(alpha = 0.1f),
+                color = if (resting) Color.White.copy(alpha = 0.85f) else DfColor.Lime,
+            )
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$seconds", color = Color.White, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black)
-            Text("초", color = DfColor.OnNavyMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(if (resting) "휴식" else "초", color = DfColor.OnNavyMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
 
-/** 원 둘레 바탕 + 12시부터 시계 방향으로 [fraction]만큼 라임 호. */
-private fun DrawScope.ring(fraction: Float, width: Float, track: Color = Color.White.copy(alpha = 0.08f)) {
+/** 원 둘레 바탕 + 12시부터 시계 방향으로 [fraction]만큼 호(기본 라임). */
+private fun DrawScope.ring(fraction: Float, width: Float, track: Color = Color.White.copy(alpha = 0.08f), color: Color = DfColor.Lime) {
     val inset = width / 2
     val arcSize = Size(size.width - width, size.height - width)
     drawCircle(track, radius = (size.minDimension - width) / 2, style = Stroke(width))
     drawArc(
-        DfColor.Lime,
+        color,
         startAngle = -90f,
         sweepAngle = 360f * fraction.coerceIn(0f, 1f),
         useCenter = false,
@@ -469,30 +514,40 @@ private fun NextRow(state: PlayerUiState, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics(mergeDescendants = true) {},
         ) {
-            val next = state.nextMove
-            if (next != null) {
-                PhotoFill(DfPhoto.move(next.exercise.id), Modifier.size(40.dp, 50.dp).clip(RoundedCornerShape(10.dp)), maxSidePx = 240)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val rest = state.run.restSeconds
-                    Text(
-                        if (rest > 0) "다음 · 휴식 ${rest}초 뒤" else "다음",
-                        color = DfColor.OnDarkFaint,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(next.exercise.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
-                Text("${next.seconds}초", color = DfColor.OnDarkFaint, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            } else {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    LineIconView(LineIcon.FLAG, 20.dp, DfColor.OnDarkFaint)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("마지막 동작", color = DfColor.OnDarkFaint, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    Text("이 동작을 마치면 끝이에요", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
+            when (val next = state.upNext) {
+                is UpNext.NextSet -> UpNextRow(state, next.move, "${next.move.exercise.title} · ${next.number}세트", "${next.move.seconds}초")
+                is UpNext.NextMove -> UpNextRow(state, next.move, next.move.exercise.title, next.move.prescription)
+                UpNext.Finish -> FinishRow()
             }
         }
+    }
+}
+
+/** 다음 세트나 다음 동작 한 줄: 사진, "다음 · 휴식 15초 뒤", 이름, 시간. */
+@Composable
+private fun RowScope.UpNextRow(state: PlayerUiState, move: Routine.Move, title: String, amount: String) {
+    PhotoFill(DfPhoto.move(move.exercise.id), Modifier.size(40.dp, 50.dp).clip(RoundedCornerShape(10.dp)), maxSidePx = 240)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val rest = state.run.restSeconds
+        Text(
+            if (rest > 0) "다음 · 휴식 ${rest}초 뒤" else "다음",
+            color = DfColor.OnDarkFaint,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    Text(amount, color = DfColor.OnDarkFaint, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun RowScope.FinishRow() {
+    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        LineIconView(LineIcon.FLAG, 20.dp, DfColor.OnDarkFaint)
+    }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("마지막 동작", color = DfColor.OnDarkFaint, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text("이 동작을 마치면 끝이에요", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -522,7 +577,12 @@ private fun Controls(
                 Text("일시정지", fontSize = 18.sp, fontWeight = FontWeight.Black)
             }
         }
-        SquareButton(onSkip, if (state.isResting) "쉬는 시간 넘기기" else "다음 동작으로 넘기기") {
+        val skipLabel = when {
+            state.isResting -> "쉬는 시간 넘기기"
+            state.upNext is UpNext.NextSet -> "다음 세트로 넘기기"
+            else -> "다음 동작으로 넘기기"
+        }
+        SquareButton(onSkip, skipLabel) {
             Text("다음", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }

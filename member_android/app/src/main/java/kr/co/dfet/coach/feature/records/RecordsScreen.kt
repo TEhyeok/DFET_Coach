@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -169,12 +171,16 @@ private fun MonthCalendar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptic = LocalHapticFeedback.current
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth().background(DfColor.Background, DfShape.Tile).padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onMonth(-1) }) {
+            IconButton(onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onMonth(-1)
+            }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "이전 달", tint = DfColor.Ink)
             }
             Column(
@@ -185,7 +191,10 @@ private fun MonthCalendar(
                 Text(state.monthTitle, color = DfColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Black)
                 Text("${state.monthCount}번 운동했어요", color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
-            IconButton(onClick = { onMonth(1) }, enabled = state.canShowNextMonth) {
+            IconButton(onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onMonth(1)
+            }, enabled = state.canShowNextMonth) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = "다음 달",
@@ -211,6 +220,7 @@ private fun MonthCalendar(
 /** 운동한 날은 잉크 원에 흰 숫자, 고른 날은 바깥 잉크 고리(작은 점은 잘 안 보였다), 오늘은 굵은 숫자. */
 @Composable
 private fun DayCell(cell: RecordsCalendar.Cell, selected: Boolean, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
     val key = cell.key
     if (key == null) {
         Spacer(modifier.height(46.dp))
@@ -220,7 +230,10 @@ private fun DayCell(cell: RecordsCalendar.Cell, selected: Boolean, onSelect: (St
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = 46.dp)
-            .selectable(selected = selected, enabled = !cell.isFuture, role = Role.Button) { onSelect(key) }
+            .selectable(selected = selected, enabled = !cell.isFuture, role = Role.Button) {
+                if (!selected) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onSelect(key)
+            }
             .semantics { contentDescription = RecordsCalendar.dayTitle(key) + if (cell.done) ", 운동한 날" else "" },
     ) {
         if (selected) Box(Modifier.size(42.dp).border(2.dp, DfColor.Ink, CircleShape))
@@ -315,11 +328,15 @@ private fun EntryRow(entry: RecordsCalendar.Entry, onFeeling: (RecordsCalendar.E
 
 @Composable
 private fun FeelingChip(feeling: Feeling, on: Boolean, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .selectable(selected = on, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = on, role = Role.RadioButton) {
+                if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            },
     ) {
         Text(
             feeling.label,

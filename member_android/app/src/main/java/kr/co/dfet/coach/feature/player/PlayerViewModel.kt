@@ -29,6 +29,16 @@ import kotlin.math.roundToInt
 
 enum class PlayerPhase { LOADING, NOT_FOUND, COUNTDOWN, RUNNING, DONE }
 
+/** 지금 세트 다음에 할 것. iOS `PlayerModel.UpNext`와 같다. */
+sealed interface UpNext {
+    /** 같은 동작의 [number]번째 세트. */
+    data class NextSet(val move: Routine.Move, val number: Int) : UpNext
+
+    data class NextMove(val move: Routine.Move) : UpNext
+
+    data object Finish : UpNext
+}
+
 /** 완료 화면의 오늘·이번 주 요약. */
 data class DoneSummary(
     /** 오늘 마친 시간대 스낵 수와 오늘 시간대 수. */
@@ -78,12 +88,33 @@ data class PlayerUiState(
             null -> maxOf(0, moveCount - 1)
         }
 
+    /** 지금 하는 세트(1부터). 쉬는 중이면 다음에 할 세트. */
+    val focusSet: Int
+        get() = when (val segment = run.position?.segment) {
+            is SnackRun.Segment.Move -> segment.set
+            is SnackRun.Segment.Rest -> segment.set
+            null -> focusMove?.sets ?: 1
+        }
+
     val isResting: Boolean get() = run.position?.segment is SnackRun.Segment.Rest
 
     val focusMove: Routine.Move? get() = routine?.moves?.getOrNull(focusIndex)
 
-    /** 지금 동작 다음에 올 동작. */
-    val nextMove: Routine.Move? get() = routine?.moves?.getOrNull(focusIndex + 1)
+    /** 지금 세트 다음에 할 것: 같은 동작의 다음 세트, 다음 동작, 또는 끝. */
+    val upNext: UpNext
+        get() {
+            val current = focusMove ?: return UpNext.Finish
+            if (focusSet < current.sets) return UpNext.NextSet(current, focusSet + 1)
+            return routine?.moves?.getOrNull(focusIndex + 1)?.let { UpNext.NextMove(it) } ?: UpNext.Finish
+        }
+
+    /** 동작이나 쉬는 시간의 마지막 3초(3 → 2 → 1). 그 밖에는 0. 플레이어가 초마다 가볍게 톡 쳐서 다음을 알린다. */
+    val finalSeconds: Int
+        get() {
+            val position = run.position
+            if (phase != PlayerPhase.RUNNING || position == null || position.secondsLeft > 3) return 0
+            return position.secondsLeft
+        }
 
     /** 지금 몇 번째 구간인지. 구간이 바뀔 때 진동을 준다. */
     val segmentIndex: Int get() = run.segments.count { it.second <= run.elapsed }

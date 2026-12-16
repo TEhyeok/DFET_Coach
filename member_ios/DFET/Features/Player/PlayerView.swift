@@ -182,7 +182,7 @@ private struct CountdownScreen: View {
                 .frame(width: 44, height: 55)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(move.seconds)초 · \(move.levelLabel)")
+                Text("\(move.prescription) · \(move.levelLabel)")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(DFColor.onDarkFaint)
                 Text(move.exercise.steps.first ?? move.exercise.title)
@@ -228,9 +228,9 @@ private struct RunScreen: View {
             figure
                 // 사진과 흐린 양옆을 한 장으로 합친 뒤 흐리게 한다(따로 흐려지면 양옆만 더 어두워진다).
                 .compositingGroup()
-                .opacity(model.isPaused ? 0.45 : 1)
-            if model.isPaused {
-                Text("일시정지")
+                .opacity(model.isPaused ? 0.45 : model.isResting ? 0.6 : 1)
+            if model.isPaused || model.isResting {
+                Text(model.isPaused ? "일시정지" : "휴식")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
@@ -288,6 +288,12 @@ private struct RunScreen: View {
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
+                    Text(prescription(move))
+                        .font(.system(size: 15, weight: .heavy))
+                        .monospacedDigit()
+                        .foregroundStyle(DFColor.lime)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     if let level = move.levelText {
                         Text(level)
                             .font(.system(size: 15, weight: .bold))
@@ -307,40 +313,36 @@ private struct RunScreen: View {
             Spacer(minLength: 0)
             if let position = model.run.position {
                 TimerRing(remaining: position.length > 0 ? position.remaining / position.length : 0,
-                          seconds: position.secondsLeft)
+                          seconds: position.secondsLeft, resting: model.isResting)
             }
         }
         .padding(.horizontal, 20)
     }
 
+    /// "동작 1/3 · 세트 1/2 · 1단계". 쉬는 중이면 "휴식 · 다음 세트 2/2" 또는 "휴식 · 다음 동작 2/3".
     private var caption: String {
         let number = "\(model.focusIndex + 1)/\(model.moveCount)"
-        if model.isResting { return "쉬는 시간 · 다음 \(number)" }
         guard let move = model.focusMove else { return "동작 \(number)" }
-        return "동작 \(number) · \(move.levelLabel)"
+        let set = "\(model.focusSet)/\(move.sets)"
+        if model.isResting { return model.focusSet > 1 ? "휴식 · 다음 세트 \(set)" : "휴식 · 다음 동작 \(number)" }
+        return move.sets > 1 ? "동작 \(number) · 세트 \(set) · \(move.levelLabel)" : "동작 \(number) · \(move.levelLabel)"
+    }
+
+    /// "25초 × 2세트 · 휴식 15초". 뒤에 쉬는 시간이 없으면 쉬는 시간은 뺀다.
+    private func prescription(_ move: Routine.Move) -> String {
+        let rest = model.run.restSeconds
+        return rest > 0 && model.upNext != .finish ? "\(move.prescription) · 휴식 \(rest)초" : move.prescription
     }
 
     @ViewBuilder
     private var nextRow: some View {
         HStack(spacing: 14) {
-            if let next = model.nextMove {
-                PhotoFill(name: DFPhoto.move(next.exercise.id))
-                    .frame(width: 40, height: 50)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(restText)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(DFColor.onDarkFaint)
-                    Text(next.exercise.title)
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                Spacer(minLength: 8)
-                Text("\(next.seconds)초")
-                    .font(.system(size: 15, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(DFColor.onDarkFaint)
-            } else {
+            switch model.upNext {
+            case let .set(move, number):
+                upNextRow(move, title: "\(move.exercise.title) · \(number)세트", amount: "\(move.seconds)초")
+            case let .move(next):
+                upNextRow(next, title: next.exercise.title, amount: next.prescription)
+            case .finish:
                 Image(systemName: "flag.checkered")
                     .font(.system(size: 20))
                     .foregroundStyle(DFColor.onDarkFaint)
@@ -364,9 +366,38 @@ private struct RunScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// 다음 세트나 다음 동작 한 줄: 사진, "다음 · 휴식 15초 뒤", 이름, 시간.
+    @ViewBuilder
+    private func upNextRow(_ move: Routine.Move, title: String, amount: String) -> some View {
+        PhotoFill(name: DFPhoto.move(move.exercise.id))
+            .frame(width: 40, height: 50)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+        VStack(alignment: .leading, spacing: 2) {
+            Text(restText)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(DFColor.onDarkFaint)
+            Text(title)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        Spacer(minLength: 8)
+        Text(amount)
+            .font(.system(size: 15, weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(DFColor.onDarkFaint)
+    }
+
     private var restText: String {
         let rest = model.run.restSeconds
         return rest > 0 ? "다음 · 휴식 \(rest)초 뒤" : "다음"
+    }
+
+    private var skipLabel: String {
+        if model.isResting { return "쉬는 시간 넘기기" }
+        if case .set = model.upNext { return "다음 세트로 넘기기" }
+        return "다음 동작으로 넘기기"
     }
 
     private var controls: some View {
@@ -395,25 +426,26 @@ private struct RunScreen: View {
                     .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: DFRadius.tile))
             }
             .foregroundStyle(.white)
-            .accessibilityLabel(model.isResting ? "쉬는 시간 넘기기" : "다음 동작으로 넘기기")
+            .accessibilityLabel(skipLabel)
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
     }
 }
 
-/// 동작 타이머: 남은 비율만큼 라임 호, 가운데 남은 초.
+/// 동작 타이머: 남은 비율만큼 라임 호, 가운데 남은 초. 쉬는 중이면 흰 호에 '휴식'.
 private struct TimerRing: View {
     /// 1(시작) → 0(끝).
     let remaining: Double
     let seconds: Int
+    var resting = false
 
     var body: some View {
         ZStack {
             Circle().stroke(Color.white.opacity(0.1), lineWidth: 7)
             Circle()
                 .trim(from: 0, to: CGFloat(remaining))
-                .stroke(DFColor.lime, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .stroke(resting ? Color.white.opacity(0.85) : DFColor.lime, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.1), value: remaining)
             VStack(spacing: -2) {
@@ -421,13 +453,13 @@ private struct TimerRing: View {
                     .font(.system(size: 44, weight: .black))
                     .monospacedDigit()
                     .contentTransition(.numericText(countsDown: true))
-                Text("초").font(.system(size: 12, weight: .medium)).foregroundStyle(DFColor.onNavyMuted)
+                Text(resting ? "휴식" : "초").font(.system(size: 12, weight: .medium)).foregroundStyle(DFColor.onNavyMuted)
             }
             .foregroundStyle(.white)
         }
         .frame(width: 118, height: 118)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(seconds)초 남음")
+        .accessibilityLabel(resting ? "휴식 \(seconds)초 남음" : "\(seconds)초 남음")
     }
 }
 

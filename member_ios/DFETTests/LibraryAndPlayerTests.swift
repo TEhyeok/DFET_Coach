@@ -125,7 +125,7 @@ final class PlayerModelTests: XCTestCase {
         let model = player(.slot(.lunch), repo: repo, source: .notification)
         await model.load()
         XCTAssertEqual(model.phase, .countdown)
-        XCTAssertEqual(model.title, "점심 스낵 · 3분")
+        XCTAssertEqual(model.title, "점심 스낵 · 4분")
         XCTAssertEqual(model.routine?.moves.map(\.exercise.id), ["calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"])
         XCTAssertEqual(model.countdownNumber, 2)
         await advance(model, 1)
@@ -133,15 +133,32 @@ final class PlayerModelTests: XCTestCase {
         await advance(model, 0.5)
         XCTAssertEqual(model.phase, .running)
         XCTAssertEqual(model.focusIndex, 0)
-        XCTAssertEqual(model.run.position?.secondsLeft, 40)
-        XCTAssertEqual(model.nextMove?.exercise.id, "wall-push-up")
-        XCTAssertEqual(model.remainingText, "3:25")
+        XCTAssertEqual(model.focusSet, 1)
+        // 근력 동작은 20초 × 2세트, 세트 사이에도 15초 쉰다.
+        let first = try XCTUnwrap(model.focusMove)
+        XCTAssertEqual(first.prescription, "20초 × 2세트")
+        XCTAssertEqual(model.run.position?.secondsLeft, 20)
+        XCTAssertEqual(model.upNext, .set(first, number: 2))
+        XCTAssertEqual(model.remainingText, "4:25")
 
-        // 40초가 지나면 저절로 쉬는 시간: 다음 동작을 미리 보여 준다.
-        await advance(model, 40)
+        // 20초가 지나면 저절로 쉬는 시간: 같은 동작의 2세트를 미리 보여 준다.
+        await advance(model, 20)
+        XCTAssertTrue(model.isResting)
+        XCTAssertEqual(model.focusMove?.exercise.id, "calf-raise")
+        XCTAssertEqual(model.focusSet, 2)
+        XCTAssertEqual(model.tip, model.focusMove?.exercise.steps.first)
+        await advance(model, 15)
+        XCTAssertFalse(model.isResting)
+        XCTAssertEqual(model.focusIndex, 0)
+        XCTAssertEqual(model.focusSet, 2)
+        guard case let .move(next) = model.upNext else { return XCTFail("다음 동작이어야 해요") }
+        XCTAssertEqual(next.exercise.id, "wall-push-up")
+
+        // 2세트가 끝나면 쉬는 시간 뒤 다음 동작의 1세트.
+        await advance(model, 20)
         XCTAssertTrue(model.isResting)
         XCTAssertEqual(model.focusMove?.exercise.id, "wall-push-up")
-        XCTAssertEqual(model.tip, model.focusMove?.exercise.steps.first)
+        XCTAssertEqual(model.focusSet, 1)
         await advance(model, 15)
         XCTAssertFalse(model.isResting)
         XCTAssertEqual(model.focusIndex, 1)
@@ -149,7 +166,7 @@ final class PlayerModelTests: XCTestCase {
         // 기록은 끝날 때 한 번만 남는다.
         var lunch = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
         XCTAssertNil(lunch)
-        await advance(model, 150)
+        await advance(model, 195)
         XCTAssertEqual(model.phase, .done)
         lunch = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
         XCTAssertEqual(lunch?.sessionID, "w03-lunch")
@@ -167,7 +184,7 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(summary.streak, SnackStats.lookbackDays)
         XCTAssertEqual(summary.weekCount, 5)
         XCTAssertEqual(summary.week.map(\.done), [true, true, true, true, false, false, false])
-        XCTAssertEqual(model.activeText, "3:25")
+        XCTAssertEqual(model.activeText, "4:25")
     }
 
     func testTipFollowsTheMoveProgress() async {
@@ -176,7 +193,7 @@ final class PlayerModelTests: XCTestCase {
         model.startNow()
         let steps = model.focusMove?.exercise.steps ?? []
         XCTAssertEqual(model.tip, steps.first)
-        await advance(model, 20) // 40초 중 20초: 두 번째 줄
+        await advance(model, 10) // 한 세트 20초 중 10초: 두 번째 줄
         XCTAssertEqual(model.tip, steps[1])
     }
 
@@ -220,9 +237,13 @@ final class PlayerModelTests: XCTestCase {
         await model.load()
         XCTAssertEqual(model.title, "벽 짚고 팔굽혀펴기 · 2분")
         XCTAssertEqual(model.moveCount, 1)
-        XCTAssertNil(model.nextMove)
+        // 근력 동작은 라이브러리에서도 2세트: 2분을 60초 × 2로 나누고 사이에 15초 쉰다.
+        let move = try XCTUnwrap(model.focusMove)
+        XCTAssertEqual(move.prescription, "60초 × 2세트")
+        XCTAssertEqual(model.run.restSeconds, Routine.singleRestSeconds)
+        XCTAssertEqual(model.upNext, .set(move, number: 2))
         model.startNow()
-        await model.skip()
+        for _ in 0..<3 { await model.skip() } // 1세트 → 쉬기 → 2세트 → 끝
         XCTAssertEqual(model.phase, .done)
         let logs = try await repo.logs(dateKey: "2027-03-18")
         XCTAssertEqual(logs.count, 1)
@@ -248,7 +269,7 @@ final class PlayerModelTests: XCTestCase {
         let model = player(.slot(.lunch), repo: PreviewSnackRepository(settings: off, completedSlots: []), alarms: off)
         await model.load()
         model.startNow()
-        for _ in 0..<7 { await model.skip() }
+        for _ in 0..<15 { await model.skip() } // 동작 4개 × 2세트와 그 사이 쉬기 7번
         let summary = try XCTUnwrap(model.summary)
         XCTAssertFalse(summary.alarmsOn)
         XCTAssertNil(summary.next)

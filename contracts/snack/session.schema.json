@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "contracts/snack/session.schema.json",
   "title": "SnackSession",
-  "description": "스낵 한 번(시간대 하나)에 하는 동작 묶음. Firestore snackSessions/{id}. 동작마다 seconds만큼 하고, 동작 사이에 restSeconds만큼 쉬며 다음 동작을 미리 보여 준다.",
+  "description": "스낵 한 번(시간대 하나)에 하는 동작 묶음. Firestore snackSessions/{id}. 동작마다 seconds만큼 sets번 하고, 세트·동작 사이에 restSeconds만큼 쉬며 다음 세트나 동작을 미리 보여 준다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "title", "restSeconds", "moves"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]{2,64}$" },
     "title": { "type": "string", "minLength": 1, "maxLength": 20, "description": "홈 카드에 크게 보이는 이름(예: 하체 깨우기)" },
-    "restSeconds": { "type": "integer", "minimum": 0, "maximum": 30, "description": "동작 사이 쉬는 시간(초). 0이면 바로 다음 동작" },
+    "restSeconds": { "type": "integer", "minimum": 0, "maximum": 30, "description": "세트·동작 사이 쉬는 시간(초). 0이면 바로 다음 세트나 동작" },
     "moves": {
       "type": "array",
       "minItems": 1,
@@ -20,7 +20,8 @@
         "required": ["exerciseId", "seconds"],
         "properties": {
           "exerciseId": { "type": "string", "description": "snackExercises id" },
-          "seconds": { "type": "integer", "minimum": 10, "maximum": 120, "description": "이 동작을 하는 시간(초)" },
+          "seconds": { "type": "integer", "minimum": 10, "maximum": 120, "description": "이 동작을 한 세트 하는 시간(초)" },
+          "sets": { "type": "integer", "minimum": 1, "maximum": 5, "description": "세트 수. 없으면 1" },
           "level": { "type": "integer", "minimum": 1, "maximum": 3, "description": "이 스낵에서 하는 난이도 단계(운동 levels의 순서). 없으면 단계를 보여 주지 않는다" }
         }
       }

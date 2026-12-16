@@ -39,8 +39,11 @@ class SnackScheduleTest {
             .first { it.slot == SnackSlot.LUNCH }.routine
         assertEquals("근력 운동", lower.title)
         assertEquals(listOf("calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"), lower.moves.map { it.exercise.id })
-        assertEquals(205, lower.totalSeconds) // 40 × 4 + 쉬기 15 × 3
-        assertEquals(3, lower.minutes)
+        // 근력 동작은 2세트: 20초 × 2세트 × 4동작 + 세트·동작 사이 쉬기 15초 × 7
+        assertEquals(listOf(2, 2, 2, 2), lower.moves.map { it.sets })
+        assertEquals("20초 × 2세트", lower.moves.first().prescription)
+        assertEquals(265, lower.totalSeconds)
+        assertEquals(4, lower.minutes)
         // 3주차(적응)는 1단계: 단계 이름과 그 단계에서 바꾸는 점
         assertEquals(listOf(1, 1, 1, 1), lower.moves.map { it.level })
         assertEquals("1단계", lower.moves.first().levelLabel)
@@ -49,7 +52,11 @@ class SnackScheduleTest {
         val partial = SnackSession("p", "일부", 10, listOf(SnackSession.Move("nope", 30), SnackSession.Move("calf-raise", 30)))
         assertEquals(listOf("calf-raise"), partial.routine(catalog.associateBy { it.id })?.moves?.map { it.exercise.id })
         assertEquals(null, SnackSession("q", "없음", 10, listOf(SnackSession.Move("nope", 30))).routine(emptyMap()))
-        assertEquals(60, Routine.single(catalog.first { it.id == "calf-raise" }).totalSeconds)
+        // 라이브러리에서 한 동작: 근력은 시간을 2세트로 나누고 사이에 15초, 나머지는 한 번에.
+        assertEquals(75, Routine.single(catalog.first { it.id == "calf-raise" }).totalSeconds) // 30 × 2 + 15
+        val stretch = Routine.single(catalog.first { it.id == "neck-shoulder-stretch" })
+        assertEquals(listOf(1), stretch.moves.map { it.sets })
+        assertEquals(60, stretch.totalSeconds)
     }
 
     @Test
@@ -113,7 +120,7 @@ class AlarmPlannerTest {
     fun alarmTextHasOnlySnackNameAndTimeAndOpensPlayer() {
         val lunch = upcoming(days = 1).first()
         assertEquals("점심 스낵 운동 시간이에요", lunch.title)
-        assertEquals("근력 운동 3분. 누르면 바로 시작해요.", lunch.body)
+        assertEquals("근력 운동 4분. 누르면 바로 시작해요.", lunch.body)
         assertEquals("dfet://player?date=2027-03-18&slot=lunch", lunch.link)
         assertEquals(DayKey.instant("2027-03-18", ClockTime(12, 30)), lunch.fireAt)
         assertEquals("2027-03-18T03:30:00Z", lunch.fireAt.toString())

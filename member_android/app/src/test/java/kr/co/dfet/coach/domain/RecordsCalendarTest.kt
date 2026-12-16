@@ -62,7 +62,7 @@ class RecordsCalendarTest {
         val entries = RecordsCalendar.entries(logs, Fixtures.exercises, Fixtures.sessions)
         assertEquals(listOf("2027-03-18_morning", "2027-03-18_lunch", "e1", "e2"), entries.map { it.id })
         assertEquals("근력 운동", entries[1].title)
-        assertEquals("점심 스낵 · 3분", entries[1].detail)
+        assertEquals("점심 스낵 · 4분", entries[1].detail)
         assertEquals("calf-raise", entries[1].exerciseId)
         assertEquals("맨몸 스쿼트", entries[2].title)
         assertEquals("라이브러리 · 2분", entries[2].detail)

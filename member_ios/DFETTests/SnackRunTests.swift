@@ -50,6 +50,24 @@ final class SnackRunTests: XCTestCase {
         XCTAssertEqual(skipped, before)
     }
 
+    func testSetsRepeatAMoveWithRestBetweenSets() {
+        // 동작 0은 20초 × 2세트, 동작 1은 30초 × 1세트, 쉬기 10초. Android SnackRunTest와 같다.
+        let run = SnackRun(moveSeconds: [20, 30], restSeconds: 10, sets: [2])
+        XCTAssertEqual(run.segments.map { $0.segment },
+                       [.move(0, set: 1), .rest(next: 0, set: 2), .move(0, set: 2), .rest(next: 1, set: 1), .move(1, set: 1)])
+        XCTAssertEqual(run.segments.map { $0.end }, [20, 30, 50, 60, 90])
+        XCTAssertEqual(run.sets(of: 0), 2)
+        XCTAssertEqual(run.sets(of: 1), 1)
+        // 진행 막대는 세트 시간만 센다: 1세트를 다 하고 쉬는 중이면 절반.
+        var resting = run
+        resting.advance(by: 25)
+        XCTAssertEqual(resting.moveProgress(0), 0.5)
+        var second = run
+        second.advance(by: 40)
+        XCTAssertEqual(second.moveProgress(0), 0.75)
+        XCTAssertEqual(second.position?.segment, .move(0, set: 2))
+    }
+
     func testNoRestMeansMovesFollowEachOther() {
         let run = SnackRun(moveSeconds: [30, 30], restSeconds: 0)
         XCTAssertEqual(run.segments.map { $0.segment }, [.move(0), .move(1)])

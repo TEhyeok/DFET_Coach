@@ -53,7 +53,7 @@ final class RecordsCalendarTests: XCTestCase {
         let entries = RecordsCalendar.entries(logs, catalog: ExerciseCatalog.bundled, sessions: SessionCatalog.bundled)
         XCTAssertEqual(entries.map(\.id), ["2027-03-18_morning", "2027-03-18_lunch", "e1", "e2"])
         XCTAssertEqual(entries[1].title, "근력 운동")
-        XCTAssertEqual(entries[1].detail, "점심 스낵 · 3분")
+        XCTAssertEqual(entries[1].detail, "점심 스낵 · 4분")
         XCTAssertEqual(entries[1].exerciseID, "calf-raise")
         XCTAssertEqual(entries[2].title, "맨몸 스쿼트")
         XCTAssertEqual(entries[2].detail, "라이브러리 · 2분")

@@ -55,6 +55,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -253,6 +255,7 @@ private fun SubTitle(text: String, modifier: Modifier = Modifier) {
 /** 모은 동작 목록 한 줄: 사진(4:5), 이름, '1분 · 목·어깨', 하트. 줄을 누르면 동작 상세. iOS `MoveRow`와 같다. */
 @Composable
 private fun MoveRow(exercise: Exercise, isFavorite: Boolean, onOpen: () -> Unit, onFavorite: (Boolean) -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -287,7 +290,10 @@ private fun MoveRow(exercise: Exercise, isFavorite: Boolean, onOpen: () -> Unit,
             }
         }
         IconButton(
-            onClick = { onFavorite(!isFavorite) },
+            onClick = {
+                haptic.performHapticFeedback(if (isFavorite) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                onFavorite(!isFavorite)
+            },
             modifier = Modifier.size(44.dp).semantics {
                 contentDescription = if (isFavorite) "즐겨찾기에서 빼기" else "즐겨찾기에 넣기"
             },
@@ -305,6 +311,7 @@ private fun MoveRow(exercise: Exercise, isFavorite: Boolean, onOpen: () -> Unit,
 /** 큰 제목 탭. 고른 쪽은 잉크색에 라임 점, 다른 쪽은 흐린 글씨. */
 @Composable
 private fun SectionTabs(current: LibrarySection, onSelect: (LibrarySection) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = modifier) {
         LibrarySection.entries.forEach { section ->
             val on = section == current
@@ -312,7 +319,10 @@ private fun SectionTabs(current: LibrarySection, onSelect: (LibrarySection) -> U
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
-                    .selectable(selected = on, role = Role.Tab) { onSelect(section) }
+                    .selectable(selected = on, role = Role.Tab) {
+                        if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(section)
+                    }
                     .semantics { if (on) heading() },
             ) {
                 Text(
@@ -465,6 +475,7 @@ private fun StorageListScreen(
 
 @Composable
 private fun SearchRow(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -503,7 +514,10 @@ private fun SearchRow(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, 
                 .size(46.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(if (on) DfColor.Ink else DfColor.Background)
-                .toggleable(value = on, role = Role.Switch) { onFilter(filter.copy(favoritesOnly = it)) }
+                .toggleable(value = on, role = Role.Switch) {
+                    haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    onFilter(filter.copy(favoritesOnly = it))
+                }
                 .semantics { contentDescription = "즐겨찾기만 보기" },
         ) {
             Icon(
@@ -519,6 +533,7 @@ private fun SearchRow(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, 
 /** 밑줄 탭(부위별·상황별·시간별). 밑줄은 글자 폭만큼. */
 @Composable
 private fun Tabs(current: LibraryTab, onSelect: (LibraryTab) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(DfColor.Line))
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -527,7 +542,10 @@ private fun Tabs(current: LibraryTab, onSelect: (LibraryTab) -> Unit, modifier: 
                 Column(
                     Modifier
                         .width(IntrinsicSize.Max)
-                        .selectable(selected = on, role = Role.Tab) { onSelect(tab) },
+                        .selectable(selected = on, role = Role.Tab) {
+                            if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelect(tab)
+                        },
                 ) {
                     Text(
                         tab.label,
@@ -575,6 +593,7 @@ private fun Chips(tab: LibraryTab, filter: LibraryFilter, onFilter: (LibraryFilt
 
 @Composable
 private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Text(
         label,
         color = DfColor.Ink,
@@ -584,7 +603,10 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
             .clip(DfShape.Pill)
             .background(if (on) DfColor.Lime else Color.White)
             .border(1.dp, if (on) Color.Transparent else DfColor.Line, DfShape.Pill)
-            .selectable(selected = on, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = on, role = Role.RadioButton) {
+                if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            }
             .padding(horizontal = 15.dp, vertical = 8.dp),
     )
 }

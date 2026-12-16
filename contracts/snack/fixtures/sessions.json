@@ -1,7 +1,7 @@
 {
   "contract": "snack-sessions",
   "version": 1,
-  "note": "16주 × 아침·점심·오후 = 스낵 48개(w주차-시간대). 동작 수가 달라도 길이가 비슷하게: 아침 약 2분, 점심 약 3분, 오후 약 2분 반. level은 그 주에 하는 난이도 단계(1~3)예요.",
+  "note": "16주 × 아침·점심·오후 = 스낵 48개(w주차-시간대). 동작 수가 달라도 길이가 비슷하게: 아침 약 2분 반, 점심 약 4분, 오후 약 2분 반. level은 그 주에 하는 난이도 단계(1~3)예요. 근력 동작(코드 L·U·C)은 2세트(sets)로 하고, seconds는 한 세트 시간이에요. 세트 사이에도 restSeconds만큼 쉬어요.",
   "sessions": [
     {
       "id": "w01-morning",
@@ -19,9 +19,9 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "chair-squat", "seconds": 50, "level": 1 },
-        { "exerciseId": "wall-push-up", "seconds": 50, "level": 1 },
-        { "exerciseId": "seated-knee-raise", "seconds": 50, "level": 1 }
+        { "exerciseId": "chair-squat", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "wall-push-up", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "seated-knee-raise", "seconds": 25, "sets": 2, "level": 1 }
       ]
     },
     {
@@ -42,7 +42,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 1 },
         { "exerciseId": "seated-cat-cow", "seconds": 30, "level": 1 },
-        { "exerciseId": "calf-raise", "seconds": 30, "level": 1 },
+        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 1 },
         { "exerciseId": "march-in-place", "seconds": 30, "level": 1 }
       ]
     },
@@ -51,9 +51,9 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "chair-squat", "seconds": 50, "level": 1 },
-        { "exerciseId": "wall-push-up", "seconds": 50, "level": 1 },
-        { "exerciseId": "single-leg-balance", "seconds": 50, "level": 1 }
+        { "exerciseId": "chair-squat", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "wall-push-up", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "single-leg-balance", "seconds": 25, "sets": 2, "level": 1 }
       ]
     },
     {
@@ -83,10 +83,10 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "calf-raise", "seconds": 40, "level": 1 },
-        { "exerciseId": "wall-push-up", "seconds": 40, "level": 1 },
-        { "exerciseId": "seated-knee-raise", "seconds": 40, "level": 1 },
-        { "exerciseId": "side-leg-raise", "seconds": 40, "level": 1 }
+        { "exerciseId": "calf-raise", "seconds": 20, "sets": 2, "level": 1 },
+        { "exerciseId": "wall-push-up", "seconds": 20, "sets": 2, "level": 1 },
+        { "exerciseId": "seated-knee-raise", "seconds": 20, "sets": 2, "level": 1 },
+        { "exerciseId": "side-leg-raise", "seconds": 20, "sets": 2, "level": 1 }
       ]
     },
     {
@@ -107,7 +107,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 1 },
         { "exerciseId": "wall-angel", "seconds": 30, "level": 1 },
-        { "exerciseId": "calf-raise", "seconds": 30, "level": 1 },
+        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 1 },
         { "exerciseId": "march-in-place", "seconds": 30, "level": 1 }
       ]
     },
@@ -116,9 +116,9 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "chair-squat", "seconds": 50, "level": 1 },
-        { "exerciseId": "w-raise", "seconds": 50, "level": 1 },
-        { "exerciseId": "desk-plank", "seconds": 50, "level": 1 }
+        { "exerciseId": "chair-squat", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "w-raise", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "desk-plank", "seconds": 25, "sets": 2, "level": 1 }
       ]
     },
     {
@@ -140,7 +140,7 @@
         { "exerciseId": "arm-circle", "seconds": 30, "level": 2 },
         { "exerciseId": "hip-hinge", "seconds": 30, "level": 2 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 2 },
-        { "exerciseId": "calf-raise", "seconds": 30, "level": 2 }
+        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 2 }
       ]
     },
     {
@@ -148,9 +148,9 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "squat", "seconds": 50, "level": 2 },
-        { "exerciseId": "desk-push-up", "seconds": 50, "level": 2 },
-        { "exerciseId": "standing-cross-crunch", "seconds": 50, "level": 2 }
+        { "exerciseId": "squat", "seconds": 25, "sets": 2, "level": 2 },
+        { "exerciseId": "desk-push-up", "seconds": 25, "sets": 2, "level": 2 },
+        { "exerciseId": "standing-cross-crunch", "seconds": 25, "sets": 2, "level": 2 }
       ]
     },
     {
@@ -179,10 +179,10 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "reverse-lunge", "seconds": 40, "level": 2 },
-        { "exerciseId": "wall-push-up", "seconds": 40, "level": 2 },
-        { "exerciseId": "desk-plank", "seconds": 40, "level": 2 },
-        { "exerciseId": "side-leg-raise", "seconds": 40, "level": 2 }
+        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 2 },
+        { "exerciseId": "wall-push-up", "seconds": 20, "sets": 2, "level": 2 },
+        { "exerciseId": "desk-plank", "seconds": 20, "sets": 2, "level": 2 },
+        { "exerciseId": "side-leg-raise", "seconds": 20, "sets": 2, "level": 2 }
       ]
     },
     {
@@ -204,7 +204,7 @@
         { "exerciseId": "shoulder-roll", "seconds": 30, "level": 2 },
         { "exerciseId": "seated-back-twist", "seconds": 30, "level": 2 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 2 },
-        { "exerciseId": "single-leg-balance", "seconds": 30, "level": 2 }
+        { "exerciseId": "single-leg-balance", "seconds": 15, "sets": 2, "level": 2 }
       ]
     },
     {
@@ -212,9 +212,9 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "squat", "seconds": 50, "level": 2 },
-        { "exerciseId": "desk-push-up", "seconds": 50, "level": 2 },
-        { "exerciseId": "wall-sit", "seconds": 50, "level": 2 }
+        { "exerciseId": "squat", "seconds": 25, "sets": 2, "level": 2 },
+        { "exerciseId": "desk-push-up", "seconds": 25, "sets": 2, "level": 2 },
+        { "exerciseId": "wall-sit", "seconds": 25, "sets": 2, "level": 2 }
       ]
     },
     {
@@ -243,9 +243,9 @@
       "title": "가벼운 근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "chair-squat", "seconds": 50, "level": 1 },
-        { "exerciseId": "wall-push-up", "seconds": 50, "level": 1 },
-        { "exerciseId": "seated-knee-raise", "seconds": 50, "level": 1 }
+        { "exerciseId": "chair-squat", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "wall-push-up", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "seated-knee-raise", "seconds": 25, "sets": 2, "level": 1 }
       ]
     },
     {
@@ -265,7 +265,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 2 },
         { "exerciseId": "step-jack", "seconds": 30, "level": 3 },
-        { "exerciseId": "squat", "seconds": 30, "level": 3 },
+        { "exerciseId": "squat", "seconds": 15, "sets": 2, "level": 3 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 3 }
       ]
     },
@@ -274,10 +274,10 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "reverse-lunge", "seconds": 40, "level": 3 },
-        { "exerciseId": "desk-push-up", "seconds": 40, "level": 3 },
-        { "exerciseId": "standing-cross-crunch", "seconds": 40, "level": 3 },
-        { "exerciseId": "wall-sit", "seconds": 40, "level": 3 }
+        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "desk-push-up", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "standing-cross-crunch", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "wall-sit", "seconds": 20, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -299,7 +299,7 @@
         { "exerciseId": "wall-angel", "seconds": 30, "level": 2 },
         { "exerciseId": "hip-hinge", "seconds": 30, "level": 2 },
         { "exerciseId": "skater-step", "seconds": 30, "level": 3 },
-        { "exerciseId": "calf-raise", "seconds": 30, "level": 3 }
+        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -307,10 +307,10 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "squat", "seconds": 40, "level": 3 },
-        { "exerciseId": "w-raise", "seconds": 40, "level": 3 },
-        { "exerciseId": "desk-plank", "seconds": 40, "level": 3 },
-        { "exerciseId": "single-leg-balance", "seconds": 40, "level": 3 }
+        { "exerciseId": "squat", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "w-raise", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "desk-plank", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "single-leg-balance", "seconds": 20, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -340,8 +340,8 @@
       "restSeconds": 15,
       "moves": [
         { "exerciseId": "stair-climb", "seconds": 50, "level": 3 },
-        { "exerciseId": "squat", "seconds": 50, "level": 3 },
-        { "exerciseId": "desk-push-up", "seconds": 50, "level": 3 }
+        { "exerciseId": "squat", "seconds": 25, "sets": 2, "level": 3 },
+        { "exerciseId": "desk-push-up", "seconds": 25, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -363,7 +363,7 @@
         { "exerciseId": "shoulder-roll", "seconds": 30, "level": 2 },
         { "exerciseId": "hip-hinge", "seconds": 30, "level": 2 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 3 },
-        { "exerciseId": "side-leg-raise", "seconds": 30, "level": 3 }
+        { "exerciseId": "side-leg-raise", "seconds": 15, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -371,10 +371,10 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "reverse-lunge", "seconds": 40, "level": 3 },
-        { "exerciseId": "desk-push-up", "seconds": 40, "level": 3 },
-        { "exerciseId": "standing-cross-crunch", "seconds": 40, "level": 3 },
-        { "exerciseId": "wall-sit", "seconds": 40, "level": 3 }
+        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "desk-push-up", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "standing-cross-crunch", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "wall-sit", "seconds": 20, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -395,7 +395,7 @@
       "moves": [
         { "exerciseId": "wall-angel", "seconds": 40, "level": 2 },
         { "exerciseId": "step-jack", "seconds": 40, "level": 3 },
-        { "exerciseId": "squat", "seconds": 40, "level": 3 }
+        { "exerciseId": "squat", "seconds": 20, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -403,10 +403,10 @@
       "title": "근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "reverse-lunge", "seconds": 40, "level": 3 },
-        { "exerciseId": "desk-push-up", "seconds": 40, "level": 3 },
-        { "exerciseId": "desk-plank", "seconds": 40, "level": 3 },
-        { "exerciseId": "single-leg-balance", "seconds": 40, "level": 3 }
+        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "desk-push-up", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "desk-plank", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "single-leg-balance", "seconds": 20, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -427,7 +427,7 @@
       "moves": [
         { "exerciseId": "arm-circle", "seconds": 30, "level": 2 },
         { "exerciseId": "skater-step", "seconds": 30, "level": 3 },
-        { "exerciseId": "calf-raise", "seconds": 30, "level": 3 },
+        { "exerciseId": "calf-raise", "seconds": 15, "sets": 2, "level": 3 },
         { "exerciseId": "fast-march", "seconds": 30, "level": 3 }
       ]
     },
@@ -437,8 +437,8 @@
       "restSeconds": 15,
       "moves": [
         { "exerciseId": "stair-climb", "seconds": 50, "level": 3 },
-        { "exerciseId": "wall-sit", "seconds": 50, "level": 3 },
-        { "exerciseId": "w-raise", "seconds": 50, "level": 3 }
+        { "exerciseId": "wall-sit", "seconds": 25, "sets": 2, "level": 3 },
+        { "exerciseId": "w-raise", "seconds": 25, "sets": 2, "level": 3 }
       ]
     },
     {
@@ -468,9 +468,9 @@
       "title": "가벼운 근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "chair-squat", "seconds": 50, "level": 1 },
-        { "exerciseId": "desk-push-up", "seconds": 50, "level": 1 },
-        { "exerciseId": "single-leg-balance", "seconds": 50, "level": 1 }
+        { "exerciseId": "chair-squat", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "desk-push-up", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "single-leg-balance", "seconds": 25, "sets": 2, "level": 1 }
       ]
     },
     {
@@ -499,9 +499,9 @@
       "title": "가벼운 근력 운동",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "squat", "seconds": 50, "level": 1 },
-        { "exerciseId": "wall-push-up", "seconds": 50, "level": 1 },
-        { "exerciseId": "standing-cross-crunch", "seconds": 50, "level": 1 }
+        { "exerciseId": "squat", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "wall-push-up", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "standing-cross-crunch", "seconds": 25, "sets": 2, "level": 1 }
       ]
     },
     {

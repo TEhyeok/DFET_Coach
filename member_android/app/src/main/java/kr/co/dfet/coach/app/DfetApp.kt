@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -272,6 +274,7 @@ private fun MainContent(
  */
 @Composable
 private fun DfTabBar(current: AppTab, initial: String?, dark: Boolean, onSelect: (AppTab) -> Unit, onMe: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     Column(Modifier.fillMaxWidth().background(if (dark) DfColor.Black else Color.White)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(if (dark) Color.White.copy(alpha = 0.1f) else DfColor.Line))
         Row(
@@ -289,7 +292,10 @@ private fun DfTabBar(current: AppTab, initial: String?, dark: Boolean, onSelect:
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .selectable(selected = on, role = Role.Tab) { onSelect(tab) },
+                        .selectable(selected = on, role = Role.Tab) {
+                            if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelect(tab)
+                        },
                 ) {
                     LineIconView(tab.icon, 24.dp, color, lineWidth = if (on) 2.2f else 1.8f)
                     Text(tab.label, color = color, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)

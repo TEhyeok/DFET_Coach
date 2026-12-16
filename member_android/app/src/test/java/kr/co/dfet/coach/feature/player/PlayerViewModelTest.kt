@@ -12,6 +12,7 @@ import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.Fixtures
 import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
+import kr.co.dfet.coach.domain.Routine
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.domain.SnackStats
@@ -57,7 +58,7 @@ class PlayerViewModelTest {
         val repo = repo(SnackSlot.MORNING)
         val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo, SnackLog.Source.NOTIFICATION)
         assertEquals(PlayerPhase.COUNTDOWN, vm.now.phase)
-        assertEquals("점심 스낵 · 3분", vm.now.title)
+        assertEquals("점심 스낵 · 4분", vm.now.title)
         assertEquals(listOf("calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"), vm.now.routine?.moves?.map { it.exercise.id })
         assertEquals(2, vm.now.countdownNumber)
         vm.advance(1.0)
@@ -65,22 +66,37 @@ class PlayerViewModelTest {
         vm.advance(0.5)
         assertEquals(PlayerPhase.RUNNING, vm.now.phase)
         assertEquals(0, vm.now.focusIndex)
-        assertEquals(40, vm.now.run.position?.secondsLeft)
-        assertEquals("wall-push-up", vm.now.nextMove?.exercise?.id)
-        assertEquals("3:25", vm.now.remainingText)
+        assertEquals(1, vm.now.focusSet)
+        // 근력 동작은 20초 × 2세트, 세트 사이에도 15초 쉰다.
+        assertEquals("20초 × 2세트", vm.now.focusMove?.prescription)
+        assertEquals(20, vm.now.run.position?.secondsLeft)
+        assertEquals(UpNext.NextSet(vm.now.focusMove!!, 2), vm.now.upNext)
+        assertEquals("4:25", vm.now.remainingText)
 
-        // 40초가 지나면 저절로 쉬는 시간: 다음 동작을 미리 보여 준다.
-        vm.advance(40.0)
+        // 20초가 지나면 저절로 쉬는 시간: 같은 동작의 2세트를 미리 보여 준다.
+        vm.advance(20.0)
+        assertTrue(vm.now.isResting)
+        assertEquals("calf-raise", vm.now.focusMove?.exercise?.id)
+        assertEquals(2, vm.now.focusSet)
+        assertEquals(vm.now.focusMove?.exercise?.steps?.first(), vm.now.tip)
+        vm.advance(15.0)
+        assertFalse(vm.now.isResting)
+        assertEquals(0, vm.now.focusIndex)
+        assertEquals(2, vm.now.focusSet)
+        assertEquals("wall-push-up", (vm.now.upNext as UpNext.NextMove).move.exercise.id)
+
+        // 2세트가 끝나면 쉬는 시간 뒤 다음 동작의 1세트.
+        vm.advance(20.0)
         assertTrue(vm.now.isResting)
         assertEquals("wall-push-up", vm.now.focusMove?.exercise?.id)
-        assertEquals(vm.now.focusMove?.exercise?.steps?.first(), vm.now.tip)
+        assertEquals(1, vm.now.focusSet)
         vm.advance(15.0)
         assertFalse(vm.now.isResting)
         assertEquals(1, vm.now.focusIndex)
 
         // 기록은 끝날 때 한 번만 남는다.
         assertNull(repo.logs(date).firstOrNull { it.slot == SnackSlot.LUNCH })
-        vm.advance(150.0)
+        vm.advance(195.0)
         assertEquals(PlayerPhase.DONE, vm.now.phase)
         val lunch = repo.logs(date).first { it.slot == SnackSlot.LUNCH }
         assertEquals("w03-lunch", lunch.sessionId)
@@ -98,7 +114,7 @@ class PlayerViewModelTest {
         assertEquals(SnackStats.LOOKBACK_DAYS, summary.streak)
         assertEquals(5, summary.weekCount)
         assertEquals(listOf(true, true, true, true, false, false, false), summary.week.map { it.done })
-        assertEquals("3:25", vm.now.activeText)
+        assertEquals("4:25", vm.now.activeText)
     }
 
     @Test
@@ -107,7 +123,7 @@ class PlayerViewModelTest {
         vm.startNow()
         val steps = vm.now.focusMove?.exercise?.steps.orEmpty()
         assertEquals(steps.first(), vm.now.tip)
-        vm.advance(20.0) // 40초 중 20초: 두 번째 줄
+        vm.advance(10.0) // 한 세트 20초 중 10초: 두 번째 줄
         assertEquals(steps[1], vm.now.tip)
     }
 
@@ -151,9 +167,12 @@ class PlayerViewModelTest {
         val vm = player(PlayerRequest.Target.Exercise("wall-push-up"), repo, SnackLog.Source.LIBRARY)
         assertEquals("벽 짚고 팔굽혀펴기 · 2분", vm.now.title)
         assertEquals(1, vm.now.moveCount)
-        assertNull(vm.now.nextMove)
+        // 근력 동작은 라이브러리에서도 2세트: 2분을 60초 × 2로 나누고 사이에 15초 쉰다.
+        assertEquals("60초 × 2세트", vm.now.focusMove?.prescription)
+        assertEquals(Routine.SINGLE_REST_SECONDS, vm.now.run.restSeconds)
+        assertEquals(2, (vm.now.upNext as UpNext.NextSet).number)
         vm.startNow()
-        vm.skip()
+        repeat(3) { vm.skip() } // 1세트 → 쉬기 → 2세트 → 끝
         assertEquals(PlayerPhase.DONE, vm.now.phase)
         val logs = repo.logs(date)
         assertEquals(1, logs.size)
@@ -178,7 +197,7 @@ class PlayerViewModelTest {
         val off = InMemoryAlarmSettingsStore(AlarmSettings(enabled = false))
         val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo(settings = off), settings = off)
         vm.startNow()
-        repeat(7) { vm.skip() }
+        repeat(15) { vm.skip() } // 동작 4개 × 2세트와 그 사이 쉬기 7번
         val summary = requireNotNull(vm.now.summary)
         assertFalse(summary.alarmsOn)
         assertNull(summary.next)

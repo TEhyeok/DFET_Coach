@@ -76,9 +76,11 @@ struct Exercise: Identifiable, Codable, Sendable, Hashable {
     var code: String? = nil
     /// 난이도 1·2·3단계에서 바꾸는 점(쉬운 것부터).
     var levels: [String]? = nil
+    /// 운동 목록에서 이 동작 하나만 할 때 세트 수. 없으면 1세트. `durationSeconds`를 세트 수로 나눠 한 세트 시간으로 쓴다.
+    var sets: Int? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution, code, levels
+        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution, code, levels, sets
         case videoURL = "videoUrl"
         case thumbnailURL = "thumbnailUrl"
     }
@@ -132,10 +134,12 @@ struct SnackSession: Decodable, Sendable, Hashable, Identifiable {
         let seconds: Int
         /// 이 스낵에서 하는 난이도 단계(1~3). 없으면 단계를 보여 주지 않는다.
         var level: Int? = nil
+        /// 세트 수. 없으면 1. `seconds`는 한 세트 시간이고, 세트 사이에도 `restSeconds`만큼 쉰다.
+        var sets: Int? = nil
 
         enum CodingKeys: String, CodingKey {
             case exerciseID = "exerciseId"
-            case seconds, level
+            case seconds, level, sets
         }
     }
 
@@ -147,7 +151,9 @@ struct SnackSession: Decodable, Sendable, Hashable, Identifiable {
     /// 운동 정보를 붙인다. 목록에 없는 운동은 빼고, 남는 동작이 없으면 nil.
     func routine(exercises: [String: Exercise]) -> Routine? {
         let moves = moves.compactMap { move in
-            exercises[move.exerciseID].map { Routine.Move(exercise: $0, seconds: move.seconds, level: move.level) }
+            exercises[move.exerciseID].map {
+                Routine.Move(exercise: $0, seconds: move.seconds, level: move.level, sets: max(1, move.sets ?? 1))
+            }
         }
         return moves.isEmpty ? nil : Routine(id: id, title: title, restSeconds: restSeconds, moves: moves)
     }
@@ -157,15 +163,21 @@ struct SnackSession: Decodable, Sendable, Hashable, Identifiable {
 struct Routine: Sendable, Hashable {
     struct Move: Sendable, Hashable {
         let exercise: Exercise
+        /// 한 세트 시간(초).
         let seconds: Int
         /// 난이도 단계(1~3). 운동 목록에서 연 운동 하나는 nil.
         var level: Int? = nil
+        /// 세트 수(1 이상).
+        var sets: Int = 1
 
         /// "2단계". 단계가 없으면 운동의 난이도("보통").
         var levelLabel: String { level.map { "\($0)단계" } ?? exercise.difficulty.label }
 
         /// 그 단계에서 바꾸는 점.
         var levelText: String? { exercise.levelText(level) }
+
+        /// "25초 × 2세트"
+        var prescription: String { "\(seconds)초 × \(sets)세트" }
     }
 
     let id: String
@@ -173,8 +185,11 @@ struct Routine: Sendable, Hashable {
     let restSeconds: Int
     let moves: [Move]
 
-    /// 동작 시간 + 동작 사이 쉬는 시간.
-    var totalSeconds: Int { moves.reduce(0) { $0 + $1.seconds } + restSeconds * max(0, moves.count - 1) }
+    /// 세트 시간의 합 + 세트·동작 사이 쉬는 시간.
+    var totalSeconds: Int {
+        let sets = moves.reduce(0) { $0 + $1.sets }
+        return moves.reduce(0) { $0 + $1.seconds * $1.sets } + restSeconds * max(0, sets - 1)
+    }
 
     var minutes: Int { max(1, Int((Double(totalSeconds) / 60).rounded())) }
 
@@ -184,10 +199,15 @@ struct Routine: Sendable, Hashable {
         return s == 0 ? "\(m)분" : m == 0 ? "\(s)초" : "\(m)분 \(s)초"
     }
 
-    /// 운동 목록에서 연 운동 하나: 그 운동의 시간만큼 한 번 한다. `level`은 동작 상세에서 고른 단계.
+    /// 운동 목록에서 연 운동 하나를 여러 세트로 할 때 세트 사이 쉬는 시간(초).
+    static let singleRestSeconds = 15
+
+    /// 운동 목록에서 연 운동 하나: 그 운동의 시간을 세트 수로 나눠 하고, 세트 사이에 쉰다. `level`은 동작 상세에서 고른 단계.
     static func single(_ exercise: Exercise, level: Int? = nil) -> Routine {
-        Routine(id: exercise.id, title: exercise.title, restSeconds: 0,
-                moves: [Move(exercise: exercise, seconds: exercise.durationSeconds, level: level)])
+        let sets = max(1, exercise.sets ?? 1)
+        let seconds = Int((Double(exercise.durationSeconds) / Double(sets)).rounded())
+        return Routine(id: exercise.id, title: exercise.title, restSeconds: sets > 1 ? singleRestSeconds : 0,
+                       moves: [Move(exercise: exercise, seconds: seconds, level: level, sets: sets)])
     }
 }
 

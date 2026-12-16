@@ -56,6 +56,26 @@ class SnackRunTest {
     }
 
     @Test
+    fun setsRepeatAMoveWithRestBetweenSets() {
+        // 동작 0은 20초 × 2세트, 동작 1은 30초 × 1세트, 쉬기 10초. iOS SnackRunTests와 같다.
+        val run = SnackRun(listOf(20, 30), 10, moveSets = listOf(2))
+        assertEquals(
+            listOf(
+                SnackRun.Segment.Move(0, 1) to 20.0, SnackRun.Segment.Rest(0, 2) to 30.0, SnackRun.Segment.Move(0, 2) to 50.0,
+                SnackRun.Segment.Rest(1, 1) to 60.0, SnackRun.Segment.Move(1, 1) to 90.0,
+            ),
+            run.segments,
+        )
+        assertEquals(2, run.sets(0))
+        assertEquals(1, run.sets(1))
+        // 진행 막대는 세트 시간만 센다: 1세트를 다 하고 쉬는 중이면 절반.
+        assertEquals(0.5, run.advance(25.0).moveProgress(0), 0.0)
+        assertEquals(0.75, run.advance(40.0).moveProgress(0), 0.0)
+        assertEquals(1.0, run.advance(50.0).moveProgress(0), 0.0)
+        assertEquals(SnackRun.Segment.Move(0, 2), run.advance(30.0).position?.segment)
+    }
+
+    @Test
     fun noRestMeansMovesFollowEachOther() {
         val run = SnackRun(listOf(30, 30), 0)
         assertEquals(listOf(SnackRun.Segment.Move(0) to 30.0, SnackRun.Segment.Move(1) to 60.0), run.segments)

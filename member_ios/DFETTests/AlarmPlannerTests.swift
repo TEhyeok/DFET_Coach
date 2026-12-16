@@ -33,8 +33,11 @@ final class SnackScheduleTests: XCTestCase {
         let lower = try XCTUnwrap(plans.first { $0.slot == .lunch }?.routine)
         XCTAssertEqual(lower.title, "근력 운동")
         XCTAssertEqual(lower.moves.map(\.exercise.id), ["calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"])
-        XCTAssertEqual(lower.totalSeconds, 205) // 40 × 4 + 쉬기 15 × 3
-        XCTAssertEqual(lower.minutes, 3)
+        // 근력 동작은 2세트: 20초 × 2세트 × 4동작 + 세트·동작 사이 쉬기 15초 × 7
+        XCTAssertEqual(lower.moves.map(\.sets), [2, 2, 2, 2])
+        XCTAssertEqual(lower.moves.first?.prescription, "20초 × 2세트")
+        XCTAssertEqual(lower.totalSeconds, 265)
+        XCTAssertEqual(lower.minutes, 4)
         // 3주차(적응)는 1단계: 단계 이름과 그 단계에서 바꾸는 점
         XCTAssertEqual(lower.moves.map(\.level), [1, 1, 1, 1])
         XCTAssertEqual(lower.moves.first?.levelLabel, "1단계")
@@ -46,7 +49,11 @@ final class SnackScheduleTests: XCTestCase {
         XCTAssertEqual(partial.routine(exercises: byID)?.moves.map(\.exercise.id), ["calf-raise"])
         XCTAssertNil(SnackSession(id: "q", title: "없음", restSeconds: 10, moves: [.init(exerciseID: "nope", seconds: 30)])
             .routine(exercises: [:]))
-        XCTAssertEqual(Routine.single(try XCTUnwrap(byID["calf-raise"])).totalSeconds, 60)
+        // 라이브러리에서 한 동작: 근력은 시간을 2세트로 나누고 사이에 15초, 나머지는 한 번에.
+        XCTAssertEqual(Routine.single(try XCTUnwrap(byID["calf-raise"])).totalSeconds, 75) // 30 × 2 + 15
+        let stretch = Routine.single(try XCTUnwrap(byID["neck-shoulder-stretch"]))
+        XCTAssertEqual(stretch.moves.map(\.sets), [1])
+        XCTAssertEqual(stretch.totalSeconds, 60)
     }
 
     func testEveryFixtureSessionAndProgramDayResolves() {
@@ -114,7 +121,7 @@ final class AlarmPlannerTests: XCTestCase {
     func testAlarmTextHasOnlySnackNameAndTimeAndOpensPlayer() throws {
         let lunch = try XCTUnwrap(upcoming(days: 1).first)
         XCTAssertEqual(lunch.title, "점심 스낵 운동 시간이에요")
-        XCTAssertEqual(lunch.body, "근력 운동 3분. 누르면 바로 시작해요.")
+        XCTAssertEqual(lunch.body, "근력 운동 4분. 누르면 바로 시작해요.")
         XCTAssertEqual(lunch.link.absoluteString, "dfet://player?date=2027-03-18&slot=lunch")
         XCTAssertEqual(lunch.fireAt, Date(timeIntervalSince1970: 1_805_340_600)) // 2027-03-18 12:30 KST
     }

@@ -86,9 +86,17 @@ final class PlayerModel {
     /// 지금 보여 줄 동작: 동작 중이면 그 동작, 쉬는 중이면 다음에 할 동작.
     var focusIndex: Int {
         switch run.position?.segment {
-        case let .move(index): index
-        case let .rest(next): next
+        case let .move(index, _): index
+        case let .rest(next, _): next
         case nil: max(0, moveCount - 1)
+        }
+    }
+
+    /// 지금 하는 세트(1부터). 쉬는 중이면 다음에 할 세트.
+    var focusSet: Int {
+        switch run.position?.segment {
+        case let .move(_, set), let .rest(_, set): set
+        case nil: focusMove?.sets ?? 1
         }
     }
 
@@ -104,8 +112,20 @@ final class PlayerModel {
     }
 
     var focusMove: Routine.Move? { move(at: focusIndex) }
-    /// 지금 동작 다음에 올 동작.
-    var nextMove: Routine.Move? { move(at: focusIndex + 1) }
+
+    /// 지금 세트 다음에 할 것: 같은 동작의 다음 세트, 다음 동작, 또는 끝.
+    enum UpNext: Equatable {
+        case set(Routine.Move, number: Int)
+        case move(Routine.Move)
+        case finish
+    }
+
+    var upNext: UpNext {
+        guard let current = focusMove else { return .finish }
+        if focusSet < current.sets { return .set(current, number: focusSet + 1) }
+        if let next = move(at: focusIndex + 1) { return .move(next) }
+        return .finish
+    }
 
     /// 지금 몇 번째 구간인지. 구간이 바뀔 때 진동을 준다.
     var segmentIndex: Int { run.segments.filter { $0.end <= run.elapsed }.count }

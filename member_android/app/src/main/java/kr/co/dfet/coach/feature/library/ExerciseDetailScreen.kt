@@ -40,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -149,6 +151,7 @@ private fun Figure(exercise: Exercise) {
 /** 코드와 팩('M02 몸 깨우기'), 큰 이름, 굵은 처방 한 줄, 상황 표시, 오른쪽에 하트. */
 @Composable
 private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
     Row(verticalAlignment = Alignment.Top, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             MoveDetail.packLine(exercise)?.let { line ->
@@ -191,7 +194,10 @@ private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange
                 .size(44.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(DfColor.Background)
-                .clickable(role = Role.Button) { onFavoriteChange(!isFavorite) }
+                .clickable(role = Role.Button) {
+                    haptic.performHapticFeedback(if (isFavorite) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                    onFavoriteChange(!isFavorite)
+                }
                 .semantics { contentDescription = if (isFavorite) "즐겨찾기에서 빼기" else "즐겨찾기에 넣기" },
         ) {
             Icon(
@@ -211,6 +217,7 @@ private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange
  */
 @Composable
 private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             "난이도 단계",
@@ -238,7 +245,10 @@ private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onS
                         .heightIn(min = 44.dp)
                         .then(if (on) Modifier.shadow(2.dp, segment).background(Color.White, segment) else Modifier)
                         .clip(segment)
-                        .selectable(selected = on, role = Role.Tab) { onSelect(number) },
+                        .selectable(selected = on, role = Role.Tab) {
+                            if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelect(number)
+                        },
                 ) {
                     Text(
                         "${number}단계",

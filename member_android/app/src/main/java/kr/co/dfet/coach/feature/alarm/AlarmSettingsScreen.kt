@@ -40,7 +40,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,7 @@ private val WarnBg = Color(0xFFFFF1E5)
 fun AlarmSettingsScreen(viewModel: AlarmSettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     BackHandler(onBack = onBack)
     // 휴대폰 설정에서 돌아오면 다시 확인한다.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.setOsBlocked(!SnackNotifications.canPost(context)) }
@@ -151,7 +154,10 @@ fun AlarmSettingsScreen(viewModel: AlarmSettingsViewModel, onBack: () -> Unit) {
                                 .heightIn(min = 44.dp)
                                 .background(if (on) DfColor.Navy else DfColor.Surface, RoundedCornerShape(12.dp))
                                 .border(1.dp, if (on) DfColor.Navy else DfColor.Border, RoundedCornerShape(12.dp))
-                                .toggleable(value = on, role = Role.Checkbox, onValueChange = { viewModel.toggleWeekday(day) }),
+                                .toggleable(value = on, role = Role.Checkbox, onValueChange = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    viewModel.toggleWeekday(day)
+                                }),
                         ) {
                             Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else DfColor.ChipMutedText)
                         }

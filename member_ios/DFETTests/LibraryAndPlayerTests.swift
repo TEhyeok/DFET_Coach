@@ -354,4 +354,50 @@ final class PlayerModelTests: XCTestCase {
         for _ in 0..<20 where model.phase == .running { await model.skip() }
         XCTAssertEqual(model.opensCards, true)
     }
+
+    // 이슈 #207: 완료 화면의 새 카드는 이번 스낵으로 처음 연 동작만.
+
+    /// 오늘 아침 스낵 ID와 그 동작(스낵 순서, 같은 동작은 한 번).
+    private func morningMoves(_ repo: PreviewSnackRepository) async throws -> (session: String, moves: [String]) {
+        let plans = try await repo.plans(dateKey: "2027-03-18")
+        let plan = try XCTUnwrap(plans.first { $0.slot == .morning })
+        var seen = Set<String>()
+        return (plan.routine.id, plan.routine.moves.map(\.exercise.id).filter { seen.insert($0).inserted })
+    }
+
+    func testOnTimeSnackFlipsOnlyMovesNotOpenedBefore() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        let morning = try await morningMoves(repo)
+        // 운동 목록에서 한 동작은 열린 카드, 늦게 한 스낵의 동작은 아직 안 열린 카드다.
+        try await repo.save(SnackLog(date: "2027-03-17", slot: nil, exerciseID: morning.moves[0], completed: true,
+                                     source: .library, entryID: "e1"))
+        try await repo.save(SnackLog(date: "2027-03-16", slot: .morning, sessionID: morning.session, completed: true, onTime: false))
+        let model = await finishMorning(startedAt: ClockTime(hour: 9, minute: 5), repo: repo)
+        XCTAssertEqual(model.newCards.map(\.id), Array(morning.moves.dropFirst()))
+    }
+
+    func testLateSnackFlipsNoCards() async {
+        let model = await finishMorning(startedAt: ClockTime(hour: 9, minute: 30),
+                                        repo: PreviewSnackRepository(settings: alarms, completedSlots: []))
+        XCTAssertEqual(model.newCards.map(\.id), [])
+    }
+
+    func testReplayFlipsNoCards() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        let morning = try await morningMoves(repo)
+        let first = await finishMorning(startedAt: ClockTime(hour: 9, minute: 10), repo: repo)
+        XCTAssertEqual(first.newCards.map(\.id), morning.moves)
+        let replay = await finishMorning(startedAt: ClockTime(hour: 9, minute: 20), repo: repo)
+        XCTAssertEqual(replay.newCards.map(\.id), [])
+    }
+
+    func testLibraryRunFlipsNoCards() async {
+        let model = player(.exercise("wall-push-up"), repo: PreviewSnackRepository(settings: alarms, completedSlots: []),
+                           source: .library)
+        await model.load()
+        model.startNow()
+        for _ in 0..<3 { await model.skip() } // 1세트 → 쉬기 → 2세트 → 끝
+        XCTAssertEqual(model.phase, .done)
+        XCTAssertEqual(model.newCards.map(\.id), [])
+    }
 }

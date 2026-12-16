@@ -16,9 +16,11 @@ import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.CardUnlock
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
+import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.Routine
 import kr.co.dfet.coach.domain.SlotPlan
 import kr.co.dfet.coach.domain.SlotStatus
+import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackRepository
 import kr.co.dfet.coach.domain.SnackRun
@@ -68,6 +70,8 @@ data class PlayerUiState(
     val saveError: String? = null,
     /** 시간대 스낵 기록이 동작 카드를 여는지(알림 시각 30분 안에 시작했는지, [CardUnlock]). 운동 목록에서 연 동작이면 null. */
     val opensCards: Boolean? = null,
+    /** 이번 스낵으로 처음 연 동작 카드(이슈 #207). 제시간에 한 시간대 스낵을 저장한 뒤에만 채운다. 완료 화면이 뒤집는다. */
+    val newCards: List<Exercise> = emptyList(),
 ) {
     /** 타이머가 흘러야 하는지(카운트다운·진행 중이고 멈추지 않았을 때). */
     val isTicking: Boolean get() = (phase == PlayerPhase.COUNTDOWN || phase == PlayerPhase.RUNNING) && !isPaused
@@ -266,9 +270,11 @@ class PlayerViewModel(
         val s = _state.value
         val routine = s.routine ?: return
         if (saved) return
+        var opening = emptyList<Exercise>()
         val log = if (s.slot != null) {
             val onTime = startedOnTime(s.slot)
             _state.update { it.copy(opensCards = onTime) }
+            if (onTime) opening = cardsToOpen(routine)
             SnackLog(request.date, s.slot, sessionId = routine.id, completed = true, source = request.source, onTime = onTime)
         } else {
             // 시간대 없는 기록(라이브러리)은 ID를 한 번 정해 두고, 다시 저장해도 같은 문서에 쓴다.
@@ -278,11 +284,20 @@ class PlayerViewModel(
         runCatching { repository.save(log) }
             .onSuccess {
                 saved = true
-                _state.update { it.copy(saveError = null) }
+                _state.update { it.copy(saveError = null, newCards = opening) }
             }
             .onFailure {
                 _state.update { it.copy(saveError = "기록을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 저장해 주세요.") }
             }
+    }
+
+    /** 이번 스낵으로 처음 여는 카드([SnackInsights.newCards]). 저장하기 전에 읽은 기록과 비교하고, 기록을 못 읽으면 보여 주지 않는다. */
+    private suspend fun cardsToOpen(routine: Routine): List<Exercise> {
+        val (logs, sessions) = runCatching {
+            repository.logs(SnackInsights.HISTORY_START, request.date) to repository.sessions()
+        }.getOrNull() ?: return emptyList()
+        val moves = routine.moves.map { it.exercise }
+        return SnackInsights.newCards(moves.map { it.id }, logs, sessions).mapNotNull { id -> moves.firstOrNull { it.id == id } }
     }
 
     /** 알림 시각 30분 안에 시작했는지. 그날 이 시간대를 이미 제시간에 끝냈으면 늦게 다시 해도 연 카드를 닫지 않는다. */

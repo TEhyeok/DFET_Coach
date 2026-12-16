@@ -293,10 +293,11 @@ fun PackScreen(
 /**
  * 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 물음표만.
  * 뒷면만 보고는 무슨 동작인지 모르게 하고, 눌러도 열리지 않는다(안 한 동작은 공개하지 않는다, CHJ 2026-12-16).
+ * 완료 화면의 '새 카드'(이슈 #207)도 이 카드를 뒤집어 보여 준다. 그때는 [onClick]이 없어 눌리지 않는다.
  * iOS `CollectionCard`와 같다.
  */
 @Composable
-private fun CollectionCard(exercise: Exercise, collected: Boolean, onClick: () -> Unit) {
+internal fun CollectionCard(exercise: Exercise, collected: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     // 뒷면은 읽어 줄 때도 이름을 빼고 코드만.
     val description = if (collected) {
         "${listOfNotNull(exercise.code, exercise.title).joinToString(" ")}, ${exercise.bodyPart.label}, 모은 카드"
@@ -304,10 +305,10 @@ private fun CollectionCard(exercise: Exercise, collected: Boolean, onClick: () -
         listOfNotNull(exercise.code, "아직 안 모은 카드").joinToString(", ")
     }
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .then(if (collected) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (collected && onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .clearAndSetSemantics { contentDescription = description },
     ) {
         if (!collected) CardBack(Modifier.matchParentSize())

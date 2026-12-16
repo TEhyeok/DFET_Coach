@@ -113,7 +113,7 @@ class StorageAndAnalysisTest {
     }
 
     @Test
-    fun moveDetailShowsMyRecordAndThisWeeksLevel() = runTest {
+    fun moveDetailShowsMyRecordAndTodaysLevel() = runTest {
         val vm = LibraryViewModel(repository(), clock)
         vm.load()
         val state = vm.state.value
@@ -124,9 +124,11 @@ class StorageAndAnalysisTest {
         )
         assertEquals(1, state.record("chair-squat")?.count)
         assertNull(state.record("wall-push-up"))
-        // 3주차 스낵은 모두 1단계이고, 벽 짚고 팔굽혀펴기는 점심 스낵에 있다. 의자에서 일어나 앉기는 이번 주 스낵에 없다.
+        // 오늘(3주차 목요일)은 복습 날이라 2주차 스낵을 한다. 모두 1단계이고, 벽 짚고 팔굽혀펴기와 의자에서 일어나 앉기는
+        // 점심 스낵에 있다. 어깨 돌리기는 3주차 아침 스낵에만 있어 오늘 단계가 없다.
         assertEquals(1, state.plannedLevels["wall-push-up"])
-        assertNull(state.plannedLevels["chair-squat"])
+        assertEquals(1, state.plannedLevels["chair-squat"])
+        assertNull(state.plannedLevels["shoulder-roll"])
     }
 
     @Test

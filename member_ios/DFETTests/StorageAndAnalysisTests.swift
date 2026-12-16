@@ -64,7 +64,7 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(perPack, [["shoulder-roll", "arm-circle", "ankle-circle"], [], ["chair-squat"], [], ["long-exhale"]])
     }
 
-    func testMoveDetailShowsMyRecordAndThisWeeksLevel() async throws {
+    func testMoveDetailShowsMyRecordAndTodaysLevel() async throws {
         let model = LibraryModel(repository: try await repository(), clock: { [noon] in noon })
         await model.load()
         // 어깨 돌리기는 아침 스낵 두 번(15일 '쉬웠어요', 16일 '어려워요'). 느낌은 새것부터.
@@ -72,9 +72,11 @@ final class StorageAndAnalysisTests: XCTestCase {
                        SnackInsights.MoveRecord(firstDate: "2027-03-15", lastDate: "2027-03-16", count: 2, recentFeelings: [.hard, .easy]))
         XCTAssertEqual(model.record(for: "chair-squat")?.count, 1)
         XCTAssertNil(model.record(for: "wall-push-up"))
-        // 3주차 스낵은 모두 1단계이고, 벽 짚고 팔굽혀펴기는 점심 스낵에 있다. 의자에서 일어나 앉기는 이번 주 스낵에 없다.
+        // 오늘(3주차 목요일)은 복습 날이라 2주차 스낵을 한다. 모두 1단계이고, 벽 짚고 팔굽혀펴기와 의자에서 일어나 앉기는
+        // 점심 스낵에 있다. 어깨 돌리기는 3주차 아침 스낵에만 있어 오늘 단계가 없다.
         XCTAssertEqual(model.plannedLevels["wall-push-up"], 1)
-        XCTAssertNil(model.plannedLevels["chair-squat"])
+        XCTAssertEqual(model.plannedLevels["chair-squat"], 1)
+        XCTAssertNil(model.plannedLevels["shoulder-roll"])
     }
 
     func testMoveDetailStartsAtThisWeeksLevel() async throws {

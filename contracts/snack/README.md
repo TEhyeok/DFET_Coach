@@ -10,7 +10,7 @@
 | `session.schema.json` | 스낵 하나(동작 묶음): 동작 순서, 동작마다 한 세트 몇 초와 세트 수, 세트·동작 사이 쉬는 초 |
 | `fixtures/sessions.json` | 스낵 48개: 16주 × 아침·점심·오후(`w01-morning` … `w16-afternoon`). 동작마다 그 주의 난이도 단계(`level`) |
 | `program.schema.json` | Firestore `snackPrograms/{id}` 편성 하나의 형식 |
-| `fixtures/program.json` | 1학기 16주 편성(112일, 2027-03-01 월요일 시작). 같은 주에는 날마다 같은 스낵, 8주·15~16주는 시험 주간이라 가볍게 넣었어요(학사일정이 나오면 옮겨요) |
+| `fixtures/program.json` | 1학기 16주 편성(112일, 2027-03-01 월요일 시작). `tool/snack/build_program.mjs`가 만드는 파일이라 직접 고치지 않아요(아래 '편성 계산'). 8주·15~16주는 시험 주간이라 가볍게 넣었어요(학사일정이 나오면 옮겨요) |
 | `profile.schema.json` | 가입 정보 `users/{uid}/snack/profile`(이름, 출생 연도, 소속, 동의 버전) |
 | `fixtures/profile.json` | 두 앱이 만드는 가입 정보 문서가 이 모양과 같은지 테스트해요 |
 | `log.schema.json` | 운동 기록 `users/{uid}/snackLogs/{id}` |
@@ -94,6 +94,8 @@
 편성 계산
 
 - 그날 스낵 = `days[(그날 − startDate 일수) mod days 개수]`의 시간대별 스낵 ID. startDate보다 앞선 날도 같은 식으로 돌아요.
+- 주 안에서 섞어요(이슈 #208): 시간대마다 월·수·금과 주말은 그 주 스낵, 화·목은 복습 스낵이에요. 복습 스낵은 그 주보다 단계가 높지 않은 가장 가까운 지난 주의 같은 시간대 스낵이에요(8주차 → 4주차, 15주차 → 8주차). 평일 5일에 하는 서로 다른 동작이 12~20개가 되도록 복습하는 시간대 수를 3부터 줄여 정하고, 1주차는 화·목 점심에 2주차 점심을 미리 해요.
+- `fixtures/program.json`은 `node tool/snack/build_program.mjs`의 출력이에요. 스낵(`fixtures/sessions.json`)이나 규칙을 바꾸면 다시 만들고, CI(`member-apps`)가 `--check`로 어긋남을 잡아요. 실행하면 주마다 단계, 복습, 평일 동작 수, 처음 하는 동작 수를 찍어요.
 - 알림 시각은 편성에 없고, 이용자가 고른 시간대별 시각(기본 09:00 / 12:30 / 16:00)을 써요.
 - 시간대를 비워 두면 그날 그 시간대에는 운동도 알림도 없어요.
 

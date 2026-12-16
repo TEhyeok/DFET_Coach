@@ -17,7 +17,7 @@ object MoveDetail {
     fun situation(exercise: Exercise): String? =
         exercise.tags.filter { it != ExerciseTag.NO_EQUIPMENT }.map { it.label }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
-    /** 오늘 스낵(같은 주에는 날마다 같은 스낵)에서 동작마다 하는 단계. 여러 시간대에 있으면 먼저 오는 시간대의 단계. */
+    /** 오늘 스낵(화·목은 복습 스낵)에서 동작마다 하는 단계. 여러 시간대에 있으면 먼저 오는 시간대의 단계. */
     fun plannedLevels(plans: List<SlotPlan>): Map<String, Int> {
         val levels = mutableMapOf<String, Int>()
         for (move in plans.flatMap { it.routine.moves }) {
@@ -27,7 +27,7 @@ object MoveDetail {
         return levels
     }
 
-    /** 상세를 열 때 고를 단계: 이번 주 스낵의 단계, 없으면 1단계. 단계 설명이 없는 동작은 null. */
+    /** 상세를 열 때 고를 단계: 오늘 스낵의 단계, 없으면 1단계. 단계 설명이 없는 동작은 null. */
     fun startLevel(exercise: Exercise, planned: Int?): Int? =
         if (exercise.levels.isEmpty()) null else (planned ?: 1).coerceIn(1, exercise.levels.size)
 

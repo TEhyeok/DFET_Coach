@@ -35,6 +35,9 @@ targets:
       # 동작·로그인 실사 사진: Android와 같은 파일을 번들 맨 위에 넣는다(UIImage(named: "move-<운동 ID>.jpg")).
       - path: ../contracts/snack/photos
         buildPhase: resources
+      # 로딩 화면의 1번 로고와 동작 실루엣: Android와 같은 파일을 번들 맨 위에 넣는다(UIImage(named: "splash-<운동 ID>.png")).
+      - path: ../contracts/snack/splash
+        buildPhase: resources
     dependencies:
       - package: Firebase
         product: FirebaseAuth

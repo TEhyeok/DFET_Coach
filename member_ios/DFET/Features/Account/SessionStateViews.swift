@@ -1,17 +1,5 @@
 import SwiftUI
 
-/// 로그인 상태를 확인하는 짧은 순간.
-struct LaunchView: View {
-    var body: some View {
-        VStack(spacing: 16) {
-            DFLogo(size: 34)
-            ProgressView().tint(.white)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DFGradient.homeTop.ignoresSafeArea())
-    }
-}
-
 /// 로그인은 남아 있는데 가입 정보를 읽지 못했다(인터넷 연결).
 struct OfflineView: View {
     @Environment(SessionModel.self) private var session

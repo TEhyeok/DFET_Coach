@@ -68,9 +68,9 @@ fun rememberPhotoExists(name: String): Boolean {
     return remember(name) { PhotoCache.exists(context, name) }
 }
 
-/** assets의 사진을 백그라운드에서 읽는다. 없으면 null. */
+/** assets의 사진을 백그라운드에서 읽는다. 없으면 null. 로딩 화면 실루엣도 이것으로 읽는다. */
 @Composable
-private fun rememberPhoto(name: String, maxSidePx: Int): ImageBitmap? {
+internal fun rememberPhoto(name: String, maxSidePx: Int): ImageBitmap? {
     val context = LocalContext.current.applicationContext
     val photo by produceState(PhotoCache.get(name, maxSidePx), name, maxSidePx) {
         if (value == null) value = withContext(Dispatchers.IO) { PhotoCache.load(context, name, maxSidePx) }

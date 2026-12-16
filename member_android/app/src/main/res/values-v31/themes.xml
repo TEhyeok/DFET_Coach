@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 이상: 시스템 시작 화면을 로딩 화면과 같은 남색(#0E1730)으로 둬 그대로 이어지게 한다. -->
+    <style name="Theme.DFET" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">#FF0E1730</item>
+    </style>
+</resources>

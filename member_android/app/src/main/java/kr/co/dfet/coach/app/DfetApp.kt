@@ -1,6 +1,8 @@
 package kr.co.dfet.coach.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,7 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,12 +44,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kr.co.dfet.coach.domain.AuthUser
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionState
 import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.feature.account.ConfigMissingScreen
+import kr.co.dfet.coach.feature.account.LaunchParade
 import kr.co.dfet.coach.feature.account.LaunchScreen
 import kr.co.dfet.coach.feature.account.LoginScreen
 import kr.co.dfet.coach.feature.account.OfflineScreen
@@ -80,26 +87,39 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
             router.select(AppTab.TODAY)
         }
     }
-    when (val state = session.state) {
-        SessionState.Loading -> LaunchScreen()
-        SessionState.SignedOut -> LoginScreen(session) { request ->
-            container.scope.launch { container.session.signIn(request) }
-        }
-        is SessionState.Onboarding -> {
-            val onboarding: OnboardingViewModel = viewModel(
-                key = "onboarding-${state.user.uid}",
-                factory = OnboardingViewModel.factory(state.user.displayName),
-            )
-            OnboardingScreen(onboarding, session, container.consentDocuments) { profile ->
-                container.scope.launch { container.session.completeOnboarding(profile) }
+    // 앱을 열면 로딩 화면을 잠깐은 보여 주고 흐리게 넘긴다. 화면을 돌려 다시 그려도 또 기다리지 않는다.
+    var introDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LaunchParade.MINIMUM_MILLIS)
+        introDone = true
+    }
+    val state = session.state
+    Crossfade(targetState = state == SessionState.Loading || !introDone, animationSpec = tween(350), label = "launch") { intro ->
+        if (intro) {
+            LaunchScreen()
+        } else {
+            when (state) {
+                SessionState.Loading -> LaunchScreen()
+                SessionState.SignedOut -> LoginScreen(session) { request ->
+                    container.scope.launch { container.session.signIn(request) }
+                }
+                is SessionState.Onboarding -> {
+                    val onboarding: OnboardingViewModel = viewModel(
+                        key = "onboarding-${state.user.uid}",
+                        factory = OnboardingViewModel.factory(state.user.displayName),
+                    )
+                    OnboardingScreen(onboarding, session, container.consentDocuments) { profile ->
+                        container.scope.launch { container.session.completeOnboarding(profile) }
+                    }
+                }
+                is SessionState.Ready -> MainContent(router, container, session, state.user, state.profile, signOut)
+                is SessionState.Offline -> OfflineScreen(
+                    onRetry = { container.scope.launch { container.session.retry() } },
+                    onSignOut = signOut,
+                )
+                SessionState.Misconfigured -> ConfigMissingScreen()
             }
         }
-        is SessionState.Ready -> MainContent(router, container, session, state.user, state.profile, signOut)
-        is SessionState.Offline -> OfflineScreen(
-            onRetry = { container.scope.launch { container.session.retry() } },
-            onSignOut = signOut,
-        )
-        SessionState.Misconfigured -> ConfigMissingScreen()
     }
 }
 

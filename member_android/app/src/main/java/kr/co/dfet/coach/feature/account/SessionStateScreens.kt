@@ -20,33 +20,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
-import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
-import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 internal val ErrorText = Color(0xFFB42318)
-
-/** 로그인 상태를 확인하는 짧은 순간. 로그인 화면과 같은 어두운 바탕. */
-@Composable
-fun LaunchScreen() {
-    LightStatusBarIcons()
-    Column(
-        Modifier.fillMaxSize().drawBehind { drawRect(DfBrush.homeTop(size.height)) },
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        DfLogo(size = 34)
-        CircularProgressIndicator(color = Color.White)
-    }
-}
 
 /** 로그인은 남아 있는데 가입 정보를 읽지 못했다(인터넷 연결). */
 @Composable

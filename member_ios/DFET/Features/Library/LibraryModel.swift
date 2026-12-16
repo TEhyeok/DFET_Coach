@@ -84,7 +84,7 @@ final class LibraryModel {
         SnackInsights.moveRecords(logs: logs, sessions: sessions)[exerciseID]
     }
 
-    /// 동작 상세가 처음 고를 단계: 이번 주 스낵의 단계, 없으면 1단계.
+    /// 동작 상세가 처음 고를 단계: 오늘 스낵의 단계, 없으면 1단계.
     func startLevel(for exercise: Exercise) -> Int? {
         MoveDetail.startLevel(exercise, planned: plannedLevels[exercise.id])
     }

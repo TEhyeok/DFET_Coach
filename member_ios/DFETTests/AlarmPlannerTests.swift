@@ -9,8 +9,9 @@ final class SnackScheduleTests: XCTestCase {
 
     func testProgramRotatesFromStartDate() {
         XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-01")[.morning], "w01-morning")
-        // 2027-03-18 = 17일 뒤 = days[17] = 3주차
-        XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-18")[.lunch], "w03-lunch")
+        // 2027-03-17(수) = 16일 뒤 = days[16] = 3주차 스낵. 화·목은 복습 날이라 2027-03-18(목)은 2주차 스낵
+        XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-17")[.lunch], "w03-lunch")
+        XCTAssertEqual(program.sessionIDs(dateKey: "2027-03-18")[.lunch], "w02-lunch")
         // 시작일보다 앞선 날도 돈다: 2027-02-28 = −1일 = days[111] = 16주차
         XCTAssertEqual(program.sessionIDs(dateKey: "2027-02-28")[.afternoon], "w16-afternoon")
         XCTAssertEqual(program.days.count, 112)
@@ -20,7 +21,7 @@ final class SnackScheduleTests: XCTestCase {
         var settings = AlarmSettings()
         settings.times[.lunch] = ClockTime(hour: 13, minute: 10)
         settings.slotsOn = [.lunch, .afternoon]
-        let plans = SnackSchedule.plans(dateKey: "2027-03-18", program: program, settings: settings,
+        let plans = SnackSchedule.plans(dateKey: "2027-03-17", program: program, settings: settings,
                                         catalog: catalog, sessions: sessions)
         XCTAssertEqual(plans.map(\.slot), [.lunch, .afternoon])
         XCTAssertEqual(plans.first?.time, ClockTime(hour: 13, minute: 10))
@@ -28,7 +29,7 @@ final class SnackScheduleTests: XCTestCase {
     }
 
     func testSessionsResolveMovesAndDropUnknownExercises() throws {
-        let plans = SnackSchedule.plans(dateKey: "2027-03-18", program: program, settings: AlarmSettings(),
+        let plans = SnackSchedule.plans(dateKey: "2027-03-17", program: program, settings: AlarmSettings(),
                                         catalog: catalog, sessions: sessions)
         let lower = try XCTUnwrap(plans.first { $0.slot == .lunch }?.routine)
         XCTAssertEqual(lower.title, "근력 운동")

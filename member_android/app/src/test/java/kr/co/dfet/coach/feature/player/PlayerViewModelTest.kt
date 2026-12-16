@@ -29,8 +29,8 @@ import java.time.Instant
 /** iOS `PlayerModelTests`와 같은 경우를 검사한다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelTest {
-    private val date = "2027-03-18"
-    private val clock = { Instant.ofEpochSecond(1_805_342_400) } // 2027-03-18(목) 13:00 KST
+    private val date = "2027-03-17"
+    private val clock = { Instant.ofEpochSecond(1_805_256_000) } // 2027-03-17(수) 13:00 KST, 3주차 스낵을 하는 날
     private val alarms = InMemoryAlarmSettingsStore(AlarmSettings(enabled = true))
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -110,10 +110,10 @@ class PlayerViewModelTest {
         assertEquals(2, summary.todayCount)
         assertEquals(SnackSlot.AFTERNOON, summary.next?.slot)
         assertTrue(summary.alarmsOn)
-        // 미리보기 저장소는 지난 날마다 아침을 채운다: 4주 내내 했고, 이번 주(월~목) 아침 4 + 오늘 점심 1.
+        // 미리보기 저장소는 지난 날마다 아침을 채운다: 4주 내내 했고, 이번 주(월~수) 아침 3 + 오늘 점심 1.
         assertEquals(SnackStats.LOOKBACK_DAYS, summary.streak)
-        assertEquals(5, summary.weekCount)
-        assertEquals(listOf(true, true, true, true, false, false, false), summary.week.map { it.done })
+        assertEquals(4, summary.weekCount)
+        assertEquals(listOf(true, true, true, false, false, false, false), summary.week.map { it.done })
         assertEquals("4:25", vm.now.activeText)
     }
 

@@ -103,13 +103,13 @@ final class LibraryFilterTests: XCTestCase {
 /// Android `PlayerViewModelTest.kt`와 같은 경우를 검사한다.
 @MainActor
 final class PlayerModelTests: XCTestCase {
-    // 2027-03-18(목) 13:00 KST
-    private let clock: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_805_342_400) }
+    // 2027-03-17(수) 13:00 KST, 3주차 스낵을 하는 날
+    private let clock: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_805_256_000) }
     private let alarms = InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))
 
     private func player(_ target: PlayerRequest.Target, repo: PreviewSnackRepository,
                         source: SnackLog.Source = .today, alarms: (any AlarmSettingsStore)? = nil) -> PlayerModel {
-        PlayerModel(request: PlayerRequest(date: "2027-03-18", target: target, source: source),
+        PlayerModel(request: PlayerRequest(date: "2027-03-17", target: target, source: source),
                     repository: repo, alarmSettings: alarms ?? self.alarms, clock: clock)
     }
 
@@ -162,11 +162,11 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(model.focusIndex, 1)
 
         // 기록은 끝날 때 한 번만 남는다.
-        var lunch = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
+        var lunch = try await repo.logs(dateKey: "2027-03-17").first { $0.slot == .lunch }
         XCTAssertNil(lunch)
         await advance(model, 195)
         XCTAssertEqual(model.phase, .done)
-        lunch = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .lunch }
+        lunch = try await repo.logs(dateKey: "2027-03-17").first { $0.slot == .lunch }
         XCTAssertEqual(lunch?.sessionID, "w03-lunch")
         XCTAssertNil(lunch?.exerciseID)
         XCTAssertEqual(lunch?.completed, true)
@@ -178,10 +178,10 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(summary.todayCount, 2)
         XCTAssertEqual(summary.next?.slot, .afternoon)
         XCTAssertTrue(summary.alarmsOn)
-        // 미리보기 저장소는 지난 날마다 아침을 채운다: 4주 내내 했고, 이번 주(월~목) 아침 4 + 오늘 점심 1.
+        // 미리보기 저장소는 지난 날마다 아침을 채운다: 4주 내내 했고, 이번 주(월~수) 아침 3 + 오늘 점심 1.
         XCTAssertEqual(summary.streak, SnackStats.lookbackDays)
-        XCTAssertEqual(summary.weekCount, 5)
-        XCTAssertEqual(summary.week.map(\.done), [true, true, true, true, false, false, false])
+        XCTAssertEqual(summary.weekCount, 4)
+        XCTAssertEqual(summary.week.map(\.done), [true, true, true, false, false, false, false])
         XCTAssertEqual(model.activeText, "4:25")
     }
 
@@ -216,7 +216,7 @@ final class PlayerModelTests: XCTestCase {
         // 남은 구간을 모두 넘겨도 끝까지 간 것이라 완료로 저장한다.
         for _ in 0..<6 { await model.skip() } // 동작 4개: 쉬기 3번과 동작 3개가 남았다
         XCTAssertEqual(model.phase, .done)
-        let morning = try await repo.logs(dateKey: "2027-03-18").first { $0.slot == .morning }
+        let morning = try await repo.logs(dateKey: "2027-03-17").first { $0.slot == .morning }
         XCTAssertEqual(morning?.sessionID, "w03-morning")
         XCTAssertEqual(morning?.completed, true)
     }
@@ -243,7 +243,7 @@ final class PlayerModelTests: XCTestCase {
         model.startNow()
         for _ in 0..<3 { await model.skip() } // 1세트 → 쉬기 → 2세트 → 끝
         XCTAssertEqual(model.phase, .done)
-        let logs = try await repo.logs(dateKey: "2027-03-18")
+        let logs = try await repo.logs(dateKey: "2027-03-17")
         XCTAssertEqual(logs.count, 1)
         XCTAssertNil(logs.first?.slot)
         XCTAssertEqual(logs.first?.exerciseID, "wall-push-up")

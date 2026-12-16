@@ -1,6 +1,7 @@
 name: member-apps
 
 # 네이티브 회원 앱(member_ios/, member_android/) 빌드·테스트.
+# 스낵 편성 contracts/snack/fixtures/program.json이 tool/snack/build_program.mjs의 출력과 같은지도 본다(이슈 #208).
 # trainer-app.yml과 같은 방식: 항상 도는 changes job이 경로를 보고, 해당 없으면 건너뜀(= 통과).
 on:
   pull_request:
@@ -22,6 +23,7 @@ jobs:
     outputs:
       ios: ${{ steps.diff.outputs.ios }}
       android: ${{ steps.diff.outputs.android }}
+      program: ${{ steps.diff.outputs.program }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,17 +37,34 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "ios=true" >> "$GITHUB_OUTPUT"; echo "android=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "ios=true" >> "$GITHUB_OUTPUT"; echo "android=true" >> "$GITHUB_OUTPUT"; echo "program=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
           if ! files=$(git diff --name-only "$base" "$HEAD_SHA" 2>/dev/null); then
-            echo "ios=true" >> "$GITHUB_OUTPUT"; echo "android=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "ios=true" >> "$GITHUB_OUTPUT"; echo "android=true" >> "$GITHUB_OUTPUT"; echo "program=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           shared='^(contracts/snack/|\.github/workflows/member-apps\.yml)'
           if printf '%s\n' "$files" | grep -Eq "^member_ios/|$shared"; then ios=true; else ios=false; fi
           if printf '%s\n' "$files" | grep -Eq "^member_android/|$shared"; then android=true; else android=false; fi
+          if printf '%s\n' "$files" | grep -Eq '^(contracts/snack/fixtures/(program|sessions)\.json|tool/snack/|\.github/workflows/member-apps\.yml)'; then program=true; else program=false; fi
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "program=$program" >> "$GITHUB_OUTPUT"
+
+  snack-program:
+    needs: changes-member
+    if: needs.changes-member.outputs.program == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: program.json is the generator output
+        run: node tool/snack/build_program.mjs --check
+      - name: Generator tests
+        run: node --test tool/snack/test/build_program.test.mjs
 
   member-ios:
     needs: changes-member

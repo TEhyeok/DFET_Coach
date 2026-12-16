@@ -14,8 +14,9 @@ class SnackScheduleTest {
     @Test
     fun programRotatesFromStartDate() {
         assertEquals("w01-morning", program.sessionIds("2027-03-01")[SnackSlot.MORNING])
-        // 2027-03-18 = 17일 뒤 = days[17] = 3주차
-        assertEquals("w03-lunch", program.sessionIds("2027-03-18")[SnackSlot.LUNCH])
+        // 2027-03-17(수) = 16일 뒤 = days[16] = 3주차 스낵. 화·목은 복습 날이라 2027-03-18(목)은 2주차 스낵
+        assertEquals("w03-lunch", program.sessionIds("2027-03-17")[SnackSlot.LUNCH])
+        assertEquals("w02-lunch", program.sessionIds("2027-03-18")[SnackSlot.LUNCH])
         // 시작일보다 앞선 날도 돈다: 2027-02-28 = −1일 = days[111] = 16주차
         assertEquals("w16-afternoon", program.sessionIds("2027-02-28")[SnackSlot.AFTERNOON])
         assertEquals(112, program.days.size)
@@ -27,7 +28,7 @@ class SnackScheduleTest {
             times = AlarmSettings.DEFAULT_TIMES + (SnackSlot.LUNCH to ClockTime(13, 10)),
             slotsOn = setOf(SnackSlot.LUNCH, SnackSlot.AFTERNOON),
         )
-        val plans = SnackSchedule.plans("2027-03-18", program, settings, catalog, sessions)
+        val plans = SnackSchedule.plans("2027-03-17", program, settings, catalog, sessions)
         assertEquals(listOf(SnackSlot.LUNCH, SnackSlot.AFTERNOON), plans.map { it.slot })
         assertEquals(ClockTime(13, 10), plans.first().time)
         assertEquals("w03-afternoon", plans.last().routine.id)
@@ -35,7 +36,7 @@ class SnackScheduleTest {
 
     @Test
     fun sessionsResolveMovesAndDropUnknownExercises() {
-        val lower = SnackSchedule.plans("2027-03-18", program, AlarmSettings(), catalog, sessions)
+        val lower = SnackSchedule.plans("2027-03-17", program, AlarmSettings(), catalog, sessions)
             .first { it.slot == SnackSlot.LUNCH }.routine
         assertEquals("근력 운동", lower.title)
         assertEquals(listOf("calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"), lower.moves.map { it.exercise.id })

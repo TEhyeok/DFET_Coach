@@ -89,7 +89,7 @@ data class LibraryUiState(
     /** 동작 상세의 내 기록(처음·마지막 한 날, 한 횟수, 최근 느낌). 안 해 본 동작이면 null. */
     fun record(exerciseId: String): SnackInsights.MoveRecord? = SnackInsights.moveRecords(logs, sessions)[exerciseId]
 
-    /** 동작 상세가 처음 고를 단계: 이번 주 스낵의 단계, 없으면 1단계. */
+    /** 동작 상세가 처음 고를 단계: 오늘 스낵의 단계, 없으면 1단계. */
     fun startLevel(exercise: Exercise): Int? = MoveDetail.startLevel(exercise, plannedLevels[exercise.id])
 
     /** 보관함 목록(동작 목록 순서). 즐겨찾기도 모은 동작만. */

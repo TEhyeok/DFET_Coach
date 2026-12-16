@@ -71,7 +71,7 @@ import kr.co.dfet.coach.ui.theme.InkButton
 
 /**
  * 회원 #6 동작 상세: 회색 바탕 위 사진 카드(영상이 생기면 영상), 코드와 팩, 이름, 처방 한 줄, 하트,
- * 난이도 단계 탭(처음에는 이번 주 스낵의 단계 [plannedLevel]), 하는 방법과 주의사항, 내 기록판, 아래 '이 동작 하기'(고른 단계로).
+ * 난이도 단계 탭(처음에는 오늘 스낵의 단계 [plannedLevel]), 하는 방법과 주의사항, 내 기록판, 아래 '이 동작 하기'(고른 단계로).
  * 하트는 바로 바뀌고, 저장에 실패하면 되돌아가며 [favoriteSaveFailed] 안내를 보여 준다. iOS `ExerciseDetailView`와 같다.
  */
 @Composable
@@ -212,7 +212,7 @@ private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange
 
 /**
  * 난이도 단계: 회색 바탕 위에서 고른 단계만 흰 칸인 1·2·3단계 탭, 그 아래 회색 상자에 그 단계에서 바꾸는 점.
- * 이번 주 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 주고, 다른 단계를 고르면 이번 주 단계를 회색 점과 알려 준다.
+ * 오늘 스낵의 단계면 상자 안에 라임 점과 한 줄로 알려 주고, 다른 단계를 고르면 오늘 단계를 회색 점과 알려 준다.
  * iOS `LevelSection`과 같다.
  */
 @Composable
@@ -269,13 +269,13 @@ private fun LevelSection(levels: List<String>, selected: Int, planned: Int?, onS
                 .semantics(mergeDescendants = true) {},
         ) {
             Text(levels[selected - 1], color = DfColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            // 이번 주 스낵의 단계가 있으면 어느 단계를 골라도 한 줄을 두어 상자 높이가 바뀌지 않게 한다.
+            // 오늘 스낵의 단계가 있으면 어느 단계를 골라도 한 줄을 두어 상자 높이가 바뀌지 않게 한다.
             planned?.let { plannedLevel ->
                 val here = selected == plannedLevel
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(6.dp).background(if (here) DfColor.Lime else DfColor.Border, CircleShape))
                     Text(
-                        if (here) "이번 주 스낵에서 하는 단계예요." else "이번 주 스낵은 ${plannedLevel}단계로 해요.",
+                        if (here) "오늘 스낵에서 하는 단계예요." else "오늘 스낵은 ${plannedLevel}단계로 해요.",
                         color = DfColor.Mute,
                         fontSize = 13.sp,
                     )

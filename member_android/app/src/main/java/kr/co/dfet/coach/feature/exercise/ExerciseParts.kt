@@ -8,66 +8,92 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kr.co.dfet.coach.domain.Exercise
-import kr.co.dfet.coach.ui.theme.DfBrush
+import kr.co.dfet.coach.domain.MoveVideo
 import kr.co.dfet.coach.ui.theme.DfColor
 
-/** 운동 영상. 주소가 없으면 자리 표시를 보여 준다. 영상이 들어오면 여기서 그대로 재생된다. */
+/** 앱에 넣은 영상 파일 이름(assets 맨 위). 처음 한 번만 읽는다. */
+private var bundledVideos: Set<String>? = null
+
+/** 그 운동의 영상 주소([MoveVideo.uri]). 없으면 null이고 화면은 사진을 보인다. */
 @Composable
-fun ExerciseVideo(url: String?, modifier: Modifier = Modifier) {
-    if (url == null) {
-        Box(
-            modifier = modifier.fillMaxWidth().height(220.dp).background(DfBrush.darkCard),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = DfColor.OnNavyMuted, modifier = Modifier.size(36.dp))
-                Text("운동 영상 준비 중", color = DfColor.OnNavyMuted, fontSize = 13.sp)
-            }
-        }
-        return
+fun rememberMoveVideo(exercise: Exercise): String? {
+    val context = LocalContext.current
+    return remember(exercise.id, exercise.videoUrl) {
+        val names = bundledVideos
+            ?: context.assets.list("").orEmpty().filter { it.endsWith(".mp4") }.toSet().also { bundledVideos = it }
+        MoveVideo.uri(exercise, names)
     }
-    VideoPlayer(url, modifier.fillMaxWidth().height(220.dp))
 }
 
+/**
+ * 동작 영상(이슈 #218): 소리 없이 저절로 되풀이하고 재생 버튼·막대는 없다. 영상 전체가 보이게 넣고 남는 곳은
+ * 스튜디오 바탕색으로 채운다. [playing]이 false면 멈추고(플레이어 일시정지), 앱이 뒤로 가면 멈췄다가 돌아오면 이어 간다.
+ */
 @OptIn(UnstableApi::class)
 @Composable
-private fun VideoPlayer(url: String, modifier: Modifier) {
+fun ExerciseVideo(uri: String, modifier: Modifier = Modifier, playing: Boolean = true) {
     val context = LocalContext.current
-    val player = remember(url) {
+    val player = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(url))
+            setMediaItem(MediaItem.fromUri(uri))
+            repeatMode = Player.REPEAT_MODE_ONE
+            volume = 0f
             prepare()
         }
     }
+    var started by remember { mutableStateOf(true) }
+    LifecycleStartEffect(Unit) {
+        started = true
+        onStopOrDispose { started = false }
+    }
+    LaunchedEffect(player, playing, started) { player.playWhenReady = playing && started }
     DisposableEffect(player) { onDispose { player.release() } }
-    AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = modifier)
+    AndroidView(
+        factory = {
+            PlayerView(it).apply {
+                useController = false
+                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                setShutterBackgroundColor(DfColor.Studio.toArgb())
+                setBackgroundColor(DfColor.Studio.toArgb())
+            }
+        },
+        update = { it.player = player },
+        modifier = modifier.background(DfColor.Studio).clearAndSetSemantics {},
+    )
 }
 
 /** 동작 순서(1, 2, 3)와 주의사항. 난이도 단계는 동작 상세의 단계 탭에서 보여 준다. */

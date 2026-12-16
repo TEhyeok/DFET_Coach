@@ -43,6 +43,8 @@ android {
     sourceSets["main"].assets.srcDir("../../contracts/snack/photos")
     // 로딩 화면의 1번 로고와 동작 사진 타일: iOS와 같은 파일(contracts/snack/splash)을 assets 맨 위에 넣는다.
     sourceSets["main"].assets.srcDir("../../contracts/snack/splash")
+    // 동작 영상(16:9, 소리 없음): iOS와 같은 파일(contracts/snack/videos)을 assets 맨 위에 넣는다(이슈 #218).
+    sourceSets["main"].assets.srcDir("../../contracts/snack/videos")
 }
 
 kotlin {

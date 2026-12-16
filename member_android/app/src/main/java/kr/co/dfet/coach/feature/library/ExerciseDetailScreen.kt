@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,7 @@ import kr.co.dfet.coach.domain.MoveDetail
 import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.feature.exercise.ExerciseInstructions
 import kr.co.dfet.coach.feature.exercise.ExerciseVideo
+import kr.co.dfet.coach.feature.exercise.rememberMoveVideo
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfColor
@@ -124,12 +126,12 @@ fun ExerciseDetailScreen(
     }
 }
 
-/** 영상이 있으면 영상, 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게). */
+/** 영상이 있으면 영상(16:9, 소리 없이 되풀이), 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게). */
 @Composable
 private fun Figure(exercise: Exercise) {
-    val url = exercise.videoUrl
-    if (url != null) {
-        ExerciseVideo(url, Modifier.clip(DfShape.Hero))
+    val video = rememberMoveVideo(exercise)
+    if (video != null) {
+        ExerciseVideo(video, Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(DfShape.Hero))
         return
     }
     val photo = DfPhoto.move(exercise.id)

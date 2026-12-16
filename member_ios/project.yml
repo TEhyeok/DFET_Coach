@@ -38,6 +38,9 @@ targets:
       # 로딩 화면의 1번 로고와 동작 사진 타일: Android와 같은 파일을 번들 맨 위에 넣는다(UIImage(named: "tile-<운동 ID>.jpg")).
       - path: ../contracts/snack/splash
         buildPhase: resources
+      # 동작 영상(16:9, 소리 없음): Android와 같은 파일을 번들 맨 위에 넣는다(DFVideo, "move-<운동 ID>.mp4", 이슈 #218).
+      - path: ../contracts/snack/videos
+        buildPhase: resources
     dependencies:
       - package: Firebase
         product: FirebaseAuth

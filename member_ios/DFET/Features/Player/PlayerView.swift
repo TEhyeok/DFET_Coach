@@ -222,7 +222,7 @@ private struct RunScreen: View {
         .background(DFColor.black.ignoresSafeArea())
     }
 
-    /// 동작 사진(영상이 생기면 영상). 남는 높이를 모두 쓴다. 쉬는 동안은 다음 동작을 보여 준다.
+    /// 동작 영상(앱에 넣은 영상이 있는 동작) 또는 사진. 남는 높이를 모두 쓴다. 쉬는 동안은 다음 동작을 보여 준다.
     private var stage: some View {
         ZStack {
             figure
@@ -249,8 +249,11 @@ private struct RunScreen: View {
     @ViewBuilder
     private var figure: some View {
         if let move = model.focusMove {
-            if let url = move.exercise.videoURL {
-                ExerciseVideo(url: url)
+            if let url = DFVideo.url(for: move.exercise) {
+                // 일시정지하면 영상도 멈춘다(이슈 #218).
+                ExerciseVideo(url: url, playing: !model.isPaused)
+                    .id(move.exercise.id)
+                    .transition(.opacity)
             } else {
                 PhotoFit(name: DFPhoto.move(move.exercise.id))
                     .id(move.exercise.id)

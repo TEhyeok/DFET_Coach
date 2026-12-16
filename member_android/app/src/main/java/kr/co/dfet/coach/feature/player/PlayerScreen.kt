@@ -79,6 +79,7 @@ import kotlinx.coroutines.isActive
 import kr.co.dfet.coach.domain.Routine
 import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.feature.exercise.ExerciseVideo
+import kr.co.dfet.coach.feature.exercise.rememberMoveVideo
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
 import kr.co.dfet.coach.ui.components.DfPhoto
@@ -360,7 +361,7 @@ private fun Stage(state: PlayerUiState, modifier: Modifier = Modifier) {
             else -> 1f
         }
         Box(Modifier.matchParentSize().alpha(dim), contentAlignment = Alignment.Center) {
-            Figure(state.focusMove)
+            Figure(state.focusMove, playing = !state.isPaused)
         }
         if (state.isPaused || state.isResting) {
             Text(
@@ -377,12 +378,13 @@ private fun Stage(state: PlayerUiState, modifier: Modifier = Modifier) {
     }
 }
 
+/** 동작 영상(앱에 넣은 영상이 있는 동작) 또는 사진. 일시정지하면 영상도 멈춘다(이슈 #218). */
 @Composable
-private fun Figure(move: Routine.Move?) {
+private fun Figure(move: Routine.Move?, playing: Boolean) {
     move ?: return
-    val url = move.exercise.videoUrl
-    if (url != null) {
-        ExerciseVideo(url)
+    val video = rememberMoveVideo(move.exercise)
+    if (video != null) {
+        ExerciseVideo(video, Modifier.fillMaxSize(), playing)
         return
     }
     Crossfade(targetState = move.exercise.id, animationSpec = tween(300), label = "photo", modifier = Modifier.fillMaxSize()) { id ->

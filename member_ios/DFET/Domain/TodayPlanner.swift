@@ -93,11 +93,4 @@ enum TodayPlanner {
     static func focusSlot(in states: [SlotState]) -> SnackSlot? {
         hero(in: states)?.plan.slot ?? states.last?.plan.slot
     }
-
-    /// 홈 큰 제목 "6주차 화요일": 편성에서 몇 주차인지와 요일.
-    static func programTitle(dateKey: String, program: SnackProgram) -> String? {
-        guard let week = program.week(dateKey: dateKey) else { return nil }
-        let weekday = SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]
-        return "\(week)주차 \(weekday)요일"
-    }
 }

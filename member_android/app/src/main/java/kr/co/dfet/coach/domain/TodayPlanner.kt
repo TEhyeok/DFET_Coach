@@ -72,10 +72,4 @@ object TodayPlanner {
 
     /** 홈 스낵 카드에서 처음 보여 줄 시간대: 지금 할 것 → 다음 것 → 마지막 카드. */
     fun focusSlot(states: List<SlotState>): SnackSlot? = hero(states)?.plan?.slot ?: states.lastOrNull()?.plan?.slot
-
-    /** 홈 큰 제목 "6주차 화요일": 편성에서 몇 주차인지와 요일. */
-    fun programTitle(dateKey: String, program: SnackProgram): String? {
-        val week = program.week(dateKey) ?: return null
-        return "${week}주차 ${SnackStats.weekdayLabels[DayKey.isoWeekday(dateKey) - 1]}요일"
-    }
 }

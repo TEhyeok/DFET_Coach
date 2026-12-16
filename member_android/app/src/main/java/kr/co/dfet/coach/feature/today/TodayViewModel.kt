@@ -21,7 +21,6 @@ import kr.co.dfet.coach.domain.SlotState
 import kr.co.dfet.coach.domain.SlotStatus
 import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
-import kr.co.dfet.coach.domain.SnackProgram
 import kr.co.dfet.coach.domain.SnackRepository
 import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.domain.SnackStats
@@ -42,8 +41,8 @@ data class TodayUiState(
     val doneDays: Set<String> = emptySet(),
     /** 기록 전체(펼친 달력의 달마다 운동한 횟수). */
     val logs: List<SnackLog> = emptyList(),
-    /** 큰 제목 "6주차 화요일". */
-    val programTitle: String? = null,
+    /** 큰 제목 "12월 16일 수요일": 오늘 날짜와 요일. */
+    val dayTitle: String? = null,
     /** 스낵 카드 넘기기에서 먼저 보여 줄 시간대: 지금 할 스낵(없으면 마지막 카드). */
     val focusedSlot: SnackSlot? = null,
     /** 다음 예정 스낵이 열리는 순간(그 시간대 알림 시각). 예정 카드는 그때까지 동작을 가리고, 홈은 그때 다시 읽는다. */
@@ -76,7 +75,6 @@ data class TodayUiState(
 class TodayViewModel(
     private val repository: SnackRepository,
     private val alarmSettings: AlarmSettingsStore,
-    private val program: SnackProgram,
     private val clock: () -> Instant,
 ) : ViewModel() {
     // 주간 달력의 주들은 처음부터 채워 둔다: 첫 화면부터 이번 주(맨 끝)에 서 있게.
@@ -95,7 +93,7 @@ class TodayViewModel(
                     now = now,
                     alarmsOn = alarmsOn,
                     weeks = if (it.dateKey == key) it.weeks else SnackStats.weeks(key, SnackInsights.HISTORY_START, emptySet()),
-                    programTitle = TodayPlanner.programTitle(key, program),
+                    dayTitle = RecordsCalendar.dayTitle(key),
                 )
             }
             runCatching {
@@ -130,7 +128,7 @@ class TodayViewModel(
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                TodayViewModel(container.snackRepository, container.alarmSettings, container.program, container.clock)
+                TodayViewModel(container.snackRepository, container.alarmSettings, container.clock)
             }
         }
     }

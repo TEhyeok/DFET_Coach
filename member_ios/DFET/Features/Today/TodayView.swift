@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 회원 #3 홈. 맨 위에 옆으로 넘기는 주간 달력(아래 손잡이나 오른쪽 위 달 버튼을 누르면 달력이 펼쳐진다),
-/// 그 아래 큰 제목(편성 몇 주차)과 오늘 한 스낵 수, 시간대별 스낵 카드를 옆으로 넘긴다.
+/// 그 아래 큰 제목(오늘 날짜와 요일)과 오늘 한 스낵 수, 시간대별 스낵 카드를 옆으로 넘긴다.
 /// 카드 위쪽은 그 스낵 동작 사진을 부채꼴로 펼친 묶음이다. 밝은 화면이라 강조는 잉크 버튼 하나.
 struct TodayView: View {
     @State var model: TodayModel
@@ -30,7 +30,7 @@ struct TodayView: View {
                         .padding(.top, 6)
                     grabber
                     Rectangle().fill(DFColor.line).frame(height: 1)
-                    if let title = model.programTitle {
+                    if let title = model.dayTitle {
                         Text(title)
                             .font(.system(size: 28, weight: .black))
                             .kerning(-0.8)

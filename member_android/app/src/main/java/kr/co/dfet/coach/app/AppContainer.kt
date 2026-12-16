@@ -45,8 +45,6 @@ class AppContainer(
     profiles: ProfileStore,
     /** 가입 화면에서 펼쳐 보는 동의 문서(assets의 초안). */
     val consentDocuments: Map<ConsentDocument.Kind, ConsentDocument>,
-    /** 스낵 편성(assets). 홈 큰 제목의 몇 주차에 쓴다. */
-    val program: SnackProgram,
     val clock: () -> Instant = Instant::now,
 ) {
     enum class Mode { LIVE, PREVIEW, MISCONFIGURED }
@@ -101,11 +99,11 @@ class AppContainer(
                 FirebaseSetup.configureIfPossible(app) -> AppContainer(
                     Mode.LIVE,
                     FirestoreSnackRepository(catalog, sessions, program, settings) { FirebaseAuth.getInstance().currentUser?.uid },
-                    settings, scheduler, FirebaseAuthService(app, CurrentActivity::get), FirestoreProfileStore(), consent, program,
+                    settings, scheduler, FirebaseAuthService(app, CurrentActivity::get), FirestoreProfileStore(), consent,
                 )
                 BuildVariant.PREVIEW_WITHOUT_FIREBASE ->
-                    AppContainer(Mode.PREVIEW, preview, settings, scheduler, PreviewAuthService(), InMemoryProfileStore(), consent, program)
-                else -> AppContainer(Mode.MISCONFIGURED, preview, settings, scheduler, null, InMemoryProfileStore(), consent, program)
+                    AppContainer(Mode.PREVIEW, preview, settings, scheduler, PreviewAuthService(), InMemoryProfileStore(), consent)
+                else -> AppContainer(Mode.MISCONFIGURED, preview, settings, scheduler, null, InMemoryProfileStore(), consent)
             }
         }
     }

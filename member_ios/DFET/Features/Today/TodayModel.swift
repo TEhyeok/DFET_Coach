@@ -18,8 +18,8 @@ final class TodayModel {
     private(set) var doneDays: Set<String> = []
     /// 기록 전체(펼친 달력의 달마다 운동한 횟수).
     private var logs: [SnackLog] = []
-    /// 큰 제목 "6주차 화요일".
-    private(set) var programTitle: String?
+    /// 큰 제목 "12월 16일 수요일": 오늘 날짜와 요일.
+    private(set) var dayTitle: String?
     /// 스낵 카드 넘기기에서 먼저 보여 줄 시간대: 지금 할 스낵(없으면 마지막 카드).
     private(set) var focusedSlot: SnackSlot?
     /// 다음 예정 스낵이 열리는 순간(그 시간대 알림 시각). 예정 카드는 그때까지 동작을 가리고, 홈은 그때 다시 읽는다.
@@ -27,14 +27,12 @@ final class TodayModel {
 
     private let repository: any SnackRepository
     private let alarmSettings: any AlarmSettingsStore
-    private let program: SnackProgram
     private let clock: @Sendable () -> Date
 
     init(repository: any SnackRepository, alarmSettings: any AlarmSettingsStore,
-         program: SnackProgram = .bundled, clock: @escaping @Sendable () -> Date = { Date() }) {
+         clock: @escaping @Sendable () -> Date = { Date() }) {
         self.repository = repository
         self.alarmSettings = alarmSettings
-        self.program = program
         self.clock = clock
     }
 
@@ -69,7 +67,7 @@ final class TodayModel {
         if key != dateKey { weeks = SnackStats.weeks(todayKey: key, firstKey: SnackInsights.historyStart, doneDays: []) }
         dateKey = key
         alarmsOn = alarmSettings.load().enabled
-        programTitle = TodayPlanner.programTitle(dateKey: key, program: program)
+        dayTitle = RecordsCalendar.dayTitle(key)
         do {
             async let plans = repository.plans(dateKey: key)
             // 기록이 시작된 날부터 읽는다: 주간 달력을 앞 주로 넘기고 달력을 펼쳐도 운동한 날이 보이게.

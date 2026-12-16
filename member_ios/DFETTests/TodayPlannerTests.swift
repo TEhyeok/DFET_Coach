@@ -74,22 +74,6 @@ final class TodayPlannerTests: XCTestCase {
         XCTAssertNil(TodayPlanner.focusSlot(in: []))
     }
 
-    func testProgramTitleCountsWeeksFromTheStartAndWraps() {
-        let program = SnackProgram(id: "p", title: "", startDate: "2027-03-01", days: Array(repeating: [:], count: 112))
-        XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2027-03-01", program: program), "1주차 월요일")
-        XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2027-03-18", program: program), "3주차 목요일")
-        XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2027-06-20", program: program), "16주차 일요일")
-        // 16주가 끝나면 1주차부터 다시. 시작 전 날짜도 같은 규칙으로 돈다.
-        XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2027-06-21", program: program), "1주차 월요일")
-        XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2026-12-15", program: program), "6주차 화요일")
-        // 주차는 홈 큰 제목과 같은 계산이다(16주 편성).
-        XCTAssertEqual(program.week(dateKey: "2027-06-20"), 16)
-        XCTAssertEqual(program.week(dateKey: "2026-12-15"), 6)
-        let empty = SnackProgram(id: "e", title: "", startDate: "2027-03-01", days: [])
-        XCTAssertNil(TodayPlanner.programTitle(dateKey: "2027-03-01", program: empty))
-        XCTAssertNil(empty.week(dateKey: "2027-03-01"))
-    }
-
     func testDurationTextIsExact() {
         let move = Routine.Move(exercise: e[0], seconds: 30)
         // 동작 4개 × 30초 + 쉬는 시간 3번 × 10초 = 150초.
@@ -99,7 +83,7 @@ final class TodayPlannerTests: XCTestCase {
     }
 
     @MainActor
-    func testTodayModelLoadsTheWeekTitleAndFocus() async {
+    func testTodayModelLoadsTheDayTitleAndFocus() async {
         // 2027-03-18(목) 12:30. 평일마다 아침 스낵을 한 기록이 있다.
         let noon = DayKey.date("2027-03-18", at: ClockTime(hour: 12, minute: 30))
         let settings = InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))
@@ -108,7 +92,8 @@ final class TodayPlannerTests: XCTestCase {
         XCTAssertFalse(model.loaded)
         await model.load()
         XCTAssertTrue(model.loaded)
-        XCTAssertEqual(model.programTitle, "3주차 목요일")
+        // 큰 제목은 오늘 날짜와 요일이다(편성 몇 주차는 보여 주지 않는다, 이슈 #221).
+        XCTAssertEqual(model.dayTitle, "3월 18일 목요일")
         // 주간 달력: 기록이 시작된 2026-12-01이 든 주보다 뒤인 12주 전부터 이번 주까지.
         XCTAssertEqual(model.weeks.count, 12)
         XCTAssertEqual(model.weeks.first?.monday, "2026-12-28")

@@ -13,6 +13,7 @@ import kr.co.dfet.coach.domain.Fixtures
 import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
 import kr.co.dfet.coach.domain.SlotStatus
+import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -59,5 +60,20 @@ class TodayViewModelTest {
         // 오후 스낵 카드는 16:00 알림 시각까지 잠겨 있고, 홈은 그때 다시 읽는다.
         assertEquals(DayKey.instant("2027-03-18", ClockTime(16, 0)), state.nextUnlock)
         assertEquals(1f / 3f, state.todayProgress, 0.001f)
+    }
+
+    @Test
+    fun onlySnacksStartedOnTimeShowTheirCards() = runTest {
+        // 2027-03-18(목) 13:00 KST. 아침 스낵은 알림 시각 30분이 지나 시작해 끝냈고, 점심은 제시간에 끝냈다(이슈 #216).
+        val one = { Instant.ofEpochSecond(1_805_342_400) }
+        val settings = InMemoryAlarmSettingsStore(AlarmSettings(enabled = true))
+        val store = PreviewSnackRepository(Fixtures.exercises, Fixtures.sessions, Fixtures.program, settings, seedDays = { false })
+        store.save(SnackLog("2027-03-18", SnackSlot.MORNING, sessionId = "w03-morning", completed = true, onTime = false))
+        store.save(SnackLog("2027-03-18", SnackSlot.LUNCH, sessionId = "w03-lunch", completed = true, onTime = true))
+        val vm = TodayViewModel(store, settings, Fixtures.program, one)
+        vm.load()
+        val state = vm.state.value
+        assertEquals(listOf(SlotStatus.DONE, SlotStatus.DONE, SlotStatus.UPCOMING), state.states.map { it.status })
+        assertEquals(setOf(SnackSlot.LUNCH), state.openedSlots)
     }
 }

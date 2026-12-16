@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 import kr.co.dfet.coach.app.AppContainer
 import kr.co.dfet.coach.app.PlayerRequest
 import kr.co.dfet.coach.domain.AlarmSettingsStore
+import kr.co.dfet.coach.domain.CardUnlock
+import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.Routine
 import kr.co.dfet.coach.domain.SlotPlan
@@ -64,6 +66,8 @@ data class PlayerUiState(
     val isPaused: Boolean = false,
     val summary: DoneSummary? = null,
     val saveError: String? = null,
+    /** 시간대 스낵 기록이 동작 카드를 여는지(알림 시각 30분 안에 시작했는지, [CardUnlock]). 운동 목록에서 연 동작이면 null. */
+    val opensCards: Boolean? = null,
 ) {
     /** 타이머가 흘러야 하는지(카운트다운·진행 중이고 멈추지 않았을 때). */
     val isTicking: Boolean get() = (phase == PlayerPhase.COUNTDOWN || phase == PlayerPhase.RUNNING) && !isPaused
@@ -151,6 +155,10 @@ class PlayerViewModel(
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     private var entryId: String? = null
+    /** 시간대 스낵이면 그 시간대 알림 시각. */
+    private var slotTime: ClockTime? = null
+    /** 카운트다운을 끝내고 처음 시작한 때. */
+    private var startedAt: Instant? = null
     private var saved = false
     private var finishing = false
 
@@ -163,6 +171,7 @@ class PlayerViewModel(
             when (val target = request.target) {
                 is PlayerRequest.Target.Slot -> {
                     val plan = repository.plans(request.date).firstOrNull { it.slot == target.slot }
+                    slotTime = plan?.time
                     plan?.slot to plan?.routine
                 }
                 is PlayerRequest.Target.Exercise ->
@@ -200,6 +209,7 @@ class PlayerViewModel(
                 return
             }
             next = next.copy(phase = PlayerPhase.RUNNING)
+            markStarted()
         }
         next = next.copy(run = next.run.advance(step))
         _state.value = next
@@ -207,8 +217,14 @@ class PlayerViewModel(
     }
 
     /** 카운트다운의 '바로 시작'. */
-    fun startNow() = _state.update {
-        if (it.phase != PlayerPhase.COUNTDOWN) it else it.copy(countdownLeft = 0.0, phase = PlayerPhase.RUNNING)
+    fun startNow() {
+        if (_state.value.phase != PlayerPhase.COUNTDOWN) return
+        markStarted()
+        _state.update { it.copy(countdownLeft = 0.0, phase = PlayerPhase.RUNNING) }
+    }
+
+    private fun markStarted() {
+        if (startedAt == null) startedAt = clock()
     }
 
     fun togglePause() = if (_state.value.isPaused) resume() else pause()
@@ -251,7 +267,9 @@ class PlayerViewModel(
         val routine = s.routine ?: return
         if (saved) return
         val log = if (s.slot != null) {
-            SnackLog(request.date, s.slot, sessionId = routine.id, completed = true, source = request.source)
+            val onTime = startedOnTime(s.slot)
+            _state.update { it.copy(opensCards = onTime) }
+            SnackLog(request.date, s.slot, sessionId = routine.id, completed = true, source = request.source, onTime = onTime)
         } else {
             // 시간대 없는 기록(라이브러리)은 ID를 한 번 정해 두고, 다시 저장해도 같은 문서에 쓴다.
             val id = entryId ?: SnackLog.newEntryId().also { entryId = it }
@@ -265,6 +283,16 @@ class PlayerViewModel(
             .onFailure {
                 _state.update { it.copy(saveError = "기록을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 저장해 주세요.") }
             }
+    }
+
+    /** 알림 시각 30분 안에 시작했는지. 그날 이 시간대를 이미 제시간에 끝냈으면 늦게 다시 해도 연 카드를 닫지 않는다. */
+    private suspend fun startedOnTime(slot: SnackSlot): Boolean {
+        val time = slotTime
+        val started = startedAt
+        if (time != null && started != null && CardUnlock.isOnTime(request.date, time, DayKey.of(started), DayKey.clock(started))) {
+            return true
+        }
+        return runCatching { repository.logs(request.date) }.getOrDefault(emptyList()).any { it.slot == slot && it.opensCards }
     }
 
     private suspend fun loadSummary() {

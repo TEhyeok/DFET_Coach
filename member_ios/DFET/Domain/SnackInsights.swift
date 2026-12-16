@@ -80,6 +80,12 @@ enum SnackInsights {
         catalog.filter { records[$0.id] != nil }
     }
 
+    /// 모은 카드: 카드를 연 기록(`SnackLog.opensCards`)에 든 운동, 목록 순서대로. 늦게 한 시간대 스낵은 기록만 남고
+    /// 카드를 열지 않는다(이슈 #216).
+    static func collected(logs: [SnackLog], sessions: [SnackSession], in catalog: [Exercise]) -> [Exercise] {
+        collected(moveRecords(logs: logs.filter(\.opensCards), sessions: sessions), in: catalog)
+    }
+
     /// 보관함 '어려웠던 동작': 가장 최근에 남긴 느낌이 '어려워요'인 동작(목록 순서).
     static func hardMoves(_ records: [String: MoveRecord], in catalog: [Exercise]) -> [Exercise] {
         catalog.filter { records[$0.id]?.recentFeelings.first == .hard }

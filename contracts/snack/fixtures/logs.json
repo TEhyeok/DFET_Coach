@@ -8,7 +8,8 @@
       "sessionId": "lower-body",
       "completed": true,
       "feeling": "okay",
-      "source": "notification"
+      "source": "notification",
+      "onTime": true
     }
   },
   {

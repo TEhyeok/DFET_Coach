@@ -59,7 +59,7 @@ enum AlarmPlanner {
             slot: plan.slot,
             fireAt: at,
             title: title(plan.slot, minutes: minutes),
-            body: "\(plan.routine.title) \(minutes)분. 누르면 바로 시작해요."
+            body: "\(plan.routine.title) \(minutes)분. \(CardUnlock.windowMinutes)분 안에 시작하면 동작 카드가 열려요."
         )
     }
 }

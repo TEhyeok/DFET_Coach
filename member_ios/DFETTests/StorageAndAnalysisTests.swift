@@ -117,4 +117,24 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.bodyParts, [.neckShoulder: 4, .back: 0, .lowerBody: 3, .upperBody: 0, .fullBody: 2])
         XCTAssertEqual(model.sittingBreaks, 3)
     }
+
+    func testLateSnackCountsAsARecordButOpensNoCards() async throws {
+        // 16일 오후 스낵(w01-afternoon 네 동작)을 알림 시각 30분이 지나 시작해 끝냈다(이슈 #216).
+        let store = try await repository()
+        try await store.save(SnackLog(date: "2027-03-16", slot: .afternoon, sessionID: "w01-afternoon", completed: true,
+                                      feeling: .hard, onTime: false))
+        let model = LibraryModel(repository: store, clock: { [noon] in noon })
+        await model.load()
+        // 기록(마친 수, 동작 기록)에는 든다.
+        XCTAssertEqual(model.doneCount, 4)
+        XCTAssertEqual(model.record(for: "wrist-stretch")?.count, 1)
+        // 카드는 열지 않는다: 동작 목록, 모은 카드, 어려웠던 동작에 없다.
+        XCTAssertEqual(model.visible.map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "chair-squat", "long-exhale"])
+        XCTAssertFalse(model.collectedIDs.contains("wrist-stretch"))
+        XCTAssertEqual(model.exercises(in: .hard).map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"])
+        let analysis = AnalysisModel(repository: store, now: { [noon] in noon })
+        await analysis.load()
+        XCTAssertEqual(analysis.weekSnacks, 3)
+        XCTAssertEqual(analysis.collectedCount, 5)
+    }
 }

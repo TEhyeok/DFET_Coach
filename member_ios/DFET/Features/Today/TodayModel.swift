@@ -40,6 +40,9 @@ final class TodayModel {
 
     var completedCount: Int { states.filter { $0.status == .done }.count }
 
+    /// 오늘 동작 카드를 연 시간대: 알림 시각 30분 안에 시작해 끝낸 스낵(`SnackLog.opensCards`, 이슈 #216).
+    var openedSlots: Set<SnackSlot> { Set(logs.filter { $0.date == dateKey && $0.opensCards }.compactMap(\.slot)) }
+
     /// 연속 기록: 완료 화면·운동 기록·분석과 같은 계산(주말은 건너뛰고 최근 4주까지).
     var streak: Int {
         SnackStats.streak(todayKey: dateKey, doneDays: doneDays,

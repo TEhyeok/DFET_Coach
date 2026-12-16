@@ -76,10 +76,10 @@ data class LibraryUiState(
     fun weekdays(todayKey: String): List<SnackStats.Day> = SnackStats.week(todayKey, SnackStats.doneDays(logs)).take(5)
 
     /**
-     * 모은 동작(동작 목록 순서): 한 번이라도 마친 동작(알림 온 스낵 안에서 한 동작도 든다). 라이브러리는 이 동작만 공개하고,
-     * 안 한 동작은 운동팩의 뒷면 카드로만 남긴다(CHJ 2026-12-16).
+     * 모은 동작(동작 목록 순서): 카드를 연 기록에 든 동작(알림 시각 30분 안에 시작해 끝낸 스낵의 동작과 운동 목록에서 한 동작).
+     * 라이브러리는 이 동작만 공개하고, 안 한 동작은 운동팩의 뒷면 카드로만 남긴다(CHJ 2026-12-16, 이슈 #216).
      */
-    val collected: List<Exercise> get() = SnackInsights.collected(SnackInsights.moveRecords(logs, sessions), all)
+    val collected: List<Exercise> get() = SnackInsights.collected(logs, sessions, all)
 
     val collectedIds: Set<String> get() = collected.map { it.id }.toSet()
 
@@ -95,7 +95,7 @@ data class LibraryUiState(
     /** 보관함 목록(동작 목록 순서). 즐겨찾기도 모은 동작만. */
     fun exercises(list: StorageList): List<Exercise> = when (list) {
         StorageList.FAVORITES -> collected.filter { it.id in favorites }
-        StorageList.HARD -> SnackInsights.hardMoves(SnackInsights.moveRecords(logs, sessions), all)
+        StorageList.HARD -> SnackInsights.hardMoves(SnackInsights.moveRecords(logs, sessions), collected)
     }
 }
 

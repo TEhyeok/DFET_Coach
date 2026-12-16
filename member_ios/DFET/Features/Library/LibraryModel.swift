@@ -68,10 +68,10 @@ final class LibraryModel {
         Array(SnackStats.week(todayKey: dateKey, doneDays: SnackStats.doneDays(logs)).prefix(5))
     }
 
-    /// 모은 동작(동작 목록 순서): 한 번이라도 마친 동작(알림 온 스낵 안에서 한 동작도 든다). 라이브러리는 이 동작만 공개하고,
-    /// 안 한 동작은 운동팩의 뒷면 카드로만 남긴다(CHJ 2026-12-16).
+    /// 모은 동작(동작 목록 순서): 카드를 연 기록에 든 동작(알림 시각 30분 안에 시작해 끝낸 스낵의 동작과 운동 목록에서 한 동작).
+    /// 라이브러리는 이 동작만 공개하고, 안 한 동작은 운동팩의 뒷면 카드로만 남긴다(CHJ 2026-12-16, 이슈 #216).
     var collected: [Exercise] {
-        SnackInsights.collected(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all)
+        SnackInsights.collected(logs: logs, sessions: sessions, in: all)
     }
 
     var collectedIDs: Set<String> { Set(collected.map(\.id)) }
@@ -93,7 +93,7 @@ final class LibraryModel {
     func exercises(in list: StorageList) -> [Exercise] {
         switch list {
         case .favorites: return collected.filter { favorites.contains($0.id) }
-        case .hard: return SnackInsights.hardMoves(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all)
+        case .hard: return SnackInsights.hardMoves(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: collected)
         }
     }
 

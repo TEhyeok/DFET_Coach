@@ -55,6 +55,7 @@ extension SnackLog {
         if let sessionID { fields["sessionId"] = sessionID }
         if let exerciseID { fields["exerciseId"] = exerciseID }
         if let feeling { fields["feeling"] = feeling.rawValue }
+        if let onTime { fields["onTime"] = onTime }
         return fields
     }
 
@@ -71,7 +72,8 @@ extension SnackLog {
             completed: completed,
             feeling: (fields["feeling"] as? String).flatMap(Feeling.init(rawValue:)),
             source: (fields["source"] as? String).flatMap(SnackLog.Source.init(rawValue:)) ?? .today,
-            entryID: slot == nil ? documentID : nil
+            entryID: slot == nil ? documentID : nil,
+            onTime: fields["onTime"] as? Bool
         )
     }
 }

@@ -44,6 +44,12 @@ final class PlayerModel {
     private(set) var isPaused = false
     private(set) var summary: Summary?
     private(set) var saveError: String?
+    /// 시간대 스낵 기록이 동작 카드를 여는지(알림 시각 30분 안에 시작했는지, `CardUnlock`). 운동 목록에서 연 동작이면 nil.
+    private(set) var opensCards: Bool?
+    /// 시간대 스낵이면 그 시간대 알림 시각.
+    private var slotTime: ClockTime?
+    /// 카운트다운을 끝내고 처음 시작한 때.
+    private var startedAt: Date?
     private var entryID: String?
     private var saved = false
     private var finishing = false
@@ -150,6 +156,7 @@ final class PlayerModel {
             case let .slot(slot):
                 let plan = try await repository.plans(dateKey: request.date).first { $0.slot == slot }
                 self.slot = plan?.slot
+                slotTime = plan?.time
                 routine = plan?.routine
             case let .exercise(id, level):
                 routine = try await repository.exercises().first { $0.id == id }.map { Routine.single($0, level: level) }
@@ -176,6 +183,7 @@ final class PlayerModel {
             step -= used
             guard countdownLeft <= 0 else { return }
             phase = .running
+            markStarted()
         }
         run.advance(by: step)
         if run.isFinished { await finish() }
@@ -186,6 +194,11 @@ final class PlayerModel {
         guard phase == .countdown else { return }
         countdownLeft = 0
         phase = .running
+        markStarted()
+    }
+
+    private func markStarted() {
+        if startedAt == nil { startedAt = clock() }
     }
 
     func togglePause() {
@@ -232,7 +245,10 @@ final class PlayerModel {
         guard let routine, !saved else { return }
         let log: SnackLog
         if let slot {
-            log = SnackLog(date: request.date, slot: slot, sessionID: routine.id, completed: true, source: request.source)
+            let onTime = await startedOnTime(slot)
+            opensCards = onTime
+            log = SnackLog(date: request.date, slot: slot, sessionID: routine.id, completed: true, source: request.source,
+                           onTime: onTime)
         } else {
             // 시간대 없는 기록(라이브러리)은 ID를 한 번 정해 두고, 다시 저장해도 같은 문서에 쓴다.
             if entryID == nil { entryID = SnackLog.newEntryID() }
@@ -246,6 +262,17 @@ final class PlayerModel {
         } catch {
             saveError = "기록을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 저장해 주세요."
         }
+    }
+
+    /// 알림 시각 30분 안에 시작했는지. 그날 이 시간대를 이미 제시간에 끝냈으면 늦게 다시 해도 연 카드를 닫지 않는다.
+    private func startedOnTime(_ slot: SnackSlot) async -> Bool {
+        if let slotTime, let startedAt,
+           CardUnlock.isOnTime(dateKey: request.date, time: slotTime,
+                               startDateKey: DayKey.string(from: startedAt), start: DayKey.clockTime(startedAt)) {
+            return true
+        }
+        let today = (try? await repository.logs(dateKey: request.date)) ?? []
+        return today.contains { $0.slot == slot && $0.opensCards }
     }
 
     private func loadSummary() async {

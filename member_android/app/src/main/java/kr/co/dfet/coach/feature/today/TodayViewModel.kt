@@ -52,6 +52,9 @@ data class TodayUiState(
 ) {
     val completedCount: Int get() = states.count { it.status == SlotStatus.DONE }
 
+    /** 오늘 동작 카드를 연 시간대: 알림 시각 30분 안에 시작해 끝낸 스낵([SnackLog.opensCards], 이슈 #216). */
+    val openedSlots: Set<SnackSlot> get() = logs.filter { it.date == dateKey && it.opensCards }.mapNotNull { it.slot }.toSet()
+
     /** 오늘 스낵 중 마친 몫(0~1). 주간 달력에서 오늘 둘레의 고리. */
     val todayProgress: Float get() = if (states.isEmpty()) 0f else completedCount.toFloat() / states.size
 

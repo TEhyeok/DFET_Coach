@@ -11,6 +11,33 @@ enum class SlotStatus(val label: String) {
 data class SlotState(val plan: SlotPlan, val status: SlotStatus)
 
 /**
+ * 시간대 스낵이 동작 카드를 여는 때: 그 시간대 알림 시각(회원이 고른 시각)부터 30분 안에 시작해 끝까지 하면 연다.
+ * 알림을 눌러도, 앱에서 시작해도, 알림을 끈 회원도 같다. 늦게 하면 기록만 남는다(CHJ 2026-12-16 "정해진 시간에
+ * 알람으로 들어와서 운동해야만 카드 해금 되는 구조로", 이슈 #216). iOS `CardUnlock`과 같다.
+ */
+object CardUnlock {
+    const val WINDOW_MINUTES = 30
+
+    /** 시간 창 끝(알림 시각 + 30분). 이 시각부터는 늦은 것이다. */
+    fun deadline(time: ClockTime): ClockTime {
+        val minutes = (time.minutesOfDay + WINDOW_MINUTES) % (24 * 60)
+        return ClockTime(minutes / 60, minutes % 60)
+    }
+
+    /** [dateKey] 날 [time] 시간대 스낵을 [startDateKey] 날 [start]에 시작했을 때 제시간인지. */
+    fun isOnTime(dateKey: String, time: ClockTime, startDateKey: String, start: ClockTime): Boolean {
+        val late = start.minutesOfDay - time.minutesOfDay
+        return dateKey == startDateKey && late >= 0 && late < WINDOW_MINUTES
+    }
+
+    /** 아직 카드를 열지 않은 홈 카드: "12:30~13:00에 시작해 끝까지 하면 동작 카드가 공개돼요." */
+    fun hint(time: ClockTime): String = "${time.text}~${deadline(time).text}에 시작해 끝까지 하면 동작 카드가 공개돼요."
+
+    /** 늦게 끝낸 시간대(홈 카드와 완료 화면). */
+    val LATE_TEXT = "알림 시각 ${WINDOW_MINUTES}분 안에 시작하지 않아 기록만 남았어요."
+}
+
+/**
  * 오늘 상태 계산. iOS `TodayPlanner.swift`와 같은 규칙을 따른다.
  *
  * - 완료 기록이 있으면 DONE. 운동 목록에서 따로 한 기록(시간대 없음)은 세지 않는다.

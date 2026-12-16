@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kr.co.dfet.coach.domain.CardUnlock
 import kr.co.dfet.coach.domain.Routine
 import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.feature.exercise.ExerciseVideo
@@ -639,6 +640,17 @@ private fun DoneContent(state: PlayerUiState, onHome: () -> Unit, onAlarms: () -
                     color = DfColor.OnLime,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+            // 늦게 시작한 시간대 스낵은 기록만 남고 동작 카드는 열리지 않는다(이슈 #216).
+            if (state.opensCards == false) {
+                Text(
+                    CardUnlock.LATE_TEXT,
+                    color = DfColor.Ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 10.dp),
                 )

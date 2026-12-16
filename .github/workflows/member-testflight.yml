@@ -15,7 +15,11 @@ on:
       ref:
         description: 빌드할 브랜치·태그·커밋
         required: true
-        default: feature/member-getset-design
+        default: main
+      build:
+        description: 빌드 번호(비우면 실행 번호). 같은 버전에 이미 올린 번호는 쓸 수 없다(2.0.0은 2까지 사용)
+        required: false
+        default: ''
       upload:
         description: App Store Connect에 올리기(끄면 서명·내보내기까지만 하는 리허설)
         type: boolean
@@ -95,15 +99,22 @@ jobs:
       - name: Generate project
         run: xcodegen generate
 
-      # Xcode Cloud와 같은 방식: 보관본은 임시 서명으로 만들고, 배포 서명은 내보낼 때 클라우드 인증서로 한다.
+      # 애플 로그인·App Attest 권한이 있어 임시 서명(CODE_SIGN_IDENTITY=-)으로는 보관할 수 없다(Xcode 26:
+      # "entitlements that require signing with a development certificate"). 그래서 보관도 API 키로 자동 서명하고,
+      # Xcode가 개발 인증서·프로필을 만들거나 갱신한다. 배포 서명은 내보낼 때 클라우드 인증서로 한다.
       - name: Archive (Release)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          BUILD: ${{ inputs.build || github.run_number }}
         run: |
           set -o pipefail
           xcodebuild archive -project DFET.xcodeproj -scheme DFET -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES | tee archive.log
+            CURRENT_PROJECT_VERSION="$BUILD" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee archive.log
 
       - name: Sign and export${{ inputs.upload && ', upload to App Store Connect' || ' (rehearsal)' }}
         env:
@@ -111,7 +122,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
           REF: ${{ inputs.ref }}
-          BUILD: ${{ github.run_number }}
+          BUILD: ${{ inputs.build || github.run_number }}
         run: |
           set -o pipefail
           OPTIONS="$RUNNER_TEMP/ExportOptions-TestFlight.plist"

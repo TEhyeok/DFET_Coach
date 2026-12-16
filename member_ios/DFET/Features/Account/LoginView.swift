@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 회원 #1 로그인. 로딩 화면 무대(`LaunchStage`: 1번 로고와 동작 사진 타일)를 그대로 깔고,
+/// 회원 #1 로그인. 로딩 화면 무대(`LaunchStage`: 1번 로고와 스포츠 사진 타일)를 그대로 깔고,
 /// 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 Google·Apple 로그인 버튼이 나타난다.
 /// 두 버튼은 각 회사의 공식 버튼 모양을 따른다. 카카오·네이버는 CHJ가 일단 빼라고 해서(2026-12-16) 넣지 않았다.
 struct LoginView: View {

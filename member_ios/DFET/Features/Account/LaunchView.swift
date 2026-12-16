@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// 앱을 열고 로그인 상태를 확인하는 동안 보여 주는 화면. Android `LaunchScreen`과 같다.
-/// 남색 무대(`LaunchStage`) 가운데에 1번 로고가 있고, 그 뒤로 동작 사진 타일이 아랫줄부터 커지며 화면을 채운다.
+/// 남색 무대(`LaunchStage`) 가운데에 1번 로고가 있고, 그 뒤로 스포츠 사진 타일이 아랫줄부터 커지며 화면을 채운다.
 /// 시스템 시작 화면(남색 `LaunchBackground`)에서 그대로 이어진다.
 struct LaunchView: View {
     /// 확인이 빨리 끝나도 이만큼은 보여 준다(타일이 화면을 다 채우는 시간).
@@ -15,7 +15,7 @@ struct LaunchView: View {
     }
 }
 
-/// 로딩 화면의 무대: 남색 바탕 가운데에 1번 로고(흰색 D-FET), 그 뒤로 남색으로 물들인 정사각형 동작 사진 타일이
+/// 로딩 화면의 무대: 남색 바탕 가운데에 1번 로고(흰색 D-FET), 그 뒤로 남색으로 물들인 정사각형 스포츠 사진 타일이
 /// 아랫줄부터 칸 가운데에서 작게 생겨 커지며 화면을 채운다(GetSet 로딩처럼). 로그인 화면도 이 무대를 깔고 로고만 위로 올린다.
 /// 타일은 앱을 연 때(`LaunchMosaic.origin`)부터 세어, 로딩에서 로그인으로 바뀌어도 끊기지 않는다. Android `LaunchStage`와 같다.
 struct LaunchStage: View {
@@ -120,16 +120,24 @@ struct LaunchStage: View {
 /// 화면 폭을 3칸으로 나눈 정사각형 칸을 맨 윗줄부터 채운다(맨 아랫줄은 화면 밖으로 조금 잘린다).
 /// 아랫줄부터 한 줄씩 늦게, 같은 줄 안에서는 칸마다 조금씩 엇갈려 타일이 칸 가운데에서 커진다.
 struct LaunchMosaic {
-    /// 타일 사진 차례(맨 윗줄 왼쪽부터). 그림은 `contracts/snack/splash/tile-<운동 ID>.jpg`
-    /// (동작 사진을 사람 둘레로 정사각형으로 잘라 남색으로 물들인 것).
-    static let tileIDs = [
-        "step-jack", "reverse-lunge", "w-raise", "fast-march", "side-stretch", "skater-step", "desk-push-up",
-        "hip-hinge", "standing-cross-crunch", "overhead-reach", "wall-sit", "single-leg-balance",
-        "standing-quad-stretch", "arm-circle", "side-leg-raise", "march-in-place", "squat", "stair-climb",
-        "chair-squat", "wall-push-up", "standing-outer-thigh-stretch",
+    /// 로딩 화면 사진 36장(실제 스포츠 사진, 종목마다 하나). 그림은 `contracts/snack/splash/tile-<종목>.jpg`
+    /// (무료 사진을 사람 둘레로 정사각형으로 잘라 남색으로 물들인 것, 출처는 `contracts/snack/README.md`).
+    static let photoIDs = [
+        "sprint", "basketball", "boxing", "surfing", "skateboard", "climbing", "cycling", "mtb", "soccer",
+        "tennis", "volleyball", "beach-volleyball", "baseball", "hurdles", "high-jump", "pole-vault", "swimming",
+        "rhythmic", "kettlebell", "diving", "rowing", "kayak", "ski", "snowboard", "figure-skating",
+        "speed-skating", "martial-arts", "judo", "fencing", "badminton", "golf", "breakdance", "trail-running",
+        "jump-rope", "parkour", "rugby",
     ]
 
-    static func fileName(_ exerciseID: String) -> String { "tile-\(exerciseID).jpg" }
+    /// 한 번 켤 때 쓰는 사진 수: 3칸 × 8줄까지 한 화면에 같은 사진이 두 번 나오지 않는다.
+    static let perLaunch = 24
+
+    /// 이번에 켠 앱의 타일 사진 차례(맨 윗줄 왼쪽부터): 36장에서 겹치지 않게 골라 섞는다.
+    /// 앱을 켤 때마다 달라지고, 로딩·로그인 화면은 같은 차례를 쓴다.
+    static let tileIDs = Array(photoIDs.shuffled().prefix(perLaunch))
+
+    static func fileName(_ photoID: String) -> String { "tile-\(photoID).jpg" }
 
     /// 1번 로고(흰색, 투명 바탕).
     static let logoFileName = "splash-logo.png"

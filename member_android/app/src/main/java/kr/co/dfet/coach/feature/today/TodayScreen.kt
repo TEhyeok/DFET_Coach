@@ -89,6 +89,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kr.co.dfet.coach.domain.BodyPart
+import kr.co.dfet.coach.domain.CardUnlock
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.Difficulty
@@ -427,7 +428,7 @@ private fun SnackCards(state: TodayUiState, onStart: (SnackSlot) -> Unit) {
             verticalAlignment = Alignment.Top,
         ) { page ->
             val slot = state.states[page]
-            SnackCard(slot) { onStart(slot.plan.slot) }
+            SnackCard(slot, opened = slot.plan.slot in state.openedSlots) { onStart(slot.plan.slot) }
         }
         if (state.states.size > 1) PageDots(state.states.size, pager.currentPage)
     }
@@ -450,15 +451,15 @@ private fun PageDots(count: Int, current: Int) {
 
 /**
  * 시간대 스낵 카드 한 장: 회색 바탕 위쪽에 동작 사진 부채꼴, 아래 흰 카드에 시간대와 상태, 스낵 이름, 시간,
- * 동작 이름, 시작 버튼. 끝낸 스낵만 동작 사진과 이름(앞면)을 보여 주고, 끝내지 않은 스낵은 뒷면이다
- * ("완료 안 한 거는 카드 안 본 거로"). 아직 시각이 안 된 스낵(예정)은 여는 시각만 보이고 시작할 수 없다
- * (CHJ 2026-12-16 결정). iOS `SnackCard`와 같다.
+ * 동작 이름, 시작 버튼. 알림 시각 30분 안에 시작해 끝낸 스낵([opened])만 동작 사진과 이름(앞면)을 보여 주고,
+ * 나머지는 뒷면이다("완료 안 한 거는 카드 안 본 거로", 이슈 #216: 늦게 끝내면 기록만 남는다). 아직 시각이 안 된
+ * 스낵(예정)은 여는 시각만 보이고 시작할 수 없다(CHJ 2026-12-16 결정). iOS `SnackCard`와 같다.
  */
 @Composable
-private fun SnackCard(state: SlotState, onStart: () -> Unit) {
+private fun SnackCard(state: SlotState, opened: Boolean, onStart: () -> Unit) {
     val routine = state.plan.routine
     val locked = state.status == SlotStatus.UPCOMING
-    val revealed = state.status == SlotStatus.DONE
+    val revealed = state.status == SlotStatus.DONE && opened
     Column(
         Modifier
             .fillMaxWidth()
@@ -498,8 +499,8 @@ private fun SnackCard(state: SlotState, onStart: () -> Unit) {
             Text(
                 when {
                     revealed -> routine.moves.joinToString(", ") { it.exercise.title }
-                    locked -> "알림 시간이 되면 시작할 수 있어요. 끝까지 하면 동작 카드가 공개돼요."
-                    else -> "끝까지 하면 어떤 동작인지 카드가 공개돼요."
+                    state.status == SlotStatus.DONE -> CardUnlock.LATE_TEXT
+                    else -> CardUnlock.hint(state.plan.time)
                 },
                 color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,

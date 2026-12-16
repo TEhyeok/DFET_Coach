@@ -66,6 +66,10 @@ object SnackInsights {
     fun collected(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
         catalog.filter { it.id in records }
 
+    /** 모은 카드: 카드를 연 기록([SnackLog.opensCards])에 든 운동, 목록 순서대로. 늦게 한 시간대 스낵은 기록만 남고 카드를 열지 않는다(이슈 #216). */
+    fun collected(logs: List<SnackLog>, sessions: List<SnackSession>, catalog: List<Exercise>): List<Exercise> =
+        collected(moveRecords(logs.filter { it.opensCards }, sessions), catalog)
+
     /** 보관함 '어려웠던 동작': 가장 최근에 남긴 느낌이 '어려워요'인 동작(목록 순서). */
     fun hardMoves(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
         catalog.filter { records[it.id]?.recentFeelings?.firstOrNull() == Feeling.HARD }

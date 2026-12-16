@@ -125,4 +125,48 @@ final class TodayPlannerTests: XCTestCase {
         XCTAssertEqual(model.nextUnlock, DayKey.date("2027-03-18", at: ClockTime(hour: 16, minute: 0)))
         XCTAssertEqual(model.todayProgress, 1.0 / 3.0, accuracy: 0.001)
     }
+
+    func testCardsOpenOnlyWhenStartedWithinThirtyMinutesOfTheAlarm() {
+        let lunch = ClockTime(hour: 12, minute: 30)
+        func onTime(_ day: String, _ hour: Int, _ minute: Int) -> Bool {
+            CardUnlock.isOnTime(dateKey: "2027-03-18", time: lunch, startDateKey: day, start: ClockTime(hour: hour, minute: minute))
+        }
+        XCTAssertTrue(onTime("2027-03-18", 12, 30))
+        XCTAssertTrue(onTime("2027-03-18", 12, 59))
+        XCTAssertFalse(onTime("2027-03-18", 13, 0))
+        // 알림 시각 전(홈 카드가 잠겨 있어 보통은 못 연다)과 다음 날도 제시간이 아니다.
+        XCTAssertFalse(onTime("2027-03-18", 12, 29))
+        XCTAssertFalse(onTime("2027-03-19", 12, 40))
+        XCTAssertEqual(CardUnlock.deadline(lunch), ClockTime(hour: 13, minute: 0))
+        XCTAssertEqual(CardUnlock.deadline(ClockTime(hour: 23, minute: 40)), ClockTime(hour: 0, minute: 10))
+        XCTAssertEqual(CardUnlock.hint(lunch), "12:30~13:00에 시작해 끝까지 하면 동작 카드가 공개돼요.")
+        XCTAssertEqual(CardUnlock.lateText, "알림 시각 30분 안에 시작하지 않아 기록만 남았어요.")
+    }
+
+    func testOnlyFinishedLogsThatWereNotLateOpenCards() {
+        // 이 규칙 전에 쌓인 기록(onTime 없음)은 연 것으로 본다.
+        XCTAssertTrue(done(.lunch).opensCards)
+        var log = done(.lunch)
+        log.onTime = true
+        XCTAssertTrue(log.opensCards)
+        log.onTime = false
+        XCTAssertFalse(log.opensCards)
+        XCTAssertFalse(SnackLog(date: "2027-03-18", slot: .lunch, sessionID: "x", completed: false, onTime: true).opensCards)
+        let library = SnackLog(date: "2027-03-18", slot: nil, exerciseID: "wall-push-up", completed: true, source: .library)
+        XCTAssertTrue(library.opensCards)
+    }
+
+    @MainActor
+    func testOnlySnacksStartedOnTimeShowTheirCards() async throws {
+        // 2027-03-18(목) 13:00. 아침 스낵은 알림 시각 30분이 지나 시작해 끝냈고, 점심은 제시간에 끝냈다(이슈 #216).
+        let one = DayKey.date("2027-03-18", at: ClockTime(hour: 13, minute: 0))
+        let settings = InMemoryAlarmSettingsStore(AlarmSettings(enabled: true))
+        let store = PreviewSnackRepository(settings: settings, seedDays: { _ in false })
+        try await store.save(SnackLog(date: "2027-03-18", slot: .morning, sessionID: "w03-morning", completed: true, onTime: false))
+        try await store.save(SnackLog(date: "2027-03-18", slot: .lunch, sessionID: "w03-lunch", completed: true, onTime: true))
+        let model = TodayModel(repository: store, alarmSettings: settings, clock: { one })
+        await model.load()
+        XCTAssertEqual(model.states.map(\.status), [.done, .done, .upcoming])
+        XCTAssertEqual(model.openedSlots, [.lunch])
+    }
 }

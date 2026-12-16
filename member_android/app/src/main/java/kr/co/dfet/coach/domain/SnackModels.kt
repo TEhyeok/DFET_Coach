@@ -188,7 +188,15 @@ data class SnackLog(
     val source: Source = Source.TODAY,
     /** 시간대 없는 기록의 문서 ID. */
     val entryId: String? = null,
+    /**
+     * 시간대 스낵을 그 시간대 알림 시각부터 30분 안에 시작해 끝냈는지([CardUnlock]). 그날 한 번 제시간에 한 시간대는
+     * 다시 해도 true로 남는다. 운동 목록 기록과 이 규칙 전에 쌓인 기록은 null.
+     */
+    val onTime: Boolean? = null,
 ) {
+    /** 이 기록이 동작 카드를 여는지: 마친 기록이고, 늦게 한 시간대 스낵(onTime == false)이 아니면 연다. */
+    val opensCards: Boolean get() = completed && onTime != false
+
     enum class Source(val key: String) {
         NOTIFICATION("notification"),
         TODAY("today"),

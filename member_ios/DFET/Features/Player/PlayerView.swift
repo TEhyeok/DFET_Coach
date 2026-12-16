@@ -489,6 +489,14 @@ private struct DoneScreen: View {
                         .multilineTextAlignment(.center)
                         .padding(.top, 10)
                 }
+                // 늦게 시작한 시간대 스낵은 기록만 남고 동작 카드는 열리지 않는다(이슈 #216).
+                if model.opensCards == false {
+                    Text(CardUnlock.lateText)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(DFColor.ink)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 10)
+                }
                 if let error = model.saveError {
                     VStack(spacing: 8) {
                         Text(error)

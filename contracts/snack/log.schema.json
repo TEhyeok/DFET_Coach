@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["schemaVersion", "date", "completed", "source"],
   "oneOf": [{ "required": ["sessionId"] }, { "required": ["exerciseId"] }],
-  "dependentRequired": { "sessionId": ["slot"], "slot": ["sessionId"] },
+  "dependentRequired": { "sessionId": ["slot"], "slot": ["sessionId"], "onTime": ["slot"] },
   "properties": {
     "schemaVersion": { "const": 1 },
     "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "서울 날짜" },
@@ -17,6 +17,7 @@
     "completed": { "type": "boolean", "description": "false면 건너뛴 기록" },
     "feeling": { "enum": ["easy", "okay", "hard"], "description": "고르지 않으면 필드가 없다" },
     "source": { "enum": ["notification", "today", "library"], "description": "알림 / 오늘 화면 / 운동 목록 중 어디서 시작했는지" },
+    "onTime": { "type": "boolean", "description": "시간대 스낵 기록에만 있다. 그날 이 시간대 스낵을 알림 시각부터 30분 안에 시작해 끝낸 적이 있으면 true(동작 카드를 연다), 늦게만 했으면 false(기록만 남는다). 필드가 없는 기록(이 규칙 전 기록)은 연 것으로 본다" },
     "savedAt": { "description": "앱이 서버 시각(serverTimestamp)으로 쓴다" }
   }
 }

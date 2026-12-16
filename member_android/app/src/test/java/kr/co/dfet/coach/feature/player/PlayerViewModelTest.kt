@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.setMain
 import kr.co.dfet.coach.app.PlayerRequest
 import kr.co.dfet.coach.domain.AlarmSettings
 import kr.co.dfet.coach.domain.AlarmSettingsStore
+import kr.co.dfet.coach.domain.ClockTime
+import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.Fixtures
 import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
 import kr.co.dfet.coach.domain.PreviewSnackRepository
@@ -215,5 +217,61 @@ class PlayerViewModelTest {
         assertEquals("2:50", PlayerViewModel.clockText(170))
         assertEquals("0:09", PlayerViewModel.clockText(9))
         assertEquals("0:00", PlayerViewModel.clockText(-3))
+    }
+
+    /** 이슈 #216: 아침(알림 09:00) 스낵을 [start]에 시작해 끝까지 한다. */
+    private fun finishMorningStartedAt(repo: PreviewSnackRepository, start: ClockTime): PlayerViewModel {
+        val day = "2027-03-18"
+        val request = PlayerRequest(day, PlayerRequest.Target.Slot(SnackSlot.MORNING), SnackLog.Source.TODAY)
+        val vm = PlayerViewModel(request, repo, alarms) { DayKey.instant(day, start) }
+        vm.startNow()
+        repeat(20) { if (vm.now.phase == PlayerPhase.RUNNING) vm.skip() }
+        assertEquals(PlayerPhase.DONE, vm.now.phase)
+        return vm
+    }
+
+    @Test
+    fun snackStartedWithinThirtyMinutesOfTheAlarmOpensCards() = runTest {
+        val repo = repo()
+        val vm = finishMorningStartedAt(repo, ClockTime(9, 29))
+        assertEquals(true, vm.now.opensCards)
+        val morning = repo.logs("2027-03-18").first { it.slot == SnackSlot.MORNING }
+        assertEquals(true, morning.onTime)
+        assertTrue(morning.opensCards)
+    }
+
+    @Test
+    fun lateSnackIsSavedButOpensNoCards() = runTest {
+        val repo = repo()
+        val vm = finishMorningStartedAt(repo, ClockTime(9, 30))
+        assertEquals(false, vm.now.opensCards)
+        val morning = repo.logs("2027-03-18").first { it.slot == SnackSlot.MORNING }
+        assertTrue(morning.completed)
+        assertEquals(false, morning.onTime)
+        assertFalse(morning.opensCards)
+    }
+
+    @Test
+    fun replayingLateKeepsCardsOpenedOnTimeThatDay() = runTest {
+        val repo = repo()
+        finishMorningStartedAt(repo, ClockTime(9, 10))
+        val replay = finishMorningStartedAt(repo, ClockTime(11, 0))
+        assertEquals(true, replay.now.opensCards)
+        val logs = repo.logs("2027-03-18").filter { it.slot == SnackSlot.MORNING }
+        assertEquals(1, logs.size)
+        assertEquals(true, logs.single().onTime)
+    }
+
+    @Test
+    fun countdownStartCountsAsTheStartTime() = runTest {
+        val repo = repo()
+        val day = "2027-03-18"
+        val request = PlayerRequest(day, PlayerRequest.Target.Slot(SnackSlot.LUNCH), SnackLog.Source.NOTIFICATION)
+        val vm = PlayerViewModel(request, repo, alarms) { DayKey.instant(day, ClockTime(12, 45)) }
+        vm.advance(2.0) // 카운트다운이 저절로 끝난다
+        assertEquals(PlayerPhase.RUNNING, vm.now.phase)
+        repeat(20) { if (vm.now.phase == PlayerPhase.RUNNING) vm.skip() }
+        assertEquals(true, vm.now.opensCards)
+        assertEquals(true, repo.logs(day).first { it.slot == SnackSlot.LUNCH }.onTime)
     }
 }

@@ -1,7 +1,9 @@
 package kr.co.dfet.coach.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** iOS `TodayPlannerTests.swift`와 같은 경우를 검사한다. */
@@ -107,5 +109,31 @@ class TodayPlannerTest {
         assertEquals("2분 30초", Routine("r", "t", 10, List(4) { move }).durationText)
         assertEquals("2분", Routine("r", "t", 0, listOf(Routine.Move(e[0], 120))).durationText)
         assertEquals("45초", Routine("r", "t", 0, listOf(Routine.Move(e[0], 45))).durationText)
+    }
+
+    @Test
+    fun cardsOpenOnlyWhenStartedWithinThirtyMinutesOfTheAlarm() {
+        val lunch = ClockTime(12, 30)
+        assertTrue(CardUnlock.isOnTime("2027-03-18", lunch, "2027-03-18", ClockTime(12, 30)))
+        assertTrue(CardUnlock.isOnTime("2027-03-18", lunch, "2027-03-18", ClockTime(12, 59)))
+        assertFalse(CardUnlock.isOnTime("2027-03-18", lunch, "2027-03-18", ClockTime(13, 0)))
+        // 알림 시각 전(홈 카드가 잠겨 있어 보통은 못 연다)과 다음 날도 제시간이 아니다.
+        assertFalse(CardUnlock.isOnTime("2027-03-18", lunch, "2027-03-18", ClockTime(12, 29)))
+        assertFalse(CardUnlock.isOnTime("2027-03-18", lunch, "2027-03-19", ClockTime(12, 40)))
+        assertEquals(ClockTime(13, 0), CardUnlock.deadline(lunch))
+        assertEquals(ClockTime(0, 10), CardUnlock.deadline(ClockTime(23, 40)))
+        assertEquals("12:30~13:00에 시작해 끝까지 하면 동작 카드가 공개돼요.", CardUnlock.hint(lunch))
+        assertEquals("알림 시각 30분 안에 시작하지 않아 기록만 남았어요.", CardUnlock.LATE_TEXT)
+    }
+
+    @Test
+    fun onlyFinishedLogsThatWereNotLateOpenCards() {
+        // 이 규칙 전에 쌓인 기록(onTime 없음)은 연 것으로 본다.
+        assertTrue(done(SnackSlot.LUNCH).opensCards)
+        assertTrue(done(SnackSlot.LUNCH).copy(onTime = true).opensCards)
+        assertFalse(done(SnackSlot.LUNCH).copy(onTime = false).opensCards)
+        assertFalse(done(SnackSlot.LUNCH).copy(completed = false, onTime = true).opensCards)
+        val library = SnackLog("2027-03-18", null, exerciseId = "wall-push-up", completed = true, source = SnackLog.Source.LIBRARY)
+        assertTrue(library.opensCards)
     }
 }

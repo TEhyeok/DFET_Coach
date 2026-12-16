@@ -43,6 +43,7 @@ object FirestoreFields {
         put("completed", log.completed)
         log.feeling?.let { put("feeling", it.key) }
         put("source", log.source.key)
+        log.onTime?.let { put("onTime", it) }
     }
 
     /** [documentId]는 읽어 온 문서의 ID. 시간대 없는 기록은 이 값을 [SnackLog.entryId]로 남겨 느낌을 같은 문서에 고쳐 쓴다. */
@@ -59,6 +60,7 @@ object FirestoreFields {
             feeling = Feeling.entries.firstOrNull { it.key == fields["feeling"] },
             source = SnackLog.Source.fromKey(fields["source"] as? String) ?: SnackLog.Source.TODAY,
             entryId = if (slot == null) documentId else null,
+            onTime = fields["onTime"] as? Boolean,
         )
     }
 

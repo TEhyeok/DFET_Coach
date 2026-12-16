@@ -57,6 +57,6 @@ object AlarmPlanner {
         slot = plan.slot,
         fireAt = at,
         title = title(plan.slot, plan.routine.minutes),
-        body = "${plan.routine.title} ${plan.routine.minutes}분. 누르면 바로 시작해요.",
+        body = "${plan.routine.title} ${plan.routine.minutes}분. ${CardUnlock.WINDOW_MINUTES}분 안에 시작하면 동작 카드가 열려요.",
     )
 }

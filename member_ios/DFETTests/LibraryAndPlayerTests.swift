@@ -285,4 +285,61 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(PlayerModel.clockText(9), "0:09")
         XCTAssertEqual(PlayerModel.clockText(-3), "0:00")
     }
+
+    /// 이슈 #216: 아침(알림 09:00) 스낵을 `start`에 시작해 끝까지 한다.
+    private func finishMorning(startedAt start: ClockTime, repo: PreviewSnackRepository) async -> PlayerModel {
+        let started = DayKey.date("2027-03-18", at: start)
+        let model = PlayerModel(request: PlayerRequest(date: "2027-03-18", target: .slot(.morning), source: .today),
+                                repository: repo, alarmSettings: alarms, clock: { started })
+        await model.load()
+        model.startNow()
+        for _ in 0..<20 where model.phase == .running { await model.skip() }
+        XCTAssertEqual(model.phase, .done)
+        return model
+    }
+
+    func testSnackStartedWithinThirtyMinutesOfTheAlarmOpensCards() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        let model = await finishMorning(startedAt: ClockTime(hour: 9, minute: 29), repo: repo)
+        XCTAssertEqual(model.opensCards, true)
+        let logs = try await repo.logs(dateKey: "2027-03-18")
+        let morning = try XCTUnwrap(logs.first { $0.slot == .morning })
+        XCTAssertEqual(morning.onTime, true)
+        XCTAssertTrue(morning.opensCards)
+    }
+
+    func testLateSnackIsSavedButOpensNoCards() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        let model = await finishMorning(startedAt: ClockTime(hour: 9, minute: 30), repo: repo)
+        XCTAssertEqual(model.opensCards, false)
+        let logs = try await repo.logs(dateKey: "2027-03-18")
+        let morning = try XCTUnwrap(logs.first { $0.slot == .morning })
+        XCTAssertTrue(morning.completed)
+        XCTAssertEqual(morning.onTime, false)
+        XCTAssertFalse(morning.opensCards)
+    }
+
+    func testReplayingLateKeepsCardsOpenedOnTimeThatDay() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        _ = await finishMorning(startedAt: ClockTime(hour: 9, minute: 10), repo: repo)
+        let replay = await finishMorning(startedAt: ClockTime(hour: 11, minute: 0), repo: repo)
+        XCTAssertEqual(replay.opensCards, true)
+        let mornings = try await repo.logs(dateKey: "2027-03-18").filter { $0.slot == .morning }
+        XCTAssertEqual(mornings.count, 1)
+        XCTAssertEqual(mornings.first?.onTime, true)
+    }
+
+    func testCountdownStartCountsAsTheStartTime() async throws {
+        let repo = PreviewSnackRepository(settings: alarms, completedSlots: [])
+        let started = DayKey.date("2027-03-18", at: ClockTime(hour: 12, minute: 45))
+        let model = PlayerModel(request: PlayerRequest(date: "2027-03-18", target: .slot(.lunch), source: .notification),
+                                repository: repo, alarmSettings: alarms, clock: { started })
+        await model.load()
+        await advance(model, 2) // 카운트다운이 저절로 끝난다
+        XCTAssertEqual(model.phase, .running)
+        for _ in 0..<20 where model.phase == .running { await model.skip() }
+        XCTAssertEqual(model.opensCards, true)
+        let logs = try await repo.logs(dateKey: "2027-03-18")
+        XCTAssertEqual(logs.first { $0.slot == .lunch }?.onTime, true)
+    }
 }

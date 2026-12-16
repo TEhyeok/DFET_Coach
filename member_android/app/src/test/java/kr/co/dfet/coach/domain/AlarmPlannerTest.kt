@@ -120,7 +120,7 @@ class AlarmPlannerTest {
     fun alarmTextHasOnlySnackNameAndTimeAndOpensPlayer() {
         val lunch = upcoming(days = 1).first()
         assertEquals("점심 스낵 운동 시간이에요", lunch.title)
-        assertEquals("근력 운동 4분. 누르면 바로 시작해요.", lunch.body)
+        assertEquals("근력 운동 4분. 30분 안에 시작하면 동작 카드가 열려요.", lunch.body)
         assertEquals("dfet://player?date=2027-03-18&slot=lunch", lunch.link)
         assertEquals(DayKey.instant("2027-03-18", ClockTime(12, 30)), lunch.fireAt)
         assertEquals("2027-03-18T03:30:00Z", lunch.fireAt.toString())

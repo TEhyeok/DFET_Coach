@@ -303,7 +303,7 @@ struct TodayView: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 12) {
                         ForEach(model.states) { state in
-                            SnackCard(state: state) {
+                            SnackCard(state: state, opened: model.openedSlots.contains(state.plan.slot)) {
                                 router.startPlayer(date: model.dateKey, slot: state.plan.slot)
                             }
                             .containerRelativeFrame(.horizontal)
@@ -390,17 +390,18 @@ struct TodayView: View {
 }
 
 /// 시간대 스낵 카드 한 장: 회색 바탕 위쪽에 동작 사진 부채꼴, 아래 흰 카드에 시간대와 상태, 스낵 이름, 시간,
-/// 동작 이름, 시작 버튼. 끝낸 스낵만 동작 사진과 이름(앞면)을 보여 주고, 끝내지 않은 스낵은 뒷면이다
-/// ("완료 안 한 거는 카드 안 본 거로"). 아직 시각이 안 된 스낵(예정)은 여는 시각만 보이고 시작할 수 없다
-/// (CHJ 2026-12-16 결정). Android `SnackCard`와 같다.
+/// 동작 이름, 시작 버튼. 알림 시각 30분 안에 시작해 끝낸 스낵(`opened`)만 동작 사진과 이름(앞면)을 보여 주고,
+/// 나머지는 뒷면이다("완료 안 한 거는 카드 안 본 거로", 이슈 #216: 늦게 끝내면 기록만 남는다). 아직 시각이 안 된
+/// 스낵(예정)은 여는 시각만 보이고 시작할 수 없다(CHJ 2026-12-16 결정). Android `SnackCard`와 같다.
 private struct SnackCard: View {
     let state: SlotState
+    let opened: Bool
     let start: () -> Void
 
     var body: some View {
         let routine = state.plan.routine
         let locked = state.status == .upcoming
-        let revealed = state.status == .done
+        let revealed = state.status == .done && opened
         VStack(spacing: 0) {
             SnackFan(exerciseIDs: routine.moves.map(\.exercise.id), hidden: !revealed)
             VStack(alignment: .leading, spacing: 0) {
@@ -426,8 +427,8 @@ private struct SnackCard: View {
                     .padding(.top, 14)
                 // 카드마다 높이가 같게 두 줄 자리를 늘 잡는다.
                 Text(revealed ? routine.moves.map(\.exercise.title).joined(separator: ", ")
-                     : locked ? "알림 시간이 되면 시작할 수 있어요. 끝까지 하면 동작 카드가 공개돼요."
-                     : "끝까지 하면 어떤 동작인지 카드가 공개돼요.")
+                     : state.status == .done ? CardUnlock.lateText
+                     : CardUnlock.hint(state.plan.time))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DFColor.mute)
                     .lineLimit(2, reservesSpace: true)

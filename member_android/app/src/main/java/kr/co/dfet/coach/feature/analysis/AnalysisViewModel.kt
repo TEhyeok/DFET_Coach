@@ -36,8 +36,8 @@ data class AnalysisUiState(
     /** 이번 주 월~금에 마친 시간대 스낵 수. 목표는 [SnackInsights.WEEKLY_TARGET]. */
     val weekSnacks: Int get() = SnackInsights.weekSnackCount(todayKey, logs)
 
-    /** 모은 카드: 한 번이라도 마친 동작 수(스낵 안에서 한 동작도 센다). */
-    val collectedCount: Int get() = SnackInsights.collected(SnackInsights.moveRecords(logs, sessions), catalog).size
+    /** 모은 카드: 카드를 연 기록에 든 동작 수(늦게 한 시간대 스낵은 세지 않는다). */
+    val collectedCount: Int get() = SnackInsights.collected(logs, sessions, catalog).size
 
     /** 오늘을 포함한 최근 14일, 날짜별 마친 시간대 스낵 수(오래된 날부터). */
     val recentDays: List<SnackInsights.DayCount> get() = SnackInsights.dailySnackCounts(todayKey, SnackInsights.CHART_DAYS, logs)

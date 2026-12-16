@@ -173,4 +173,34 @@ class StorageAndAnalysisTest {
         )
         assertEquals(3, state.sittingBreaks)
     }
+
+    @Test
+    fun lateSnackCountsAsARecordButOpensNoCards() = runTest {
+        // 16일 오후 스낵(w01-afternoon 네 동작)을 알림 시각 30분이 지나 시작해 끝냈다(이슈 #216).
+        val repo = repository().apply {
+            save(
+                SnackLog(
+                    "2027-03-16", SnackSlot.AFTERNOON, sessionId = "w01-afternoon", completed = true, feeling = Feeling.HARD,
+                    onTime = false,
+                ),
+            )
+        }
+        val vm = LibraryViewModel(repo, clock)
+        vm.load()
+        val state = vm.state.value
+        // 기록(마친 수, 동작 기록)에는 든다.
+        assertEquals(4, state.doneCount)
+        assertEquals(1, state.record("wrist-stretch")?.count)
+        // 카드는 열지 않는다: 동작 목록, 모은 카드, 어려웠던 동작에 없다.
+        assertEquals(listOf("shoulder-roll", "arm-circle", "ankle-circle", "chair-squat", "long-exhale"), state.visible.map { it.id })
+        assertFalse("wrist-stretch" in state.collectedIds)
+        assertEquals(
+            listOf("shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"),
+            state.exercises(StorageList.HARD).map { it.id },
+        )
+        val analysis = AnalysisViewModel(repo, clock)
+        analysis.load()
+        assertEquals(3, analysis.state.value.weekSnacks)
+        assertEquals(5, analysis.state.value.collectedCount)
+    }
 }

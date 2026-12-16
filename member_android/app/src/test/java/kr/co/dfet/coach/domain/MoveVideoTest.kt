@@ -9,7 +9,7 @@ import org.junit.Test
 /** 동작 영상 이름 규칙과 앱에 넣은 영상(이슈 #218). iOS `MoveVideoTests`와 같다. 파일은 공유 폴더 `contracts/snack/videos/`에 있다. */
 class MoveVideoTest {
     /** 앱에 넣은 영상이 있는 동작. 폴더와 `contracts/snack/README.md` 표가 같아야 한다. */
-    private val expected = setOf("neck-shoulder-stretch", "shoulder-roll", "seated-knee-raise")
+    private val expected = setOf("neck-shoulder-stretch", "shoulder-roll", "ankle-circle", "seated-knee-raise", "chair-squat")
 
     @Test
     fun fileNameFollowsTheExerciseId() {

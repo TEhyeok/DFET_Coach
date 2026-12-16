@@ -4,7 +4,7 @@ import XCTest
 /// 동작 영상 이름 규칙과 앱에 넣은 영상(이슈 #218). Android `MoveVideoTest`와 같다.
 final class MoveVideoTests: XCTestCase {
     /// 앱에 넣은 영상이 있는 동작. `contracts/snack/videos/`와 README 표가 같아야 한다.
-    private let expected: Set<String> = ["neck-shoulder-stretch", "shoulder-roll", "seated-knee-raise"]
+    private let expected: Set<String> = ["neck-shoulder-stretch", "shoulder-roll", "ankle-circle", "seated-knee-raise", "chair-squat"]
 
     func testFileNameFollowsTheExerciseID() {
         XCTAssertEqual(DFVideo.move("chair-squat"), "move-chair-squat.mp4")

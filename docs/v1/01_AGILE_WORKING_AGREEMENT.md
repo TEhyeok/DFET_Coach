@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 ID | V1-01 |
-| 버전 | v1.2 |
+| 버전 | v1.3 |
 | 상태 | 개발 착수 기준(Ready) |
 | 작성일 | 2026-09-24 |
 | 소유자 | CJH |
@@ -75,7 +75,7 @@
 |---|---|---|
 | Git | `claude/DF-NNN-<slug>`·`codex/DF-NNN-<slug>` 브랜치(스프린트 문서 초안은 `claude/sprint-NN`·`codex/sprint-NN`) 생성·푸시, PR 생성(draft 또는 Ready) | `main` 직접 푸시, 자기 PR 병합, 자동 병합(auto-merge) 설정, force-push to `main`, 태그 생성 |
 | 병합(DEC-20, 병합 담당 AI만) | 스프린트 PR의 **rebase 병합**. 조건을 모두 충족할 때만: ① CI 필수 체크 전부 초록 ② 구현 에이전트와 다른 세션의 적대적 리뷰가 승인(위험 라벨 PR은 [소유자 검토 체크](#소유자-검토-체크위험-라벨별) 표의 확인 방식을 리뷰가 대신 수행하고 결과에 적는다) ③ `needs-device-test`면 실기기 기록(V1-T09) 첨부 ④ `freeze-exception`이면 [동결 예외 절차](#동결-예외-절차) 1~3 충족 ⑤ 병합 뒤 PR에 병합 근거(체크·리뷰 링크)를 코멘트 | 스쿼시·머지 커밋 병합, 조건 미충족 병합, 필수 체크 우회(관리자 권한 병합), PRD(`docs/PRD_V1.md`) 변경·D1~D4 영향 PR 병합(소유자만), 권한 경계를 바꾸는 PR(01 [에이전트 권한 경계](#에이전트-권한-경계), [V1-00](00_README.md#결정-기록) DEC 행, `.github/CODEOWNERS`, `.github/pull_request_template.md`, `AGENTS.md`, `CLAUDE.md` 중 하나라도 바꾸는 PR) 병합(소유자만), 소유자가 보류·변경 요청한 PR 병합 |
-| GitHub | 할당된 이슈에 완료 보고 코멘트 | **이슈 생성**, 라벨·마일스톤·Projects 수정, 저장소 설정 변경 |
+| GitHub | 할당된 이슈에 완료 보고 코멘트, 소유자가 채팅·카드로 한 요청 하나마다 이슈 하나 생성([DEC-23](00_README.md#결정-기록): 요청 원문·수용 기준·지시서를 본문에, 이미 있는 라벨만) | **소유자 요청 없는 이슈 생성**, 백로그 일괄 생성, 라벨·마일스톤·Projects 수정, 저장소 설정 변경 |
 | 파일 | 작업 지시서의 '수정 허용 경로' | 지시서 밖 경로, `docs/PRD_V1.md`(수정 제안만), `trainer_ios/`(동결, DF-142 삭제 전까지 읽기만), `ios/Runner/AppDelegate.swift`(freeze-exception 지시서가 있을 때만) |
 | 비밀 | — | `.env*`, `functions/.secret.local`, `GoogleService-Info.plist` 값, 서명 인증서, API 키, 서비스 계정 키 **열람·출력·커밋**(ADR-019) |
 | 데이터 | 합성 가상 회원, `contracts/fixtures/**`, 에뮬레이터 | 운영 Firestore·Storage 접근, `output/`·`tmp/`·내보내기 파일·회원 데이터 열람 |
@@ -174,7 +174,7 @@ DF-901은 약 1.5일 걸린다고 본다([SPRINT_01 ASM-S01-01](sprints/SPRINT_0
 - 키 대역: P0 DF-001~099, P1a DF-100~199, P1b DF-200~299, P2 DF-300~379, P3 DF-380~449, V2 DF-500~549, 소유자 행동 DF-900~999. DF-019는 쓰지 않는다.
 - 스토리 전용 추가 수용 기준은 `AC-DF-NNN.k`다. PRD AC를 대체하지 않고 보탠다.
 - **백로그 변경은 문서와 JSON을 같은 PR에서** 고친다. `node tool/backlog/validate_backlog.mjs`가 DF 키 유일성, 라벨·마일스톤 존재, trace ID의 PRD 존재, 의존 순환을 검사한다(docs-and-backlog CI).
-- **이슈 생성은 소유자만** `tool/backlog/create_backlog.sh`로 한다. 기본은 `--dry-run`(gh 호출 없음)이며 기존 이슈 제목의 `[DF-NNN]` 키로 중복을 막는다([TL-01](../../tool/backlog/README.md)). 구현은 `create_github_issues.sh`이고 `create_backlog.sh`는 같은 스크립트를 부르는 호환 진입점이다. 에이전트는 이슈를 만들지 않는다.
+- **백로그 이슈 일괄 생성은 소유자만** `tool/backlog/create_backlog.sh`로 한다. 기본은 `--dry-run`(gh 호출 없음)이며 기존 이슈 제목의 `[DF-NNN]` 키로 중복을 막는다([TL-01](../../tool/backlog/README.md)). 구현은 `create_github_issues.sh`이고 `create_backlog.sh`는 같은 스크립트를 부르는 호환 진입점이다. 에이전트는 백로그를 일괄 생성하지 않는다. 소유자가 채팅·카드로 한 요청은 에이전트가 요청 하나마다 이슈 하나를 열고 PR 하나로 닫는다([DEC-23](00_README.md#결정-기록)).
 
 ### 우선순위 원칙
 
@@ -752,3 +752,4 @@ GitHub 템플릿: GH-01 [config.yml](../../.github/ISSUE_TEMPLATE/config.yml), G
 | v1.0.1(정합 패스 2) | 2026-09-24 | 교차 정합성 조정: owner-action·스파이크 점수를 약속·속도에 포함(ASM-01-16 재작성, R1), 가정 ID를 ASM-01-NN으로 변경(R10), SPRINT_01·V1-03 가정 참조 갱신, 순수 타깃 패키지 표기를 TrainerCore로 정정(R4) | — | 없음 |
 | v1.1 | 2026-09-25 | DEC-20 반영(소유자 확인 필요, PR #113 소유자 병합 시 발효). 권한 경계를 바꾸는 PR은 소유자만 병합: 스프린트 PR은 CI 초록 + 적대적 리뷰 승인 시 병합 담당 AI가 rebase 병합(역할 표, 에이전트 권한 경계 '병합' 행, PR 규칙, 흐름 6단계, DoD D3·D12, 커밋 규칙: 스쿼시 제목 대신 PR 제목과 커밋별 `Refs:`·`Trace:`, DF 키 없는 결정·문서 PR 예외). 운영 배포·`--apply` 금지는 유지 | claude/docs-dec-2026-09-25 | 없음(개발 운영 규칙) |
 | v1.2 | 2026-09-25 | DEC-22 반영: 스프린트 달력의 단계·주요 목표 열을 DEC-22 이전 계획(보존)으로 표시하고 03 MVP 계획을 정본으로 가리킴. 연기 항목(`scope/deferred`)은 스프린트·작업 지시서 대상이 아님 | claude/docs-dec-2026-09-25 | 없음(개발 운영 규칙) |
+| v1.3 | 2026-12-16 | DEC-23 반영: 에이전트가 소유자 요청 하나마다 이슈를 하나 열고 PR 하나로 닫는다(권한 경계 GitHub 행, 이슈 생성 규칙). 백로그 일괄 생성, 라벨·마일스톤·Projects·저장소 설정 금지는 그대로 | claude/agent-opens-issues | 없음(개발 운영 규칙) |

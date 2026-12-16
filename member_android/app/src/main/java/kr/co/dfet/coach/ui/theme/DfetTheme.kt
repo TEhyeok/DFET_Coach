@@ -76,7 +76,7 @@ object DfColor {
     val ChipMutedText = Color(0xFF4A5160)
 
     /** 동작 영상의 스튜디오 바탕(영상 가장자리와 비슷한 밝은 회색). 영상이 다 덮지 못한 곳을 채운다(이슈 #218). */
-    val Studio = Color(0xFFCAC8C3)
+    val Studio = Color(0xFFCDCBC7)
 }
 
 /** 시안의 그라데이션. 각도는 CSS 값을 옮겼다(크기는 화면에서 넘긴다). */

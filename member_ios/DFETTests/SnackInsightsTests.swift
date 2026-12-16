@@ -81,11 +81,10 @@ final class SnackInsightsTests: XCTestCase {
         let records = SnackInsights.moveRecords(logs: logs, sessions: sessions)
         // 가장 최근 느낌: 목은 '어려워요'(운동 목록), 스쿼트는 '쉬웠어요'(점심 스낵), 다리 늘리기·호흡은 '어려워요'(오후 스낵).
         XCTAssertEqual(SnackInsights.hardMoves(records, in: catalog).map(\.id), ["neck", "stretch", "breath"])
-        XCTAssertEqual(SnackInsights.untried(records, in: catalog).map(\.id), [])
-        // 운동 목록 기록만 있으면 다리 늘리기와 호흡은 아직 안 해 봤다.
+        // 운동 목록 기록만 있으면 다리 늘리기와 호흡은 아직 안 해 봐서 모은 동작(공개한 동작)에 없다.
         let early = SnackInsights.moveRecords(logs: logs.filter { $0.exerciseID != nil }, sessions: sessions)
         XCTAssertEqual(SnackInsights.hardMoves(early, in: catalog).map(\.id), ["neck", "squat"])
-        XCTAssertEqual(SnackInsights.untried(early, in: catalog).map(\.id), ["stretch", "breath"])
+        XCTAssertEqual(SnackInsights.collected(early, in: catalog).map(\.id), ["neck", "squat"])
     }
 
     func testMovedSecondsUseThePlayerLengthAndSkipUnknownOnes() {

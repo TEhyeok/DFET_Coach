@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 여는 시트). 가입 정보(남색 D-FET 무늬 카드), 정보 고치기, 운동 알림(켠 시간대),
+/// 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 여는 시트). 가입 정보(남색 DF 심볼 무늬 카드), 정보 고치기, 운동 알림(켠 시간대),
 /// 약관과 개인정보, 로그아웃, 회원 탈퇴.
 /// 검사 신청·결과는 결과 형식이 정해지면 더한다.
 struct MeView: View {
@@ -33,7 +33,7 @@ struct MeView: View {
                     .frame(maxWidth: .infinity, minHeight: 104, alignment: .bottomLeading)
                     .background(CardBack(sparse: true))
                     .overlay(alignment: .topTrailing) {
-                        DFLogo(size: 14).padding(16).accessibilityHidden(true)
+                        DFLogo(height: 20).padding(16).accessibilityHidden(true)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: DFRadius.tile))
 

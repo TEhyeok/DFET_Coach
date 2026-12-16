@@ -115,6 +115,8 @@ final class TodayPlannerTests: XCTestCase {
         XCTAssertEqual(model.week.map(\.done), [true, true, true, true, false, false, false])
         XCTAssertEqual(model.states.map(\.status), [.done, .now, .upcoming])
         XCTAssertEqual(model.focusedSlot, .lunch)
+        // 오후 스낵 카드는 16:00 알림 시각까지 잠겨 있고, 홈은 그때 다시 읽는다.
+        XCTAssertEqual(model.nextUnlock, DayKey.date("2027-03-18", at: ClockTime(hour: 16, minute: 0)))
         XCTAssertEqual(model.todayProgress, 1.0 / 3.0, accuracy: 0.001)
     }
 }

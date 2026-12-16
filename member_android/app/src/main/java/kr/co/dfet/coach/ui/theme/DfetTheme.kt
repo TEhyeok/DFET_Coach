@@ -2,11 +2,15 @@ package kr.co.dfet.coach.ui.theme
 
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,17 +27,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import kr.co.dfet.coach.ui.components.rememberPhoto
 
 /**
  * GetSet 시안(남색·검정 + 라임)의 색. iOS `DesignSystem/Theme.swift`와 같은 값이다.
@@ -139,21 +143,24 @@ fun LightStatusBarIcons() {
     }
 }
 
-/** "D-FET." 글자 로고(점은 라임). */
+/**
+ * 1번 로고: DF 심볼과 D-FET 글자. 작은 자리라 위아래 영문 문구는 뺀 파일([LOGO_MARK_FILE], 흰색)을 [color]로 물들인다.
+ * 사진처럼 백그라운드에서 읽으므로 자리는 로고 비율로 먼저 잡아 둔다. iOS `DFLogo`와 같다.
+ */
 @Composable
-fun DfLogo(size: Int = 22, color: Color = Color.White) {
-    Text(
-        buildAnnotatedString {
-            append("D-FET")
-            withStyle(SpanStyle(color = DfColor.Lime)) { append(".") }
-        },
-        color = color,
-        fontSize = size.sp,
-        fontWeight = FontWeight.Black,
-        letterSpacing = (-0.5).sp,
-        modifier = Modifier.semantics { contentDescription = "D-FET" },
-    )
+fun DfLogo(height: Dp = 22.dp, color: Color = Color.White) {
+    val logo = rememberPhoto(LOGO_MARK_FILE, 1024)
+    Box(Modifier.height(height).aspectRatio(LOGO_MARK_ASPECT).semantics { contentDescription = "D-FET" }) {
+        logo?.let {
+            Image(it, contentDescription = null, colorFilter = ColorFilter.tint(color), contentScale = ContentScale.Fit, modifier = Modifier.matchParentSize())
+        }
+    }
 }
+
+const val LOGO_MARK_FILE = "logo-mark.png"
+
+/** `logo-mark.png`의 가로/세로(869×220). */
+private const val LOGO_MARK_ASPECT = 869f / 220f
 
 /** 정보 칩(시간·난이도·부위·준비물·표시). [strong]은 시간처럼 먼저 볼 것. */
 @Composable

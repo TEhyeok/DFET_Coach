@@ -85,9 +85,9 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 
 /**
  * 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
- * 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 전체 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록). 검색어를 넣거나
- * 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 운동 기록 카드(이번 주 월~금, 운동한 횟수)와 '모아 둔 동작' 카드 셋
- * (즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작: 개수와 부채꼴 미리보기).
+ * 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 모은 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록). 목록·검색은
+ * 한 번이라도 해 본 동작만 보여 주고 안 한 동작은 팩의 뒷면 카드로만 남긴다. 검색어를 넣거나 즐겨찾기만 보면 운동팩을 숨긴다.
+ * 보관함은 운동 기록 카드(이번 주 월~금, 운동한 횟수)와 '모아 둔 동작' 카드 둘(즐겨찾기, 어려웠던 동작: 개수와 부채꼴 미리보기).
  * 동작 상세·팩 상세·보관함 목록은 같은 탭 안에서 열리고, 운동 기록은 [onRecords]로 탭 위에 연다. iOS `LibraryView`와 같다.
  */
 @Composable
@@ -179,13 +179,14 @@ private fun LibraryContent(
                     }
                 }
                 item {
-                    val title = if (state.filter.isActive) "찾은 동작 ${state.visible.size}" else "전체 동작 ${state.all.size}"
+                    val title = if (state.filter.isActive) "찾은 동작 ${state.visible.size}" else "모은 동작 ${state.collected.size}"
                     SubTitle(title, Modifier.padding(top = 28.dp))
                 }
                 item { Tabs(state.tab, onTab, Modifier.padding(top = 10.dp)) }
                 item { Chips(state.tab, state.filter, onFilter, Modifier.padding(top = 14.dp)) }
-                val message = state.loadError ?: when {
-                    state.visible.isNotEmpty() || state.all.isEmpty() -> null
+                val message = state.loadError ?: state.logsError?.takeIf { state.collected.isEmpty() } ?: when {
+                    state.visible.isNotEmpty() || !state.historyLoaded -> null
+                    state.collected.isEmpty() -> "아직 모은 동작이 없어요. 알림이 온 스낵을 하면 그 동작이 여기에 모여요."
                     state.filter.favoritesOnly -> "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."
                     else -> "조건에 맞는 동작이 없어요."
                 }
@@ -243,13 +244,13 @@ private fun LibraryContent(
     }
 }
 
-/** 라이브러리 소제목('운동팩', '전체 동작 44'). */
+/** 라이브러리 소제목('운동팩', '모은 동작 12'). */
 @Composable
 private fun SubTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, color = DfColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier.semantics { heading() })
 }
 
-/** 전체 동작 목록 한 줄: 사진(4:5), 이름, '1분 · 목·어깨', 하트. 줄을 누르면 동작 상세. iOS `MoveRow`와 같다. */
+/** 모은 동작 목록 한 줄: 사진(4:5), 이름, '1분 · 목·어깨', 하트. 줄을 누르면 동작 상세. iOS `MoveRow`와 같다. */
 @Composable
 private fun MoveRow(exercise: Exercise, isFavorite: Boolean, onOpen: () -> Unit, onFavorite: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -378,7 +379,7 @@ private fun StorageRecordsCard(days: List<SnackStats.Day>, doneCount: Int, onCli
 }
 
 /**
- * 보관함 '모아 둔 동작' 카드: 이름과 개수, 한 줄 설명, 오른쪽에 앞의 세 동작 부채꼴(아직 안 해 본 동작은 코드만 적은 뒷면).
+ * 보관함 '모아 둔 동작' 카드: 이름과 개수, 한 줄 설명, 오른쪽에 앞의 세 동작 사진 부채꼴.
  * 목록이 비면 부채꼴 자리를 비워 둔다. iOS `StorageCard`와 같다.
  */
 @Composable
@@ -410,15 +411,13 @@ private fun StorageCard(list: StorageList, exercises: List<Exercise>, onClick: (
         if (exercises.isEmpty()) {
             Spacer(Modifier.size(width = 104.dp, height = 100.dp))
         } else {
-            FannedCards(
-                exercises.take(3).map { if (list == StorageList.UNTRIED) FanFace.Back(it.code) else FanFace.Photo(it.id) },
-            )
+            FannedCards(exercises.take(3).map { FanFace.Photo(it.id) })
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
     }
 }
 
-/** 보관함 목록(즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작): 라이브러리와 같은 두 줄 카드. 누르면 동작 상세. */
+/** 보관함 목록(즐겨찾기, 어려웠던 동작): 라이브러리와 같은 두 줄 카드. 누르면 동작 상세. */
 @Composable
 private fun StorageListScreen(
     list: StorageList,

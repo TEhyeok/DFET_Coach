@@ -21,9 +21,9 @@ enum LibraryRoute: Hashable {
 }
 
 /// 회원 #5 라이브러리. 큰 제목 탭 '동작 · 보관함'.
-/// 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 전체 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록).
-/// 검색어를 넣거나 즐겨찾기만 보면 운동팩을 숨긴다. 보관함은 운동 기록 카드(이번 주 월~금, 운동한 횟수)와
-/// '모아 둔 동작' 카드 셋(즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작: 개수와 부채꼴 미리보기).
+/// 동작은 검색 → 운동팩 5개(모은 카드 부채꼴과 막대) → 모은 동작(부위별·상황별·시간별 칩, ㄱ~ㅎ 머리글 목록). 목록·검색은
+/// 한 번이라도 해 본 동작만 보여 주고 안 한 동작은 팩의 뒷면 카드로만 남긴다. 검색어를 넣거나 즐겨찾기만 보면 운동팩을 숨긴다.
+/// 보관함은 운동 기록 카드(이번 주 월~금, 운동한 횟수)와 '모아 둔 동작' 카드 둘(즐겨찾기, 어려웠던 동작: 개수와 부채꼴 미리보기).
 struct LibraryView: View {
     @State var model: LibraryModel
     /// 보관함의 '운동 기록'을 열 때마다 새로 만든다.
@@ -251,20 +251,26 @@ struct LibraryView: View {
         }
     }
 
-    // MARK: 전체 동작
+    // MARK: 모은 동작
 
-    /// 거르는 중이면 '찾은 동작 N', 아니면 '전체 동작 N'.
+    /// 거르는 중이면 '찾은 동작 N', 아니면 '모은 동작 N'(목록은 한 번이라도 해 본 동작만 보여 준다).
     private var listTitle: String {
-        model.filter.isActive ? "찾은 동작 \(model.visible.count)" : "전체 동작 \(model.all.count)"
+        model.filter.isActive ? "찾은 동작 \(model.visible.count)" : "모은 동작 \(model.collected.count)"
     }
 
-    /// 거른 동작을 ㄱ~ㅎ 머리글로 묶은 목록. 줄을 누르면 동작 상세, 하트는 바로 즐겨찾기.
+    /// 목록이 비었을 때: 아직 모은 동작이 없는지, 거른 결과가 없는지.
+    private var emptyListText: String {
+        if model.collected.isEmpty { return "아직 모은 동작이 없어요. 알림이 온 스낵을 하면 그 동작이 여기에 모여요." }
+        return model.filter.favoritesOnly ? "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요." : "조건에 맞는 동작이 없어요."
+    }
+
+    /// 모은 동작을 거른 뒤 ㄱ~ㅎ 머리글로 묶은 목록. 줄을 누르면 동작 상세, 하트는 바로 즐겨찾기.
     @ViewBuilder
     private var list: some View {
-        if let error = model.loadError {
+        if let error = model.loadError ?? (model.collected.isEmpty ? model.logsError : nil) {
             Text(error).font(.system(size: 14)).foregroundStyle(DFColor.mute).padding(.top, 14)
-        } else if model.visible.isEmpty, !model.all.isEmpty {
-            Text(model.filter.favoritesOnly ? "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요." : "조건에 맞는 동작이 없어요.")
+        } else if model.visible.isEmpty, model.historyLoaded {
+            Text(emptyListText)
                 .font(.system(size: 14))
                 .foregroundStyle(DFColor.mute)
                 .padding(.top, 14)
@@ -288,7 +294,7 @@ struct LibraryView: View {
 
     // MARK: 보관함
 
-    /// 운동 기록 카드(마친 기록 수), 그 아래 '모아 둔 동작' 카드 셋(동작 수).
+    /// 운동 기록 카드(마친 기록 수), 그 아래 '모아 둔 동작' 카드 둘(동작 수).
     private var storage: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let error = model.logsError {
@@ -316,7 +322,7 @@ struct LibraryView: View {
     }
 }
 
-/// 전체 동작 목록 한 줄: 사진(4:5), 이름, '1분 · 목·어깨', 하트. 줄을 누르면 동작 상세.
+/// 모은 동작 목록 한 줄: 사진(4:5), 이름, '1분 · 목·어깨', 하트. 줄을 누르면 동작 상세.
 private struct MoveRow: View {
     let exercise: Exercise
     let isFavorite: Bool
@@ -448,7 +454,7 @@ struct StorageRecordsCard: View {
     }
 }
 
-/// 보관함 '모아 둔 동작' 카드: 이름과 개수, 한 줄 설명, 오른쪽에 앞의 세 동작 부채꼴(아직 안 해 본 동작은 코드만 적은 뒷면).
+/// 보관함 '모아 둔 동작' 카드: 이름과 개수, 한 줄 설명, 오른쪽에 앞의 세 동작 사진 부채꼴.
 /// 목록이 비면 부채꼴 없이 둔다. Android `StorageCard`와 같다.
 struct StorageCard: View {
     let list: StorageList
@@ -479,9 +485,7 @@ struct StorageCard: View {
             if exercises.isEmpty {
                 Color.clear.frame(width: 104, height: 100)
             } else {
-                FannedCards(faces: exercises.prefix(3).map { exercise -> FannedCards.Face in
-                    list == .untried ? .back(code: exercise.code) : .photo(exercise.id)
-                })
+                FannedCards(exerciseIDs: exercises.prefix(3).map(\.id))
             }
             Image(systemName: "chevron.right")
                 .font(.system(size: 13, weight: .semibold))
@@ -496,7 +500,7 @@ struct StorageCard: View {
     }
 }
 
-/// 보관함 목록(즐겨찾기, 어려웠던 동작, 아직 안 해 본 동작): 라이브러리와 같은 두 줄 카드. 누르면 동작 상세.
+/// 보관함 목록(즐겨찾기, 어려웠던 동작): 라이브러리와 같은 두 줄 카드. 누르면 동작 상세.
 struct StorageListView: View {
     let list: StorageList
     let exercises: [Exercise]

@@ -39,6 +39,8 @@ data class TodayUiState(
     val programTitle: String? = null,
     /** 스낵 카드 넘기기에서 먼저 보여 줄 시간대: 지금 할 스낵(없으면 마지막 카드). */
     val focusedSlot: SnackSlot? = null,
+    /** 다음 예정 스낵이 열리는 순간(그 시간대 알림 시각). 예정 카드는 그때까지 동작을 가리고, 홈은 그때 다시 읽는다. */
+    val nextUnlock: Instant? = null,
     val loadError: String? = null,
 ) {
     val completedCount: Int get() = states.count { it.status == SlotStatus.DONE }
@@ -86,6 +88,7 @@ class TodayViewModel(
                         states = states,
                         week = SnackStats.week(key, doneDays),
                         focusedSlot = TodayPlanner.focusSlot(states),
+                        nextUnlock = TodayPlanner.nextAlarm(states, now)?.let { plan -> DayKey.instant(key, plan.time) },
                         loaded = true,
                         loadError = null,
                     )

@@ -72,6 +72,12 @@ struct TodayView: View {
                 RecordsView(model: records(day))
             }
             .task(id: [router.playerClosed, router.alarmSettingsClosed]) { await model.load() }
+            // 예정 스낵이 열리는 시각에 다시 읽어 카드를 연다.
+            .task(id: model.nextUnlock) {
+                guard let unlock = model.nextUnlock else { return }
+                try? await Task.sleep(for: .seconds(max(0, unlock.timeIntervalSinceNow) + 1))
+                if !Task.isCancelled { await model.load() }
+            }
             .refreshable { await model.load() }
             // 완료 화면의 '홈으로': 열어 둔 운동 기록을 닫는다.
             .onChange(of: router.homeRequests) { recordsDay = nil }
@@ -84,7 +90,7 @@ struct TodayView: View {
     /// 로고 줄. 내 정보는 탭 막대 오른쪽 원형 버튼으로 연다.
     private var header: some View {
         HStack {
-            DFLogo(size: 26, color: DFColor.ink)
+            DFLogo(height: 30, color: DFColor.ink)
             Spacer()
         }
         .frame(height: 44)
@@ -259,15 +265,17 @@ struct TodayView: View {
 }
 
 /// 시간대 스낵 카드 한 장: 회색 바탕 위쪽에 동작 사진 부채꼴, 아래 흰 카드에 시간대와 상태, 스낵 이름, 시간,
-/// 동작 이름, 시작 버튼.
+/// 동작 이름, 시작 버튼. 아직 시각이 안 된 스낵(예정)은 알림 시간까지 뒷면 카드와 여는 시각만 보이고 시작할 수 없다
+/// (CHJ 2026-12-16 결정). Android `SnackCard`와 같다.
 private struct SnackCard: View {
     let state: SlotState
     let start: () -> Void
 
     var body: some View {
         let routine = state.plan.routine
+        let locked = state.status == .upcoming
         VStack(spacing: 0) {
-            SnackFan(exerciseIDs: routine.moves.map(\.exercise.id))
+            SnackFan(exerciseIDs: routine.moves.map(\.exercise.id), hidden: locked)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("\(state.plan.slot.label) 스낵 · \(state.plan.time.text)")
@@ -276,7 +284,7 @@ private struct SnackCard: View {
                     Spacer(minLength: 0)
                     StatusChip(status: state.status)
                 }
-                Text(routine.title)
+                Text(locked ? "\(state.plan.time.text)에 열려요" : routine.title)
                     .font(.system(size: 22, weight: .black))
                     .kerning(-0.4)
                     .foregroundStyle(DFColor.ink)
@@ -290,15 +298,22 @@ private struct SnackCard: View {
                 Rectangle().fill(DFColor.line).frame(height: 1)
                     .padding(.top, 14)
                 // 카드마다 높이가 같게 두 줄 자리를 늘 잡는다.
-                Text(routine.moves.map(\.exercise.title).joined(separator: ", "))
+                Text(locked ? "알림 시간이 되면 어떤 동작인지 공개돼요." : routine.moves.map(\.exercise.title).joined(separator: ", "))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DFColor.mute)
                     .lineLimit(2, reservesSpace: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 12)
-                Button(state.status == .done ? "한 번 더 하기" : "바로 시작", action: start)
-                    .buttonStyle(PrimaryButtonStyle())
-                    .padding(.top, 12)
+                if locked {
+                    Button {} label: { Label("잠겨 있어요", systemImage: "lock.fill") }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .disabled(true)
+                        .padding(.top, 12)
+                } else {
+                    Button(state.status == .done ? "한 번 더 하기" : "바로 시작", action: start)
+                        .buttonStyle(PrimaryButtonStyle())
+                        .padding(.top, 12)
+                }
             }
             .padding(16)
             .background(Color.white, in: RoundedRectangle(cornerRadius: DFRadius.tile))
@@ -330,23 +345,26 @@ private struct StatusChip: View {
 }
 
 /// 스낵 동작 사진을 부채꼴로 편다(앞의 세 동작까지). 첫 동작이 가운데 맨 위, 다음 동작들은 양옆 뒤로 기운다.
-/// 동작 이름은 카드 아래 줄에 있어 읽어 주지 않는다.
+/// 동작 이름은 카드 아래 줄에 있어 읽어 주지 않는다. `hidden`이면 사진 대신 뒷면 카드(아직 안 열린 스낵).
 private struct SnackFan: View {
     let exerciseIDs: [String]
+    var hidden = false
 
     var body: some View {
         let ids = Array(exerciseIDs.prefix(3))
         ZStack {
             ForEach(Array(ids.enumerated()), id: \.offset) { index, id in
                 let spot = Self.spot(index, of: ids.count)
-                PhotoFill(name: DFPhoto.move(id))
-                    .frame(width: 88, height: 110)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white, lineWidth: 3))
-                    .shadow(color: DFColor.ink.opacity(0.12), radius: 8, x: 0, y: 4)
-                    .rotationEffect(.degrees(Double(8 * spot)))
-                    .offset(x: 60 * spot, y: 6 * abs(spot))
-                    .zIndex(Double(ids.count - index))
+                Group {
+                    if hidden { CardBack() } else { PhotoFill(name: DFPhoto.move(id)) }
+                }
+                .frame(width: 88, height: 110)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white, lineWidth: 3))
+                .shadow(color: DFColor.ink.opacity(0.12), radius: 8, x: 0, y: 4)
+                .rotationEffect(.degrees(Double(8 * spot)))
+                .offset(x: 60 * spot, y: 6 * abs(spot))
+                .zIndex(Double(ids.count - index))
             }
         }
         .frame(maxWidth: .infinity)

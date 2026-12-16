@@ -31,12 +31,25 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.weekdays.map(\.label), ["월", "화", "수", "목", "금"])
         XCTAssertEqual(model.weekdays.map(\.done), [true, true, true, false, false])
         XCTAssertEqual(model.weekdays.filter(\.isToday).map(\.key), ["2027-03-18"])
-        // 동작 목록 순서. 즐겨찾기는 미리보기 저장소의 기본 둘.
-        XCTAssertEqual(model.exercises(in: .favorites).map(\.id), ["chair-squat", "wall-push-up"])
+        // 동작 목록 순서. 미리보기 저장소의 기본 즐겨찾기 둘 가운데 안 해 본 벽 짚고 팔굽혀펴기는 공개하지 않는다.
+        XCTAssertEqual(model.exercises(in: .favorites).map(\.id), ["chair-squat"])
         // 마지막 느낌이 '어려워요'인 스낵의 네 동작. 의자 스쿼트는 '적당해요'.
         XCTAssertEqual(model.exercises(in: .hard).map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"])
-        XCTAssertEqual(model.exercises(in: .untried).count, model.all.count - 5)
-        XCTAssertFalse(model.exercises(in: .untried).contains { $0.id == "chair-squat" })
+    }
+
+    func testListAndSearchShowOnlyTheMovesDoneSoFar() async throws {
+        let model = LibraryModel(repository: try await repository(), clock: { [noon] in noon })
+        XCTAssertFalse(model.historyLoaded)
+        await model.load()
+        XCTAssertTrue(model.historyLoaded)
+        // 목록 순서(몸 깨우기 동작, 의자에서 일어나 앉기, 길게 내쉬기). 건너뛴 점심 스낵의 동작은 없다.
+        XCTAssertEqual(model.visible.map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "chair-squat", "long-exhale"])
+        XCTAssertEqual(model.sections.flatMap(\.exercises).count, 5)
+        // 안 해 본 동작은 이름으로 찾아도, 즐겨찾기여도 나오지 않는다.
+        model.filter.query = "스쿼트"
+        XCTAssertEqual(model.visible.map(\.id), [])
+        model.filter = LibraryFilter(favoritesOnly: true)
+        XCTAssertEqual(model.visible.map(\.id), ["chair-squat"])
     }
 
     func testPacksShowTheCollectedCardsInCatalogOrder() async throws {
@@ -49,8 +62,6 @@ final class StorageAndAnalysisTests: XCTestCase {
         }
         // 몸 깨우기·스트레칭·하체 근력·상체·몸통 근력·걷기·호흡 순서.
         XCTAssertEqual(perPack, [["shoulder-roll", "arm-circle", "ankle-circle"], [], ["chair-squat"], [], ["long-exhale"]])
-        // 전체 동작 목록은 머리글로 묶어도 빠지는 동작이 없다.
-        XCTAssertEqual(model.sections.flatMap(\.exercises).count, model.all.count)
     }
 
     func testMoveDetailShowsMyRecordAndThisWeeksLevel() async throws {

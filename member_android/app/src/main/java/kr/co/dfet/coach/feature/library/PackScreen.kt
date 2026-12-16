@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -43,8 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kr.co.dfet.coach.domain.BodyPart
@@ -63,9 +66,11 @@ import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.rememberPhoto
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
+import kotlin.math.roundToInt
 
 /**
  * 라이브러리 운동팩 카드: 이름과 동작 수, 한 줄 설명, 모은 비율 막대, 오른쪽에 모은 동작 사진 카드 부채꼴.
@@ -105,21 +110,18 @@ fun PackCard(pack: ExercisePack, total: Int, collected: List<String>, onClick: (
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        FannedCards(if (collected.isEmpty()) List(3) { FanFace.Back(null) } else collected.take(3).map { FanFace.Photo(it) })
+        FannedCards(if (collected.isEmpty()) List(3) { FanFace.Back } else collected.take(3).map { FanFace.Photo(it) })
     }
 }
 
-/** 부채꼴 카드 한 장: 동작 사진, 또는 뒷면(코드를 적으면 맨 위 카드에 물음표). iOS `FannedCards.Face`와 같다. */
+/** 부채꼴 카드 한 장: 동작 사진, 또는 뒷면. iOS `FannedCards.Face`와 같다. */
 sealed interface FanFace {
     data class Photo(val exerciseId: String) : FanFace
 
-    data class Back(val code: String?) : FanFace
+    data object Back : FanFace
 }
 
-/**
- * 팩 카드와 보관함 카드 오른쪽: 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위).
- * 뒷면에 코드를 적으면 맨 위 카드에 물음표를 둔다(보관함 '아직 안 해 본 동작'). iOS `FannedCards`와 같다.
- */
+/** 팩 카드와 보관함 카드 오른쪽: 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위). iOS `FannedCards`와 같다. */
 @Composable
 fun FannedCards(faces: List<FanFace>) {
     val count = faces.size
@@ -140,28 +142,7 @@ fun FannedCards(faces: List<FanFace>) {
                 when (face) {
                     is FanFace.Photo ->
                         PhotoFill(DfPhoto.move(face.exerciseId), Modifier.matchParentSize(), alignment = Alignment.TopCenter, maxSidePx = 240)
-                    is FanFace.Back -> {
-                        CardBack(Modifier.matchParentSize())
-                        if (face.code != null) {
-                            // 팩 상세의 뒷면 카드와 같은 모양을 작게: 왼쪽 위 코드, 맨 위 카드만 가운데 물음표.
-                            if (index == count - 1) {
-                                Text(
-                                    "?",
-                                    color = Color.White.copy(alpha = 0.3f),
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.align(Alignment.Center),
-                                )
-                            }
-                            Text(
-                                face.code,
-                                color = Color.White.copy(alpha = 0.6f),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
-                            )
-                        }
-                    }
+                    FanFace.Back -> CardBack(Modifier.matchParentSize())
                 }
             }
         }
@@ -169,30 +150,41 @@ fun FannedCards(faces: List<FanFace>) {
 }
 
 /**
- * 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 D-FET 무늬. 넓은 카드(내 정보)는 [sparse]로 글자 사이를 넓혀
- * 가로를 채우고, 위에 올린 이름이 묻히지 않게 한다. iOS `CardBack`과 같다.
+ * 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 DF 심볼(1번 로고의 심볼, [CARD_BACK_SYMBOL]) 무늬. 줄마다 반 칸씩 엇갈린다.
+ * 넓은 카드(내 정보)는 [sparse]로 심볼을 키우고 사이를 넓혀 위에 올린 이름이 묻히지 않게 한다. iOS `CardBack`과 같다.
  */
 @Composable
 fun CardBack(modifier: Modifier = Modifier, sparse: Boolean = false) {
-    Box(modifier.background(DfColor.Navy).clipToBounds().clearAndSetSemantics {}) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-            modifier = Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).padding(top = 4.dp),
-        ) {
-            repeat(18) { row ->
-                Text(
-                    if (sparse) "D-FET ·           ".repeat(8) else "D-FET   ".repeat(6),
-                    color = Color.White.copy(alpha = 0.07f),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.offset(x = if (row % 2 == 0) (-6).dp else if (sparse) (-40).dp else (-26).dp),
-                )
+    val symbol = rememberPhoto(CARD_BACK_SYMBOL, 256)
+    Box(
+        modifier.background(DfColor.Navy).clipToBounds().clearAndSetSemantics {}.drawBehind {
+            val mark = symbol ?: return@drawBehind
+            val height = (if (sparse) 22.dp else 14.dp).toPx()
+            val markSize = IntSize((height * mark.width / mark.height).roundToInt(), height.roundToInt())
+            val stepX = (if (sparse) 56.dp else 26.dp).toPx()
+            val stepY = (if (sparse) 30.dp else 22.dp).toPx()
+            var y = 4.dp.toPx()
+            var row = 0
+            while (y < size.height) {
+                var x = (-6).dp.toPx() + if (row % 2 == 0) 0f else stepX / 2
+                while (x < size.width) {
+                    drawImage(
+                        mark,
+                        dstOffset = IntOffset(x.roundToInt(), y.roundToInt()),
+                        dstSize = markSize,
+                        alpha = 0.07f,
+                        filterQuality = FilterQuality.Medium,
+                    )
+                    x += stepX
+                }
+                y += stepY
+                row++
             }
-        }
-    }
+        },
+    )
 }
+
+const val CARD_BACK_SYMBOL = "logo-symbol.png"
 
 /**
  * 가는 진행 막대(기본은 밝은 화면의 남색 5dp, 분석은 어두운 화면 색과 8dp). 하나라도 모았으면 10dp는 채운다.
@@ -284,7 +276,7 @@ fun PackScreen(
             if (shown.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        "아직 모은 카드가 없어요. 동작을 한 번 하면 사진 카드로 바뀌어요.",
+                        "아직 모은 카드가 없어요. 알림이 온 스낵에서 동작을 하면 사진 카드로 바뀌어요.",
                         color = DfColor.Mute,
                         fontSize = 15.sp,
                         modifier = Modifier.fillMaxWidth().background(Color.White, DfShape.Card).padding(16.dp),
@@ -300,7 +292,8 @@ fun PackScreen(
 
 /**
  * 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 물음표만.
- * 뒷면만 보고는 무슨 동작인지 모르게 하고(CHJ 의견), 눌러서 상세를 여는 건 모은 카드와 같다. iOS `CollectionCard`와 같다.
+ * 뒷면만 보고는 무슨 동작인지 모르게 하고, 눌러도 열리지 않는다(안 한 동작은 공개하지 않는다, CHJ 2026-12-16).
+ * iOS `CollectionCard`와 같다.
  */
 @Composable
 private fun CollectionCard(exercise: Exercise, collected: Boolean, onClick: () -> Unit) {
@@ -314,7 +307,7 @@ private fun CollectionCard(exercise: Exercise, collected: Boolean, onClick: () -
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (collected) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .clearAndSetSemantics { contentDescription = description },
     ) {
         if (!collected) CardBack(Modifier.matchParentSize())

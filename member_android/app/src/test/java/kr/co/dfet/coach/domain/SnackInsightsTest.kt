@@ -77,11 +77,10 @@ class SnackInsightsTest {
         val records = SnackInsights.moveRecords(logs, sessions)
         // 가장 최근 느낌: 목은 '어려워요'(운동 목록), 스쿼트는 '쉬웠어요'(점심 스낵), 다리 늘리기·호흡은 '어려워요'(오후 스낵).
         assertEquals(listOf("neck", "stretch", "breath"), SnackInsights.hardMoves(records, catalog).map { it.id })
-        assertEquals(emptyList<String>(), SnackInsights.untried(records, catalog).map { it.id })
-        // 운동 목록 기록만 있으면 다리 늘리기와 호흡은 아직 안 해 봤다.
+        // 운동 목록 기록만 있으면 다리 늘리기와 호흡은 아직 안 해 봐서 모은 동작(공개한 동작)에 없다.
         val early = SnackInsights.moveRecords(logs.filter { it.exerciseId != null }, sessions)
         assertEquals(listOf("neck", "squat"), SnackInsights.hardMoves(early, catalog).map { it.id })
-        assertEquals(listOf("stretch", "breath"), SnackInsights.untried(early, catalog).map { it.id })
+        assertEquals(listOf("neck", "squat"), SnackInsights.collected(early, catalog).map { it.id })
     }
 
     @Test

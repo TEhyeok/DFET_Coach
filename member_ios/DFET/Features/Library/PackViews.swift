@@ -47,23 +47,18 @@ struct PackCard: View {
     }
 }
 
-/// 팩 카드와 보관함 카드 오른쪽: 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위).
-/// 뒷면에 코드를 적으면 맨 위 카드에 물음표를 둔다(보관함 '아직 안 해 본 동작'). Android `FannedCards`와 같다.
+/// 팩 카드와 보관함 카드 오른쪽: 카드를 부채꼴로 겹친다(최대 3장, 마지막이 맨 위). Android `FannedCards`와 같다.
 struct FannedCards: View {
     enum Face: Hashable {
         case photo(String)
-        case back(code: String?)
+        case back
     }
 
     let faces: [Face]
 
-    /// 팩 카드: 모은 동작 사진, 하나도 없으면 뒷면 카드 셋.
+    /// 모은 동작 사진, 하나도 없으면 뒷면 카드 셋.
     init(exerciseIDs: [String]) {
-        faces = exerciseIDs.isEmpty ? Array(repeating: .back(code: nil), count: 3) : exerciseIDs.map { .photo($0) }
-    }
-
-    init(faces: [Face]) {
-        self.faces = faces
+        faces = exerciseIDs.isEmpty ? Array(repeating: .back, count: 3) : exerciseIDs.map { .photo($0) }
     }
 
     var body: some View {
@@ -74,12 +69,8 @@ struct FannedCards: View {
                     switch face {
                     case .photo(let id):
                         PhotoFill(name: DFPhoto.move(id), alignment: .top)
-                    case .back(let code):
-                        CardBack().overlay {
-                            if let code {
-                                codedBack(code, isTop: index == count - 1)
-                            }
-                        }
+                    case .back:
+                        CardBack()
                     }
                 }
                 .frame(width: 60, height: 75)
@@ -94,24 +85,6 @@ struct FannedCards: View {
         .accessibilityHidden(true)
     }
 
-    /// 뒷면 왼쪽 위에 코드, 맨 위 카드에만 가운데 물음표(팩 상세의 뒷면 카드와 같은 모양을 작게).
-    private func codedBack(_ code: String, isTop: Bool) -> some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear
-            if isTop {
-                Text("?")
-                    .font(.system(size: 20, weight: .heavy))
-                    .foregroundStyle(Color.white.opacity(0.3))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            Text(code)
-                .font(.system(size: 9, weight: .heavy))
-                .monospacedDigit()
-                .foregroundStyle(Color.white.opacity(0.6))
-                .padding(6)
-        }
-    }
-
     /// 한 장이면 살짝 기울이고, 여러 장이면 -10도에서 8도까지 고르게 편다.
     static func angle(_ index: Int, of count: Int) -> Double {
         count == 1 ? 4 : -10 + 18 * Double(index) / Double(count - 1)
@@ -122,24 +95,36 @@ struct FannedCards: View {
     }
 }
 
-/// 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 D-FET 무늬. 넓은 카드(내 정보)는 `sparse`로 글자 사이를 넓혀
-/// 가로를 채우고, 위에 올린 이름이 묻히지 않게 한다.
+/// 아직 모으지 않은 카드의 뒷면: 남색 바탕에 흐린 DF 심볼(1번 로고의 심볼, `logo-symbol.png`) 무늬. 줄마다 반 칸씩 엇갈린다.
+/// 넓은 카드(내 정보)는 `sparse`로 심볼을 키우고 사이를 넓혀 위에 올린 이름이 묻히지 않게 한다. Android `CardBack`과 같다.
 struct CardBack: View {
+    static let symbolFile = "logo-symbol.png"
+
     var sparse = false
 
     var body: some View {
         DFColor.navy
-            .overlay(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 7) {
-                    ForEach(0..<18, id: \.self) { row in
-                        Text(sparse ? String(repeating: "D-FET ·           ", count: 8) : String(repeating: "D-FET   ", count: 6))
-                            .font(.system(size: 10, weight: .heavy))
-                            .foregroundStyle(Color.white.opacity(0.07))
-                            .fixedSize()
-                            .offset(x: row.isMultiple(of: 2) ? -6 : sparse ? -40 : -26)
+            .overlay {
+                if let symbol = DFPhoto.image(Self.symbolFile) {
+                    Canvas { context, size in
+                        let height: CGFloat = sparse ? 22 : 14
+                        let width = height * symbol.size.width / max(symbol.size.height, 1)
+                        let step = sparse ? CGSize(width: 56, height: 30) : CGSize(width: 26, height: 22)
+                        let mark = context.resolve(Image(uiImage: symbol))
+                        context.opacity = 0.07
+                        var y: CGFloat = 4
+                        var row = 0
+                        while y < size.height {
+                            var x = row.isMultiple(of: 2) ? -6 : -6 + step.width / 2
+                            while x < size.width {
+                                context.draw(mark, in: CGRect(x: x, y: y, width: width, height: height))
+                                x += step.width
+                            }
+                            y += step.height
+                            row += 1
+                        }
                     }
                 }
-                .padding(.top, 4)
             }
             .clipped()
             .accessibilityHidden(true)
@@ -175,7 +160,7 @@ struct DFProgressBar: View {
     }
 }
 
-/// 팩 상세: 팩 이름과 모은 비율, '모은 카드만' 스위치, 3열 수집 카드. 카드를 누르면 동작 상세.
+/// 팩 상세: 팩 이름과 모은 비율, '모은 카드만' 스위치, 3열 수집 카드. 모은 카드를 누르면 동작 상세.
 struct PackView: View {
     let pack: ExercisePack
     /// 이 팩의 동작(동작 목록 순서).
@@ -214,7 +199,7 @@ struct PackView: View {
                 DFProgressBar(value: collectedCount, total: exercises.count, track: DFColor.border, tip: true)
                     .padding(.top, 10)
                 if shown.isEmpty {
-                    Text("아직 모은 카드가 없어요. 동작을 한 번 하면 사진 카드로 바뀌어요.")
+                    Text("아직 모은 카드가 없어요. 알림이 온 스낵에서 동작을 하면 사진 카드로 바뀌어요.")
                         .font(.system(size: 15))
                         .foregroundStyle(DFColor.mute)
                         .padding(16)
@@ -224,10 +209,15 @@ struct PackView: View {
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                     ForEach(shown) { exercise in
-                        NavigationLink(value: LibraryRoute.exercise(exercise)) {
-                            CollectionCard(exercise: exercise, collected: collected.contains(exercise.id))
+                        // 뒷면 카드는 눌러도 열지 않는다(안 한 동작은 공개하지 않는다).
+                        if collected.contains(exercise.id) {
+                            NavigationLink(value: LibraryRoute.exercise(exercise)) {
+                                CollectionCard(exercise: exercise, collected: true)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            CollectionCard(exercise: exercise, collected: false)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.top, 20)
@@ -242,7 +232,7 @@ struct PackView: View {
 }
 
 /// 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 물음표만.
-/// 뒷면만 보고는 무슨 동작인지 모르게 하고(CHJ 의견), 눌러서 상세를 여는 건 모은 카드와 같다.
+/// 뒷면만 보고는 무슨 동작인지 모르게 하고, 눌러도 열리지 않는다(안 한 동작은 공개하지 않는다, CHJ 2026-12-16).
 struct CollectionCard: View {
     let exercise: Exercise
     let collected: Bool
@@ -295,7 +285,7 @@ struct CollectionCard: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(collected ? .isButton : [])
     }
 
     /// 뒷면은 읽어 줄 때도 이름을 빼고 코드만.

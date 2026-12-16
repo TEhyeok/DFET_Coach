@@ -91,16 +91,24 @@ extension Color {
     }
 }
 
-/// "D-FET." 글자 로고(점은 라임).
+/// 1번 로고: DF 심볼과 D-FET 글자. 작은 자리라 위아래 영문 문구는 뺀 파일(`logo-mark.png`, 흰색)을 `color`로 물들인다.
+/// Android `DfLogo`와 같다.
 struct DFLogo: View {
-    var size: CGFloat = 22
+    static let fileName = "logo-mark.png"
+
+    var height: CGFloat = 22
     var color: Color = .white
 
     var body: some View {
-        (Text("D-FET").foregroundStyle(color) + Text(".").foregroundStyle(DFColor.lime))
-            .font(.system(size: size, weight: .black))
-            .kerning(-0.5)
-            .accessibilityLabel("D-FET")
+        if let image = DFPhoto.image(Self.fileName) {
+            Image(uiImage: image)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(color)
+                .frame(height: height)
+                .accessibilityLabel("D-FET")
+        }
     }
 }
 

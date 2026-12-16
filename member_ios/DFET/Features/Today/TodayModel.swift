@@ -18,6 +18,8 @@ final class TodayModel {
     private(set) var programTitle: String?
     /// 스낵 카드 넘기기에서 먼저 보여 줄 시간대: 지금 할 스낵(없으면 마지막 카드).
     private(set) var focusedSlot: SnackSlot?
+    /// 다음 예정 스낵이 열리는 순간(그 시간대 알림 시각). 예정 카드는 그때까지 동작을 가리고, 홈은 그때 다시 읽는다.
+    private(set) var nextUnlock: Date?
 
     private let repository: any SnackRepository
     private let alarmSettings: any AlarmSettingsStore
@@ -51,6 +53,7 @@ final class TodayModel {
             states = TodayPlanner.states(plans: try await plans, logs: logs.filter { $0.date == key }, now: now)
             week = SnackStats.week(todayKey: key, doneDays: SnackStats.doneDays(logs))
             focusedSlot = TodayPlanner.focusSlot(in: states)
+            nextUnlock = TodayPlanner.nextAlarm(in: states, now: now).map { DayKey.date(key, at: $0.time) }
             loadError = nil
             loaded = true
         } catch {

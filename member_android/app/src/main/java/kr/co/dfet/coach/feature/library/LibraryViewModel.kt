@@ -33,11 +33,13 @@ enum class LibrarySection(val title: String) {
     STORAGE("보관함"),
 }
 
-/** 보관함의 동작 목록. [summary]는 보관함 카드의 한 줄 설명, [emptyText]는 목록이 비었을 때. */
+/**
+ * 보관함의 동작 목록. [summary]는 보관함 카드의 한 줄 설명, [emptyText]는 목록이 비었을 때.
+ * 안 한 동작은 공개하지 않으므로 '아직 안 해 본 동작' 목록은 두지 않는다.
+ */
 enum class StorageList(val title: String, val summary: String, val emptyText: String) {
     FAVORITES("즐겨찾기", "하트를 누른 동작", "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."),
     HARD("어려웠던 동작", "최근에 '어려워요'를 고른 동작", "최근에 '어려워요'를 고른 동작이 없어요."),
-    UNTRIED("아직 안 해 본 동작", "해 보면 카드가 모여요", "모든 동작을 한 번씩 해 봤어요."),
 }
 
 data class LibraryUiState(
@@ -59,10 +61,13 @@ data class LibraryUiState(
     /** 기록 전체([SnackInsights.HISTORY_START]부터 오늘까지). */
     val logs: List<SnackLog> = emptyList(),
     val logsError: String? = null,
+    /** 기록을 한 번이라도 다 읽었는지. 그 전에는 '아직 모은 동작이 없어요'를 띄우지 않는다. */
+    val historyLoaded: Boolean = false,
     /** 오늘 스낵에서 동작마다 하는 단계(동작 상세가 처음 고를 단계). */
     val plannedLevels: Map<String, Int> = emptyMap(),
 ) {
-    val visible: List<Exercise> get() = filter.apply(all, favorites)
+    /** 동작 목록·찾기·즐겨찾기에 보이는 동작(거른 결과). 모은 동작 안에서만 거른다. */
+    val visible: List<Exercise> get() = filter.apply(collected, favorites)
 
     /** 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록). */
     val doneCount: Int get() = logs.count { it.completed }
@@ -70,10 +75,15 @@ data class LibraryUiState(
     /** 보관함 '운동 기록' 카드의 이번 주 월~금(운동한 날 표시). */
     fun weekdays(todayKey: String): List<SnackStats.Day> = SnackStats.week(todayKey, SnackStats.doneDays(logs)).take(5)
 
-    /** 모은 카드: 한 번이라도 마친 동작(스낵 안에서 한 동작도 든다). */
-    val collectedIds: Set<String> get() = SnackInsights.collected(SnackInsights.moveRecords(logs, sessions), all).map { it.id }.toSet()
+    /**
+     * 모은 동작(동작 목록 순서): 한 번이라도 마친 동작(알림 온 스낵 안에서 한 동작도 든다). 라이브러리는 이 동작만 공개하고,
+     * 안 한 동작은 운동팩의 뒷면 카드로만 남긴다(CHJ 2026-12-16).
+     */
+    val collected: List<Exercise> get() = SnackInsights.collected(SnackInsights.moveRecords(logs, sessions), all)
 
-    /** 전체 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것. */
+    val collectedIds: Set<String> get() = collected.map { it.id }.toSet()
+
+    /** 모은 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것. */
     val sections: List<LibraryIndex.Section> get() = LibraryIndex.sections(visible)
 
     /** 동작 상세의 내 기록(처음·마지막 한 날, 한 횟수, 최근 느낌). 안 해 본 동작이면 null. */
@@ -82,11 +92,10 @@ data class LibraryUiState(
     /** 동작 상세가 처음 고를 단계: 이번 주 스낵의 단계, 없으면 1단계. */
     fun startLevel(exercise: Exercise): Int? = MoveDetail.startLevel(exercise, plannedLevels[exercise.id])
 
-    /** 보관함 목록(동작 목록 순서). */
+    /** 보관함 목록(동작 목록 순서). 즐겨찾기도 모은 동작만. */
     fun exercises(list: StorageList): List<Exercise> = when (list) {
-        StorageList.FAVORITES -> all.filter { it.id in favorites }
+        StorageList.FAVORITES -> collected.filter { it.id in favorites }
         StorageList.HARD -> SnackInsights.hardMoves(SnackInsights.moveRecords(logs, sessions), all)
-        StorageList.UNTRIED -> SnackInsights.untried(SnackInsights.moveRecords(logs, sessions), all)
     }
 }
 
@@ -127,7 +136,7 @@ class LibraryViewModel(
                     sessions.await() to logs.await()
                 }
             }.onSuccess { (sessions, logs) ->
-                _state.update { it.copy(sessions = sessions, logs = logs, logsError = null) }
+                _state.update { it.copy(sessions = sessions, logs = logs, logsError = null, historyLoaded = true) }
             }.onFailure {
                 _state.update { it.copy(logsError = "기록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.") }
             }

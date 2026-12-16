@@ -84,8 +84,14 @@ final class LibraryFilterTests: XCTestCase {
     }
 
     @MainActor
-    func testLibraryModelTabSwitchClearsChips() async {
-        let model = LibraryModel(repository: PreviewSnackRepository())
+    func testLibraryModelTabSwitchClearsChips() async throws {
+        // 목록은 해 본 동작만 보여 주므로 맨몸 스쿼트와 의자에서 일어나 앉기를 한 번씩 한 기록을 둔다.
+        let repository = PreviewSnackRepository(seedDays: { _ in false })
+        for (index, id) in ["squat", "chair-squat"].enumerated() {
+            try await repository.save(SnackLog(date: DayKey.string(from: Date()), slot: nil, exerciseID: id, completed: true,
+                                               source: .library, entryID: "entry-\(index)"))
+        }
+        let model = LibraryModel(repository: repository)
         await model.load()
         model.filter.bodyPart = .lowerBody
         model.filter.query = "스쿼트"

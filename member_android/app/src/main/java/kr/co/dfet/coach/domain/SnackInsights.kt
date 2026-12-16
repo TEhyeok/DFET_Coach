@@ -70,10 +70,6 @@ object SnackInsights {
     fun hardMoves(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
         catalog.filter { records[it.id]?.recentFeelings?.firstOrNull() == Feeling.HARD }
 
-    /** 보관함 '아직 안 해 본 동작'(목록 순서). */
-    fun untried(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
-        catalog.filter { it.id !in records }
-
     /**
      * 기록 하나의 움직인 시간(초): 시간대 스낵은 플레이어와 같은 길이(동작 초 + 동작 사이 쉬는 초),
      * 운동 목록 기록은 그 운동 길이. 실제 걸린 시간은 남기지 않아 계획된 길이다. 모르는 스낵·운동은 0.

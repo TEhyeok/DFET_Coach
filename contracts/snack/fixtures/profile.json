@@ -3,7 +3,7 @@
   "name": "테스트 회원",
   "birthYear": 2004,
   "affiliation": "student",
-  "termsVersion": "draft-2",
+  "termsVersion": "draft-3",
   "privacyVersion": "draft-3",
   "optionalInfoVersion": "draft-2",
   "alarmOptIn": true

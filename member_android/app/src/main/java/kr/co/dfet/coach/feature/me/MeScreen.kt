@@ -193,7 +193,7 @@ private fun MeMain(
     }
 }
 
-/** 내 정보 첫 화면의 줄들(남색 D-FET 무늬 가입 정보 카드, 메뉴, 안내, 가운데 회원 탈퇴). */
+/** 내 정보 첫 화면의 줄들(남색 DF 심볼 무늬 가입 정보 카드, 메뉴, 안내, 가운데 회원 탈퇴). */
 @Composable
 private fun MeMainRows(
     profile: MemberProfile,
@@ -207,7 +207,7 @@ private fun MeMainRows(
 ) {
     Box(Modifier.fillMaxWidth().heightIn(min = 104.dp).clip(DfShape.Tile)) {
         CardBack(Modifier.matchParentSize(), sparse = true)
-        Box(Modifier.align(Alignment.TopEnd).padding(16.dp).clearAndSetSemantics {}) { DfLogo(size = 14) }
+        Box(Modifier.align(Alignment.TopEnd).padding(16.dp).clearAndSetSemantics {}) { DfLogo(height = 20.dp) }
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.align(Alignment.BottomStart).padding(20.dp),

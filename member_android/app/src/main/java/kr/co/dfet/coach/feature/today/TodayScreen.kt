@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +56,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kr.co.dfet.coach.domain.BodyPart
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.Difficulty
@@ -68,6 +72,7 @@ import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.domain.TodayPlanner
+import kr.co.dfet.coach.feature.library.CardBack
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfColor
@@ -75,6 +80,8 @@ import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.InkButton
+import java.time.Duration
+import java.time.Instant
 import kotlin.math.abs
 
 /**
@@ -91,6 +98,15 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // 예정 스낵이 열리는 시각에 다시 읽어 카드를 연다. 화면이 꺼진 사이에 그 시각이 지났으면 앱으로 돌아올 때 읽는다.
+    LaunchedEffect(state.nextUnlock) {
+        val unlock = state.nextUnlock ?: return@LaunchedEffect
+        delay(Duration.between(Instant.now(), unlock).toMillis().coerceAtLeast(0) + 1_000)
+        viewModel.load()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (state.nextUnlock?.isAfter(Instant.now()) == false) viewModel.load()
+    }
     TodayContent(state, onStart, onAlarmSettings, onDay, onLibrary, modifier)
 }
 
@@ -116,7 +132,7 @@ private fun TodayContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(start = 24.dp, end = 12.dp),
         ) {
-            DfLogo(size = 26, color = DfColor.Ink)
+            DfLogo(height = 30.dp, color = DfColor.Ink)
         }
         WeekStrip(state, onDay, Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp))
         Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(DfColor.Line))
@@ -284,11 +300,13 @@ private fun PageDots(count: Int, current: Int) {
 
 /**
  * 시간대 스낵 카드 한 장: 회색 바탕 위쪽에 동작 사진 부채꼴, 아래 흰 카드에 시간대와 상태, 스낵 이름, 시간,
- * 동작 이름, 시작 버튼.
+ * 동작 이름, 시작 버튼. 아직 시각이 안 된 스낵(예정)은 알림 시간까지 뒷면 카드와 여는 시각만 보이고 시작할 수 없다
+ * (CHJ 2026-12-16 결정). iOS `SnackCard`와 같다.
  */
 @Composable
 private fun SnackCard(state: SlotState, onStart: () -> Unit) {
     val routine = state.plan.routine
+    val locked = state.status == SlotStatus.UPCOMING
     Column(
         Modifier
             .fillMaxWidth()
@@ -296,7 +314,7 @@ private fun SnackCard(state: SlotState, onStart: () -> Unit) {
             .border(1.dp, DfColor.Line, DfShape.Hero)
             .padding(16.dp),
     ) {
-        SnackFan(routine.moves.map { it.exercise.id })
+        SnackFan(routine.moves.map { it.exercise.id }, hidden = locked)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -313,7 +331,8 @@ private fun SnackCard(state: SlotState, onStart: () -> Unit) {
                 StatusChip(state.status)
             }
             Text(
-                routine.title, color = DfColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Black,
+                if (locked) "${state.plan.time.text}에 열려요" else routine.title,
+                color = DfColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Black,
                 letterSpacing = (-0.4).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 10.dp),
             )
@@ -325,16 +344,21 @@ private fun SnackCard(state: SlotState, onStart: () -> Unit) {
             Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(1.dp).background(DfColor.Line))
             // 카드마다 높이가 같게 두 줄 자리를 늘 잡는다.
             Text(
-                routine.moves.joinToString(", ") { it.exercise.title },
+                if (locked) "알림 시간이 되면 어떤 동작인지 공개돼요." else routine.moves.joinToString(", ") { it.exercise.title },
                 color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
             )
-            InkButton(onClick = onStart, modifier = Modifier.padding(top = 12.dp)) {
-                Text(
-                    if (state.status == SlotStatus.DONE) "한 번 더 하기" else "바로 시작",
-                    fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                )
+            InkButton(onClick = onStart, enabled = !locked, modifier = Modifier.padding(top = 12.dp)) {
+                if (locked) {
+                    Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(18.dp).align(Alignment.CenterVertically))
+                    Text("잠겨 있어요", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                } else {
+                    Text(
+                        if (state.status == SlotStatus.DONE) "한 번 더 하기" else "바로 시작",
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
@@ -362,10 +386,10 @@ private fun StatusChip(status: SlotStatus) {
 
 /**
  * 스낵 동작 사진을 부채꼴로 편다(앞의 세 동작까지). 첫 동작이 가운데 맨 위, 다음 동작들은 양옆 뒤로 기운다.
- * 동작 이름은 카드 아래 줄에 있어 읽어 주지 않는다. iOS `SnackFan`과 같다.
+ * 동작 이름은 카드 아래 줄에 있어 읽어 주지 않는다. [hidden]이면 사진 대신 뒷면 카드(아직 안 열린 스낵). iOS `SnackFan`과 같다.
  */
 @Composable
-private fun SnackFan(exerciseIds: List<String>) {
+private fun SnackFan(exerciseIds: List<String>, hidden: Boolean = false) {
     val ids = exerciseIds.take(3)
     Box(Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         ids.forEachIndexed { index, id ->
@@ -385,7 +409,7 @@ private fun SnackFan(exerciseIds: List<String>) {
                     .shadow(8.dp, shape, ambientColor = DfColor.Ink.copy(alpha = 0.3f), spotColor = DfColor.Ink.copy(alpha = 0.3f))
                     .border(3.dp, Color.White, shape),
             ) {
-                PhotoFill(DfPhoto.move(id), Modifier.matchParentSize(), maxSidePx = 360)
+                if (hidden) CardBack(Modifier.matchParentSize()) else PhotoFill(DfPhoto.move(id), Modifier.matchParentSize(), maxSidePx = 360)
             }
         }
     }

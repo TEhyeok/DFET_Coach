@@ -1,15 +1,14 @@
 import Foundation
 import Observation
 
-/// 보관함의 동작 목록.
+/// 보관함의 동작 목록. 안 한 동작은 공개하지 않으므로 '아직 안 해 본 동작' 목록은 두지 않는다.
 enum StorageList: Hashable, CaseIterable {
-    case favorites, hard, untried
+    case favorites, hard
 
     var title: String {
         switch self {
         case .favorites: "즐겨찾기"
         case .hard: "어려웠던 동작"
-        case .untried: "아직 안 해 본 동작"
         }
     }
 
@@ -18,7 +17,6 @@ enum StorageList: Hashable, CaseIterable {
         switch self {
         case .favorites: "하트를 누른 동작"
         case .hard: "최근에 '어려워요'를 고른 동작"
-        case .untried: "해 보면 카드가 모여요"
         }
     }
 
@@ -27,7 +25,6 @@ enum StorageList: Hashable, CaseIterable {
         switch self {
         case .favorites: "하트를 누른 동작이 없어요. 동작 상세에서 하트를 눌러 보세요."
         case .hard: "최근에 '어려워요'를 고른 동작이 없어요."
-        case .untried: "모든 동작을 한 번씩 해 봤어요."
         }
     }
 }
@@ -43,6 +40,8 @@ final class LibraryModel {
     /// 기록 전체(`SnackInsights.historyStart`부터 오늘까지).
     private(set) var logs: [SnackLog] = []
     private(set) var logsError: String?
+    /// 기록을 한 번이라도 다 읽었는지. 그 전에는 '아직 모은 동작이 없어요'를 띄우지 않는다.
+    private(set) var historyLoaded = false
     /// 오늘 스낵에서 동작마다 하는 단계(동작 상세가 처음 고를 단계).
     private(set) var plannedLevels: [String: Int] = [:]
     /// 찾는 길(부위별·상황별·시간별). 바꾸면 고른 칩을 지운다.
@@ -57,7 +56,8 @@ final class LibraryModel {
         self.clock = clock
     }
 
-    var visible: [Exercise] { filter.apply(all, favorites: favorites) }
+    /// 동작 목록·찾기·즐겨찾기에 보이는 동작(거른 결과). 모은 동작 안에서만 거른다.
+    var visible: [Exercise] { filter.apply(collected, favorites: favorites) }
     var dateKey: String { DayKey.string(from: clock()) }
 
     /// 보관함 '운동 기록' 개수: 마친 기록(시간대 스낵과 운동 목록 기록).
@@ -68,12 +68,15 @@ final class LibraryModel {
         Array(SnackStats.week(todayKey: dateKey, doneDays: SnackStats.doneDays(logs)).prefix(5))
     }
 
-    /// 모은 카드: 한 번이라도 마친 동작(스낵 안에서 한 동작도 든다).
-    var collectedIDs: Set<String> {
-        Set(SnackInsights.collected(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all).map(\.id))
+    /// 모은 동작(동작 목록 순서): 한 번이라도 마친 동작(알림 온 스낵 안에서 한 동작도 든다). 라이브러리는 이 동작만 공개하고,
+    /// 안 한 동작은 운동팩의 뒷면 카드로만 남긴다(CHJ 2026-12-16).
+    var collected: [Exercise] {
+        SnackInsights.collected(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all)
     }
 
-    /// 전체 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것.
+    var collectedIDs: Set<String> { Set(collected.map(\.id)) }
+
+    /// 모은 동작 목록(거른 결과)을 첫 글자 머리글로 묶은 것.
     var sections: [LibraryIndex.Section] { LibraryIndex.sections(visible) }
 
     /// 동작 상세의 내 기록(처음·마지막 한 날, 한 횟수, 최근 느낌). 안 해 본 동작이면 nil.
@@ -86,12 +89,11 @@ final class LibraryModel {
         MoveDetail.startLevel(exercise, planned: plannedLevels[exercise.id])
     }
 
-    /// 보관함 목록(동작 목록 순서).
+    /// 보관함 목록(동작 목록 순서). 즐겨찾기도 모은 동작만.
     func exercises(in list: StorageList) -> [Exercise] {
         switch list {
-        case .favorites: return all.filter { favorites.contains($0.id) }
+        case .favorites: return collected.filter { favorites.contains($0.id) }
         case .hard: return SnackInsights.hardMoves(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all)
-        case .untried: return SnackInsights.untried(SnackInsights.moveRecords(logs: logs, sessions: sessions), in: all)
         }
     }
 
@@ -119,6 +121,7 @@ final class LibraryModel {
             sessions = try await sessionList
             logs = try await history
             logsError = nil
+            historyLoaded = true
         } catch {
             logsError = "기록을 불러오지 못했어요. 인터넷 연결을 확인하고 아래로 당겨 주세요."
         }

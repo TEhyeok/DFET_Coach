@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kr.co.dfet.coach.domain.AlarmSettings
+import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.Fixtures
 import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
@@ -47,6 +48,8 @@ class TodayViewModelTest {
         assertEquals(listOf(true, true, true, true, false, false, false), state.week.map { it.done })
         assertEquals(listOf(SlotStatus.DONE, SlotStatus.NOW, SlotStatus.UPCOMING), state.states.map { it.status })
         assertEquals(SnackSlot.LUNCH, state.focusedSlot)
+        // 오후 스낵 카드는 16:00 알림 시각까지 잠겨 있고, 홈은 그때 다시 읽는다.
+        assertEquals(DayKey.instant("2027-03-18", ClockTime(16, 0)), state.nextUnlock)
         assertEquals(1f / 3f, state.todayProgress, 0.001f)
     }
 }

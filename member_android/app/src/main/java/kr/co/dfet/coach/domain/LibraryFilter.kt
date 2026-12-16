@@ -45,7 +45,7 @@ data class LibraryFilter(
     /** 검색어를 넣었거나 즐겨찾기만 볼 때. 이때는 운동팩을 숨기고 목록만 보여 준다. */
     val isSearching: Boolean get() = query.isNotBlank() || favoritesOnly
 
-    /** 무엇이든 거르고 있을 때(목록 제목이 '전체 동작'이 아니라 '찾은 동작'). */
+    /** 무엇이든 거르고 있을 때(목록 제목이 '모은 동작'이 아니라 '찾은 동작'). */
     val isActive: Boolean get() = isSearching || bodyPart != null || duration != null || tag != null
 }
 

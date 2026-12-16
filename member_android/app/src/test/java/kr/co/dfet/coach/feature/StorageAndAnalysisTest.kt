@@ -12,6 +12,7 @@ import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.domain.Feeling
 import kr.co.dfet.coach.domain.Fixtures
 import kr.co.dfet.coach.domain.InMemoryAlarmSettingsStore
+import kr.co.dfet.coach.domain.LibraryFilter
 import kr.co.dfet.coach.domain.PreviewSnackRepository
 import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
@@ -23,6 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
@@ -69,15 +71,30 @@ class StorageAndAnalysisTest {
         assertEquals(listOf("월", "화", "수", "목", "금"), week.map { it.label })
         assertEquals(listOf(true, true, true, false, false), week.map { it.done })
         assertEquals(listOf("2027-03-18"), week.filter { it.isToday }.map { it.key })
-        // 동작 목록 순서. 즐겨찾기는 미리보기 저장소의 기본 둘.
-        assertEquals(listOf("chair-squat", "wall-push-up"), state.exercises(StorageList.FAVORITES).map { it.id })
+        // 동작 목록 순서. 미리보기 저장소의 기본 즐겨찾기 둘 가운데 안 해 본 벽 짚고 팔굽혀펴기는 공개하지 않는다.
+        assertEquals(listOf("chair-squat"), state.exercises(StorageList.FAVORITES).map { it.id })
         // 마지막 느낌이 '어려워요'인 스낵의 네 동작. 의자 스쿼트는 '적당해요'.
         assertEquals(
             listOf("shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"),
             state.exercises(StorageList.HARD).map { it.id },
         )
-        assertEquals(state.all.size - 5, state.exercises(StorageList.UNTRIED).size)
-        assertFalse(state.exercises(StorageList.UNTRIED).any { it.id == "chair-squat" })
+    }
+
+    @Test
+    fun listAndSearchShowOnlyTheMovesDoneSoFar() = runTest {
+        val vm = LibraryViewModel(repository(), clock)
+        assertFalse(vm.state.value.historyLoaded)
+        vm.load()
+        val state = vm.state.value
+        assertTrue(state.historyLoaded)
+        // 목록 순서(몸 깨우기 동작, 의자에서 일어나 앉기, 길게 내쉬기). 건너뛴 점심 스낵의 동작은 없다.
+        assertEquals(listOf("shoulder-roll", "arm-circle", "ankle-circle", "chair-squat", "long-exhale"), state.visible.map { it.id })
+        assertEquals(5, state.sections.flatMap { it.exercises }.size)
+        // 안 해 본 동작은 이름으로 찾아도, 즐겨찾기여도 나오지 않는다.
+        vm.setFilter(LibraryFilter(query = "스쿼트"))
+        assertEquals(emptyList<String>(), vm.state.value.visible.map { it.id })
+        vm.setFilter(LibraryFilter(favoritesOnly = true))
+        assertEquals(listOf("chair-squat"), vm.state.value.visible.map { it.id })
     }
 
     @Test
@@ -93,8 +110,6 @@ class StorageAndAnalysisTest {
             listOf(listOf("shoulder-roll", "arm-circle", "ankle-circle"), emptyList(), listOf("chair-squat"), emptyList(), listOf("long-exhale")),
             perPack,
         )
-        // 전체 동작 목록은 머리글로 묶어도 빠지는 동작이 없다.
-        assertEquals(state.all.size, state.sections.flatMap { it.exercises }.size)
     }
 
     @Test

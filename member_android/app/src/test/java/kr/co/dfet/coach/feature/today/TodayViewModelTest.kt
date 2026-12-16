@@ -31,7 +31,7 @@ class TodayViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun loadShowsTheWeekTitleAndFocus() = runTest {
+    fun loadShowsTheDayTitleAndFocus() = runTest {
         // 2027-03-18(목) 12:30 KST. 평일마다 아침 스낵을 한 기록이 있다.
         val noon = { Instant.ofEpochSecond(1_805_340_600) }
         val settings = InMemoryAlarmSettingsStore(AlarmSettings(enabled = true))
@@ -39,12 +39,13 @@ class TodayViewModelTest {
             Fixtures.exercises, Fixtures.sessions, Fixtures.program, settings,
             seedDays = { DayKey.isoWeekday(it) <= 5 },
         )
-        val vm = TodayViewModel(store, settings, Fixtures.program, noon)
+        val vm = TodayViewModel(store, settings, noon)
         assertFalse(vm.state.value.loaded)
         vm.load()
         val state = vm.state.value
         assertTrue(state.loaded)
-        assertEquals("3주차 목요일", state.programTitle)
+        // 큰 제목은 오늘 날짜와 요일이다(편성 몇 주차는 보여 주지 않는다, 이슈 #221).
+        assertEquals("3월 18일 목요일", state.dayTitle)
         // 주간 달력: 기록이 시작된 2026-12-01이 든 주보다 뒤인 12주 전부터 이번 주까지, 처음에는 이번 주.
         assertEquals(12, state.weeks.size)
         assertEquals("2026-12-28", state.weeks.first().monday)
@@ -70,7 +71,7 @@ class TodayViewModelTest {
         val store = PreviewSnackRepository(Fixtures.exercises, Fixtures.sessions, Fixtures.program, settings, seedDays = { false })
         store.save(SnackLog("2027-03-18", SnackSlot.MORNING, sessionId = "w03-morning", completed = true, onTime = false))
         store.save(SnackLog("2027-03-18", SnackSlot.LUNCH, sessionId = "w03-lunch", completed = true, onTime = true))
-        val vm = TodayViewModel(store, settings, Fixtures.program, one)
+        val vm = TodayViewModel(store, settings, one)
         vm.load()
         val state = vm.state.value
         assertEquals(listOf(SlotStatus.DONE, SlotStatus.DONE, SlotStatus.UPCOMING), state.states.map { it.status })

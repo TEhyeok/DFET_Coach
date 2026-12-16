@@ -20,9 +20,6 @@ data class SnackProgram(
         return Math.floorMod(DayKey.daysBetween(startDate, dateKey), days.size.toLong()).toInt()
     }
 
-    /** 그날이 편성의 몇 주차인지(1부터). 홈 큰 제목이 쓴다. 편성이 비었으면 null. */
-    fun week(dateKey: String): Int? = dayIndex(dateKey)?.let { it / 7 + 1 }
-
     /** 그날 시간대별 스낵(동작 묶음) ID. */
     fun sessionIds(dateKey: String): Map<SnackSlot, String> = dayIndex(dateKey)?.let(days::get) ?: emptyMap()
 

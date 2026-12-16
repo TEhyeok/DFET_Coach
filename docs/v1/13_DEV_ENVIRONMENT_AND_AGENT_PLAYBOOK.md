@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 ID | V1-13 |
-| 버전 | v1.2 |
+| 버전 | v1.3 |
 | 상태 | 개발 착수 기준(Ready) |
 | 작성일 | 2026-09-24 |
 | 소유자 | CJH |
@@ -115,17 +115,17 @@ DF-001이 저장소의 `AGENTS.md`와 `CLAUDE.md` 끝에 아래 절을 붙인다
 - 정본: docs/PRD_V1.md. 개발 문서: docs/v1/00_README.md(지도), docs/v1/13_DEV_ENVIRONMENT_AND_AGENT_PLAYBOOK.md(에이전트 규약).
 - 작업은 이슈의 에이전트 작업 지시서(V1-T08)에 적힌 수정 허용 경로 안에서만 한다.
 - 금지: main 직접 푸시·병합·배포, 운영 데이터 접근·이관 실행, 비밀 파일(.env*, .secret.local, GoogleService-Info.plist 값, 키)과 output/·tmp/ 열람.
-- 금지: GitHub 이슈 생성, PRD 직접 수정(수정 제안만).
+- 금지: 소유자 요청 없는 GitHub 이슈 생성(소유자가 채팅·카드로 한 요청은 하나마다 이슈 하나를 열고 PR 하나로 닫는다, DEC-23), 백로그 일괄 생성, 라벨·마일스톤·Projects·저장소 설정 변경, PRD 직접 수정(수정 제안만).
 - 모든 검증은 합성 데이터와 에뮬레이터로 하고 증빙을 PR에 첨부한다.
 ```
 
 에이전트가 스토리를 시작하는 순서:
-1. 이슈에 붙은 작업 지시서([V1-T08](templates/AGENT_BRIEF.md))를 읽는다. 지시서가 없으면 시작하지 않고 이슈에 '지시서 없음'을 코멘트한다.
+1. 이슈에 붙은 작업 지시서([V1-T08](templates/AGENT_BRIEF.md))를 읽는다. 소유자가 채팅·카드로 요청했는데 이슈가 없으면 에이전트가 먼저 이슈를 열고 요청 원문, 수용 기준, 수정 허용 경로, 검증 명령을 본문에 쓴다([DEC-23](00_README.md#결정-기록)). 지시서가 없는 이슈는 시작하지 않고 '지시서 없음'을 코멘트한다.
 2. [02 §8 색인](02_PRODUCT_BACKLOG.md#8-전체-스토리-색인)에서 의존 스토리가 병합됐는지 확인한다.
 3. 지시서의 컨텍스트 팩(§6)만 읽는다. PRD는 절 번호로 좁혀 읽는다.
-4. `main`에서 `claude/DF-NNN-<slug>` 또는 `codex/DF-NNN-<slug>` 브랜치를 만든다.
+4. `main`에서 `claude/DF-NNN-<slug>` 또는 `codex/DF-NNN-<slug>` 브랜치를 만든다. DF 키가 없는 요청 이슈는 `claude/issue-N-<slug>`(N = 이슈 번호)로 한다.
 5. 테스트부터 쓰고 구현한 뒤 지시서의 검증 명령을 실행한다.
-6. draft PR(템플릿 전부 작성)과 이슈 완료 보고([01 형식](01_AGILE_WORKING_AGREEMENT.md#완료-보고-형식에이전트--이슈-코멘트))를 남긴다.
+6. draft PR(템플릿 전부 작성, 본문에 `Closes #N`)과 이슈 완료 보고([01 형식](01_AGILE_WORKING_AGREEMENT.md#완료-보고-형식에이전트--이슈-코멘트))를 남긴다.
 
 ## 6. 컨텍스트 팩(영역별 필독)
 
@@ -266,7 +266,7 @@ P1a 이식 스토리의 작업 지시서([V1-T08](templates/AGENT_BRIEF.md)) 3�
 
 정본은 [01 에이전트 권한 경계](01_AGILE_WORKING_AGREEMENT.md#에이전트-권한-경계)다. 요지:
 
-- **Git·GitHub:** `main` 직접 푸시, 자기 PR 병합, 자동 병합, 태그 생성, 이슈 생성, 라벨·마일스톤·Projects·저장소 설정 변경을 하지 않는다. `tool/backlog/create_github_issues.sh --apply`를 실행하지 않는다(dry-run만). 스프린트 PR의 병합은 DEC-20 조건(CI 초록 + 적대적 리뷰 승인)을 확인한 병합 담당 AI만 rebase로 한다. 권한 경계를 바꾸는 PR(01 권한 경계, 00 DEC 행, `.github/CODEOWNERS`, PR 템플릿, `AGENTS.md`, `CLAUDE.md`)은 소유자만 병합한다([01 에이전트 권한 경계](01_AGILE_WORKING_AGREEMENT.md#에이전트-권한-경계) '병합' 행).
+- **Git·GitHub:** `main` 직접 푸시, 자기 PR 병합, 자동 병합, 태그 생성, 소유자 요청 없는 이슈 생성, 라벨·마일스톤·Projects·저장소 설정 변경을 하지 않는다(요청 이슈는 DEC-23). `tool/backlog/create_github_issues.sh --apply`를 실행하지 않는다(dry-run만). 스프린트 PR의 병합은 DEC-20 조건(CI 초록 + 적대적 리뷰 승인)을 확인한 병합 담당 AI만 rebase로 한다. 권한 경계를 바꾸는 PR(01 권한 경계, 00 DEC 행, `.github/CODEOWNERS`, PR 템플릿, `AGENTS.md`, `CLAUDE.md`)은 소유자만 병합한다([01 에이전트 권한 경계](01_AGILE_WORKING_AGREEMENT.md#에이전트-권한-경계) '병합' 행).
 - **파일:** 지시서의 수정 허용 경로 밖, `docs/PRD_V1.md`(수정 제안만), 동결 경로(`trainer_ios/`, `ios/Runner/AppDelegate.swift`, `lib/widgets/shells/trainer_shell.dart`, `lib/screens/trainer/**`, `lib/router/app_router.dart`의 `/trainer` 라우트·트레이너 리다이렉트 줄, `lib/services/firestore_service.dart`의 SOAP 함수. 정본 목록은 [G-01 동결 선언](evidence/G-01.md#동결-선언). freeze-exception 지시서가 있을 때만 예외)를 고치지 않는다.
 - **비밀:** `.env*`, `functions/.secret.local`, `GoogleService-Info.plist` 값, 서명 인증서, API 키, 서비스 계정 키를 열거나 출력하거나 커밋하지 않는다. CI 시크릿 이름(값 아님): `TRAINER_GOOGLE_SERVICE_INFO_PLIST_B64`([ADR-019](adr/ADR-019-config-and-secrets.md)), 서명 인증서·App Store Connect API 키(DF-922·DF-139), BodyPath 읽기 자격(DF-923). 초대 코드 HMAC 키는 Secret Manager에 둔다.
 - **데이터:** 운영 Firestore·Storage, `output/`, `tmp/`, 내보내기 파일, 회원 데이터를 열지 않는다. 테스트·픽스처·스크린숏은 합성 가상 회원만 쓴다([V1-10 §5.1](10_TEST_PLAN.md#51-금지-데이터와-허용-데이터)).
@@ -318,3 +318,4 @@ P1a 이식 스토리의 작업 지시서([V1-T08](templates/AGENT_BRIEF.md)) 3�
 | v1.1 | 2026-09-25 | CJH(AI 에이전트) | §7 Git 금지 행동을 DEC-20(병합 담당 AI의 rebase 병합, 구현 에이전트의 자기 PR 병합 금지)에 맞춤. §7 동결 경로를 DF-930 선언(G-01 동결 선언)과 같게 넓힘 |
 | v1.1.1 | 2026-09-25 | CJH(AI 에이전트) | §3.1 6번: Storage 규칙 배포 대상 서울 버킷(`target` 형식과 `.firebaserc` 매핑, DF-043, DEC-19), 회원 앱 `appStorage()`, 계정 삭제의 기존 기본 버킷 정리 |
 | v1.2 | 2026-09-26 | CJH(AI 에이전트, DF-039) | §6.1 추가: P1a 이식 스토리(DF-016, DF-116, DF-117, DF-113, DF-125, DF-110)의 V1-T08용 '필독 원본 줄 범위' 블록(보관 브랜치 tip `82c6ee9` 기준, 반례별 가드·테스트 ID). §6 표 trainer-app(이식) 행을 V1-07 §7.1·§7.4 링크로 갱신 |
+| v1.3 | 2026-12-16 | CJH(AI 에이전트, 소유자 결정 기록) | DEC-23 반영: §5 진입 문서와 시작 순서(요청 이슈를 에이전트가 열고 `Closes #N`으로 닫음, 브랜치 `claude/issue-N-<slug>`), §7 Git 금지 행동을 '소유자 요청 없는 이슈 생성'으로 좁힘 |

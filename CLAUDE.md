@@ -361,5 +361,5 @@ final response = await model.generateContent([
 - 정본: [docs/PRD_V1.md](docs/PRD_V1.md). 개발 문서: [docs/v1/00_README.md](docs/v1/00_README.md)(지도), [docs/v1/13_DEV_ENVIRONMENT_AND_AGENT_PLAYBOOK.md](docs/v1/13_DEV_ENVIRONMENT_AND_AGENT_PLAYBOOK.md)(에이전트 규약).
 - 작업은 이슈의 에이전트 작업 지시서(V1-T08)에 적힌 수정 허용 경로 안에서만 한다.
 - 금지: main 직접 푸시·병합·배포, 운영 데이터 접근·이관 실행, 비밀 파일(.env*, .secret.local, GoogleService-Info.plist 값, 키)과 output/·tmp/ 열람.
-- 금지: GitHub 이슈 생성, PRD 직접 수정(수정 제안만).
+- 금지: 소유자 요청 없는 GitHub 이슈 생성(소유자가 채팅·카드로 한 요청은 하나마다 이슈 하나를 열고 PR 하나로 닫는다, DEC-23), 백로그 일괄 생성, 라벨·마일스톤·Projects·저장소 설정 변경, PRD 직접 수정(수정 제안만).
 - 모든 검증은 합성 데이터와 에뮬레이터로 하고 증빙을 PR에 첨부한다.

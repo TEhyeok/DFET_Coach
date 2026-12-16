@@ -41,7 +41,7 @@ interface AuthService {
     /** 회원 탈퇴 전에 같은 로그인 수단으로 한 번 더 로그인한다(최근 로그인 확인). 창을 닫으면 [SignInException.Reason.CANCELLED]. */
     suspend fun reauthenticate()
 
-    /** 로그인 계정을 지운다. Apple 로그인이면 Apple 토큰도 철회한다. [reauthenticate] 바로 뒤에 부른다. */
+    /** 서버에서 로그인 계정과 남은 회원 문서를 지운다. Apple 로그인이면 Apple 토큰도 철회한다. [reauthenticate] 바로 뒤에 부른다. */
     suspend fun deleteCurrentUser()
 }
 
@@ -59,7 +59,7 @@ interface ProfileStore {
 
     /**
      * 회원 탈퇴: 스낵 기록·가입 정보·즐겨찾기를 지우고, `users/{uid}`의 이메일·이름·로그인 수단을 지운다.
-     * `users/{uid}` 문서 자체는 보안 규칙상 관리자만 지울 수 있어 남는다(서버 정리는 따로).
+     * `users/{uid}` 문서 자체는 보안 규칙상 관리자만 지울 수 있어, 이어서 [AuthService.deleteCurrentUser]가 서버에서 지운다.
      */
     suspend fun deleteMemberData(uid: String)
 }

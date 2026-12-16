@@ -1,5 +1,6 @@
 @preconcurrency import FirebaseAuth
 @preconcurrency import FirebaseCore
+@preconcurrency import FirebaseFunctions
 @preconcurrency import GoogleSignIn
 import UIKit
 
@@ -63,9 +64,10 @@ final class FirebaseAuthService: AuthService {
         }
     }
 
-    /// Apple 로그인이면 토큰을 먼저 철회하고(앱스토어 요구), Firebase 계정을 지운다.
+    /// Apple 로그인이면 토큰을 먼저 철회하고(앱스토어 요구), 기존 앱과 같은 서버 함수 `deleteOwnAccount`로 계정을 지운다.
+    /// 서버가 `users/{uid}`와 그 아래 기록(기존 앱 기록 포함), 올린 파일, 로그인 계정까지 지운다.
     func deleteCurrentUser() async throws {
-        guard let user = Auth.auth().currentUser else { return }
+        guard Auth.auth().currentUser != nil else { return }
         if let code = appleAuthorizationCode {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 Auth.auth().revokeToken(withAuthorizationCode: code) { error in
@@ -75,12 +77,17 @@ final class FirebaseAuthService: AuthService {
             appleAuthorizationCode = nil
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-            user.delete { error in
+            Functions.functions(region: Self.functionsRegion).httpsCallable("deleteOwnAccount").call { _, error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
             }
         }
+        // 계정은 서버에서 이미 지워졌다. 이 기기에 남은 로그인만 정리하며, 정리 실패는 탈퇴 실패가 아니다.
+        try? Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()
     }
+
+    /// `deleteOwnAccount`가 있는 리전(functions/index.js).
+    private static let functionsRegion = "asia-northeast3"
 
     private func googleTokens() async throws -> (idToken: String, accessToken: String) {
         guard let clientID = FirebaseApp.app()?.options.clientID,

@@ -19,6 +19,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthCredential
 import com.google.firebase.auth.OAuthProvider
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 import kr.co.dfet.coach.domain.AuthService
 import kr.co.dfet.coach.domain.AuthUser
@@ -75,12 +76,17 @@ class FirebaseAuthService(
         }
     }
 
-    /** Apple 로그인이면 토큰을 먼저 철회하고(앱스토어 요구), Firebase 계정을 지운다. */
+    /**
+     * Apple 로그인이면 토큰을 먼저 철회하고(앱스토어 요구), 기존 앱과 같은 서버 함수 `deleteOwnAccount`로 계정을 지운다.
+     * 서버가 `users/{uid}`와 그 아래 기록(기존 앱 기록 포함), 올린 파일, 로그인 계정까지 지운다.
+     */
     override suspend fun deleteCurrentUser() {
-        val user = auth.currentUser ?: return
+        if (auth.currentUser == null) return
         appleAccessToken?.let { auth.revokeAccessToken(it).await() }
         appleAccessToken = null
-        user.delete().await()
+        FirebaseFunctions.getInstance(FUNCTIONS_REGION).getHttpsCallable("deleteOwnAccount").call().await()
+        // 계정은 서버에서 이미 지워졌다. 이 기기에 남은 로그인만 정리한다.
+        auth.signOut()
         clearGoogleCredential()
     }
 
@@ -135,5 +141,8 @@ class FirebaseAuthService(
 
     private companion object {
         const val TAG = "DfetAuth"
+
+        /** `deleteOwnAccount`가 있는 리전(functions/index.js). */
+        const val FUNCTIONS_REGION = "asia-northeast3"
     }
 }

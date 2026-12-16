@@ -67,6 +67,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.functions)
     // App Check: 디버그는 디버그 토큰, 릴리스는 Play Integrity(src/debug, src/release의 AppCheckProviders).
     implementation(libs.firebase.appcheck)
     debugImplementation(libs.firebase.appcheck.debug)

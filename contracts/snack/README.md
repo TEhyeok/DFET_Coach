@@ -64,7 +64,7 @@
 - 출생 연도·소속은 [선택] 출생 연도·소속 수집·이용에 동의했을 때만 저장하고, 그때 `optionalInfoVersion`을 남겨요. 동의하지 않으면 세 필드 모두 없어요.
 - 기록 탭은 고른 달과 최근 4주의 기록을 날짜(`date`) 범위로 읽어요(한 필드 조회라 복합 색인이 필요 없어요). 느낌(`feeling`)은 다 한 기록에만 남기고, 같은 문서의 `feeling` 필드만 고쳐요. 라이브러리 기록은 읽어 온 문서 ID로 찾아요.
 - 내 정보 > 정보 고치기는 이름과 [선택] 출생 연도·소속을 고쳐요. `agreedAt`은 그대로 두고 `updatedAt`(서버 시각)을 남겨요. 선택 동의를 끄면 출생 연도·소속·`optionalInfoVersion` 필드를 지우고(동의 철회), 새로 동의하면 지금 문서 버전을 남겨요.
-- 회원 탈퇴는 한 번 더 로그인한 뒤 `snackLogs` 전부, `snack/profile`, `snack/favorites`를 지우고, `users/{uid}`의 `email`·`displayName`·`photoURL`·`provider` 필드를 지운 다음 로그인 계정을 지워요(Apple 로그인이면 Apple 토큰도 철회해요). `users/{uid}` 문서 자체와 기존 앱의 하위 컬렉션은 규칙상 본인이 지울 수 없어 남아요. 서버(계정 삭제 때 도는 함수)나 관리자가 정리해야 해요.
+- 회원 탈퇴는 한 번 더 로그인한 뒤 `snackLogs` 전부, `snack/profile`, `snack/favorites`를 지우고, `users/{uid}`의 `email`·`displayName`·`photoURL`·`provider` 필드를 지워요(Apple 로그인이면 Apple 토큰도 철회해요). 그다음 기존 앱과 같은 서버 함수 `deleteOwnAccount`(asia-northeast3)를 불러 `users/{uid}` 문서와 그 아래 기존 앱 기록, 올린 파일, 로그인 계정까지 지워요. `users/{uid}` 문서는 규칙상 본인이 지울 수 없어서 서버가 지워요.
 
 동의 문서(`fixtures/consent.json`)
 

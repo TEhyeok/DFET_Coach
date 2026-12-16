@@ -167,6 +167,27 @@ final class SnackInsightsTests: XCTestCase {
                                                          sessions: sessions, catalog: catalog), 0)
     }
 
+    func testNewCardsAreTheSnackMovesNoCardOpeningLogHasYet() {
+        let snackA = ["neck", "squat", "neck"]
+        let snackB = ["stretch", "breath"]
+        // 처음이면 스낵 동작 전부(같은 동작은 한 번, 스낵 순서대로).
+        XCTAssertEqual(SnackInsights.newCards(moveIDs: snackA, before: [], sessions: sessions), ["neck", "squat"])
+        // 전에 연 동작은 빼요. 운동 목록에서 한 동작도, 이 규칙 전 기록(onTime 없음)도 연 것으로 쳐요.
+        XCTAssertEqual(SnackInsights.newCards(moveIDs: snackA, before: [library("2027-03-09", "squat")], sessions: sessions), ["neck"])
+        let morning = snack("2027-03-04", .morning, "s-a")
+        XCTAssertEqual(SnackInsights.newCards(moveIDs: snackB, before: [morning], sessions: sessions), ["stretch", "breath"])
+        XCTAssertEqual(SnackInsights.newCards(moveIDs: snackA, before: [morning], sessions: sessions), [])
+        // 건너뛴 기록과 늦게 한 시간대 스낵은 카드를 열지 않았으니 다시 새 카드예요.
+        let skipped = snack("2027-03-10", .morning, "s-a", completed: false)
+        var late = snack("2027-03-16", .lunch, "s-a")
+        late.onTime = false
+        XCTAssertEqual(SnackInsights.newCards(moveIDs: snackA, before: [skipped, late], sessions: sessions), ["neck", "squat"])
+        // 같은 날 같은 시간대를 제시간에 한 기록이 있으면(다시 하기) 새 카드가 없어요.
+        var onTime = snack("2027-03-18", .morning, "s-a")
+        onTime.onTime = true
+        XCTAssertEqual(SnackInsights.newCards(moveIDs: snackA, before: [onTime], sessions: sessions), [])
+    }
+
     func testDurationTextDropsSecondsPastAnHour() {
         XCTAssertEqual([0, 45, 60, 146, 3600, 8040, 8059].map(SnackInsights.durationText(seconds:)),
                        ["0분", "45초", "1분", "2분 26초", "1시간", "2시간 14분", "2시간 14분"])

@@ -233,6 +233,7 @@ struct PackView: View {
 
 /// 팩 상세의 수집 카드(3열): 모은 동작은 코드·사진·이름·부위, 아직인 동작은 남색 뒷면에 코드와 물음표만.
 /// 뒷면만 보고는 무슨 동작인지 모르게 하고, 눌러도 열리지 않는다(안 한 동작은 공개하지 않는다, CHJ 2026-12-16).
+/// 완료 화면의 '새 카드'(이슈 #207)도 이 카드를 뒤집어 보여 준다.
 struct CollectionCard: View {
     let exercise: Exercise
     let collected: Bool

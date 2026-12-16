@@ -669,6 +669,8 @@ private fun DoneContent(state: PlayerUiState, onHome: () -> Unit, onAlarms: () -
                     }
                 }
             }
+            // 이번 스낵으로 처음 연 동작 카드가 한 장씩 뒤집힌다(이슈 #207). 없으면 이 자리가 없다.
+            if (state.newCards.isNotEmpty()) NewCards(state.newCards, Modifier.padding(top = 24.dp))
             Stats(state, Modifier.padding(top = 26.dp))
             state.summary?.let { WeekRow(it.week, Modifier.padding(top = 22.dp)) }
         }

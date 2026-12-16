@@ -509,6 +509,10 @@ private struct DoneScreen: View {
                     }
                     .padding(.top, 14)
                 }
+                // 이번 스낵으로 처음 연 동작 카드가 한 장씩 뒤집힌다(이슈 #207). 없으면 이 자리가 없다.
+                if !model.newCards.isEmpty {
+                    NewCards(cards: model.newCards).padding(.top, 24)
+                }
                 stats.padding(.top, 26)
                 if let summary = model.summary {
                     weekRow(summary.week).padding(.top, 22)
@@ -649,6 +653,70 @@ private struct DoneScreen: View {
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .background(DFColor.lime)
+    }
+}
+
+// MARK: 새 카드
+
+/// 완료 화면 '새 카드 N장'(이슈 #207): 이번 스낵으로 처음 연 동작 카드가 뒷면(코드와 ?)에서 앞면(사진과 이름)으로
+/// 한 장씩 뒤집히고, 앞면이 될 때마다 가볍게 톡. 동작 줄이기를 켜면 뒤집지 않고 앞면으로 보인다. Android `NewCards`와 같다.
+private struct NewCards: View {
+    /// 첫 카드가 돌기 전 기다림, 뒷면이 옆으로 눕기까지, 앞면이 돌아오기까지, 다음 카드까지(초).
+    static let delay = 0.5
+    static let half = 0.16
+    static let back = 0.2
+    static let gap = 0.12
+
+    let cards: [Exercise]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 앞면으로 바뀐 카드 수(앞에서부터).
+    @State private var opened = 0
+    /// 지금 도는 카드와 그 y축 각도(도). 90도에서 앞면으로 바꾸고 -90도에서 0도로 돌아온다.
+    @State private var turning: Int?
+    @State private var angle = 0.0
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("새 카드 \(cards.count)장")
+                .font(.system(size: 17, weight: .black))
+                .foregroundStyle(DFColor.ink)
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(Array(cards.enumerated()), id: \.element.id) { index, exercise in
+                    CollectionCard(exercise: exercise, collected: reduceMotion || index < opened)
+                        .rotation3DEffect(.degrees(index == turning ? angle : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                        .frame(maxWidth: 96)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("새 카드 \(cards.count)장, " + cards.map(\.title).joined(separator: ", "))
+        .sensoryFeedback(.impact(weight: .light), trigger: opened) { old, new in new > old }
+        .task { await flip() }
+    }
+
+    private func flip() async {
+        guard !reduceMotion, await pause(Self.delay) else { return }
+        for index in cards.indices {
+            turning = index
+            withAnimation(.easeIn(duration: Self.half)) { angle = 90 }
+            guard await pause(Self.half) else { return }
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) {
+                opened = index + 1
+                angle = -90
+            }
+            // 옆으로 누운 -90도를 한 번 그린 뒤 돌린다. 같은 순간에 돌리면 90도에서 거꾸로 돌아온다.
+            guard await pause(0.02) else { return }
+            withAnimation(.easeOut(duration: Self.back)) { angle = 0 }
+            guard await pause(Self.back + Self.gap) else { return }
+        }
+        turning = nil
+    }
+
+    /// 기다렸으면 true. 화면이 사라져 작업이 취소되면 false.
+    private func pause(_ seconds: Double) async -> Bool {
+        (try? await Task.sleep(for: .seconds(seconds))) != nil
     }
 }
 

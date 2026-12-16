@@ -46,6 +46,8 @@ final class PlayerModel {
     private(set) var saveError: String?
     /// 시간대 스낵 기록이 동작 카드를 여는지(알림 시각 30분 안에 시작했는지, `CardUnlock`). 운동 목록에서 연 동작이면 nil.
     private(set) var opensCards: Bool?
+    /// 이번 스낵으로 처음 연 동작 카드(이슈 #207). 제시간에 한 시간대 스낵을 저장한 뒤에만 채운다. 완료 화면이 뒤집는다.
+    private(set) var newCards: [Exercise] = []
     /// 시간대 스낵이면 그 시간대 알림 시각.
     private var slotTime: ClockTime?
     /// 카운트다운을 끝내고 처음 시작한 때.
@@ -244,9 +246,11 @@ final class PlayerModel {
     private func save() async {
         guard let routine, !saved else { return }
         let log: SnackLog
+        var opening: [Exercise] = []
         if let slot {
             let onTime = await startedOnTime(slot)
             opensCards = onTime
+            if onTime { opening = await cardsToOpen(in: routine) }
             log = SnackLog(date: request.date, slot: slot, sessionID: routine.id, completed: true, source: request.source,
                            onTime: onTime)
         } else {
@@ -259,9 +263,19 @@ final class PlayerModel {
             try await repository.save(log)
             saved = true
             saveError = nil
+            newCards = opening
         } catch {
             saveError = "기록을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 저장해 주세요."
         }
+    }
+
+    /// 이번 스낵으로 처음 여는 카드(`SnackInsights.newCards`). 저장하기 전에 읽은 기록과 비교하고, 기록을 못 읽으면 보여 주지 않는다.
+    private func cardsToOpen(in routine: Routine) async -> [Exercise] {
+        guard let logs = try? await repository.logs(from: SnackInsights.historyStart, to: request.date),
+              let sessions = try? await repository.sessions() else { return [] }
+        let moves = routine.moves.map(\.exercise)
+        let ids = SnackInsights.newCards(moveIDs: moves.map(\.id), before: logs, sessions: sessions)
+        return ids.compactMap { id in moves.first { $0.id == id } }
     }
 
     /// 알림 시각 30분 안에 시작했는지. 그날 이 시간대를 이미 제시간에 끝냈으면 늦게 다시 해도 연 카드를 닫지 않는다.

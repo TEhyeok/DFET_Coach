@@ -70,6 +70,15 @@ object SnackInsights {
     fun collected(logs: List<SnackLog>, sessions: List<SnackSession>, catalog: List<Exercise>): List<Exercise> =
         collected(moveRecords(logs.filter { it.opensCards }, sessions), catalog)
 
+    /**
+     * 이번 스낵으로 처음 여는 카드(이슈 #207): 이 스낵 동작 가운데 카드를 연 기록([SnackLog.opensCards])에 없던 동작을
+     * 스낵 순서대로 한 번씩. [before]는 이번 기록을 저장하기 전에 읽은 기록이라, 같은 날 같은 시간대를 다시 하면 새 카드가 없다.
+     */
+    fun newCards(moveIds: List<String>, before: List<SnackLog>, sessions: List<SnackSession>): List<String> {
+        val opened = moveRecords(before.filter { it.opensCards }, sessions)
+        return moveIds.distinct().filter { it !in opened }
+    }
+
     /** 보관함 '어려웠던 동작': 가장 최근에 남긴 느낌이 '어려워요'인 동작(목록 순서). */
     fun hardMoves(records: Map<String, MoveRecord>, catalog: List<Exercise>): List<Exercise> =
         catalog.filter { records[it.id]?.recentFeelings?.firstOrNull() == Feeling.HARD }

@@ -285,4 +285,44 @@ class PlayerViewModelTest {
         repeat(20) { if (vm.now.phase == PlayerPhase.RUNNING) vm.skip() }
         assertEquals(true, vm.now.opensCards)
     }
+
+    /** 이슈 #207: 오늘 아침 스낵 ID와 그 동작(스낵 순서, 같은 동작은 한 번). */
+    private suspend fun morningMoves(repo: PreviewSnackRepository): Pair<String, List<String>> {
+        val plan = repo.plans("2027-03-18").first { it.slot == SnackSlot.MORNING }
+        return plan.routine.id to plan.routine.moves.map { it.exercise.id }.distinct()
+    }
+
+    @Test
+    fun onTimeSnackFlipsOnlyMovesNotOpenedBefore() = runTest {
+        val repo = repo()
+        val (session, moves) = morningMoves(repo)
+        // 운동 목록에서 한 동작은 열린 카드, 늦게 한 스낵의 동작은 아직 안 열린 카드다.
+        repo.save(SnackLog("2027-03-17", null, exerciseId = moves[0], completed = true, source = SnackLog.Source.LIBRARY, entryId = "e1"))
+        repo.save(SnackLog("2027-03-16", SnackSlot.MORNING, sessionId = session, completed = true, onTime = false))
+        val vm = finishMorningStartedAt(repo, ClockTime(9, 5))
+        assertEquals(moves.drop(1), vm.now.newCards.map { it.id })
+    }
+
+    @Test
+    fun lateSnackFlipsNoCards() = runTest {
+        val vm = finishMorningStartedAt(repo(), ClockTime(9, 30))
+        assertEquals(emptyList<String>(), vm.now.newCards.map { it.id })
+    }
+
+    @Test
+    fun replayFlipsNoCards() = runTest {
+        val repo = repo()
+        val (_, moves) = morningMoves(repo)
+        assertEquals(moves, finishMorningStartedAt(repo, ClockTime(9, 10)).now.newCards.map { it.id })
+        assertEquals(emptyList<String>(), finishMorningStartedAt(repo, ClockTime(9, 20)).now.newCards.map { it.id })
+    }
+
+    @Test
+    fun libraryRunFlipsNoCards() = runTest {
+        val vm = player(PlayerRequest.Target.Exercise("wall-push-up"), repo(), SnackLog.Source.LIBRARY)
+        vm.startNow()
+        repeat(3) { vm.skip() }
+        assertEquals(PlayerPhase.DONE, vm.now.phase)
+        assertEquals(emptyList<String>(), vm.now.newCards.map { it.id })
+    }
 }

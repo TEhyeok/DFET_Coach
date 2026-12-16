@@ -170,6 +170,26 @@ class SnackInsightsTest {
     }
 
     @Test
+    fun newCardsAreTheSnackMovesNoCardOpeningLogHasYet() {
+        val snackA = listOf("neck", "squat", "neck")
+        val snackB = listOf("stretch", "breath")
+        // 처음이면 스낵 동작 전부(같은 동작은 한 번, 스낵 순서대로).
+        assertEquals(listOf("neck", "squat"), SnackInsights.newCards(snackA, emptyList(), sessions))
+        // 전에 연 동작은 빼요. 운동 목록에서 한 동작도, 이 규칙 전 기록(onTime 없음)도 연 것으로 쳐요.
+        assertEquals(listOf("neck"), SnackInsights.newCards(snackA, listOf(library("2027-03-09", "squat")), sessions))
+        val morning = snack("2027-03-04", SnackSlot.MORNING, "s-a")
+        assertEquals(listOf("stretch", "breath"), SnackInsights.newCards(snackB, listOf(morning), sessions))
+        assertEquals(emptyList<String>(), SnackInsights.newCards(snackA, listOf(morning), sessions))
+        // 건너뛴 기록과 늦게 한 시간대 스낵은 카드를 열지 않았으니 다시 새 카드예요.
+        val skipped = snack("2027-03-10", SnackSlot.MORNING, "s-a", completed = false)
+        val late = snack("2027-03-16", SnackSlot.LUNCH, "s-a").copy(onTime = false)
+        assertEquals(listOf("neck", "squat"), SnackInsights.newCards(snackA, listOf(skipped, late), sessions))
+        // 같은 날 같은 시간대를 제시간에 한 기록이 있으면(다시 하기) 새 카드가 없어요.
+        val onTime = snack("2027-03-18", SnackSlot.MORNING, "s-a").copy(onTime = true)
+        assertEquals(emptyList<String>(), SnackInsights.newCards(snackA, listOf(onTime), sessions))
+    }
+
+    @Test
     fun durationTextDropsSecondsPastAnHour() {
         assertEquals(
             listOf("0분", "45초", "1분", "2분 26초", "1시간", "2시간 14분", "2시간 14분"),

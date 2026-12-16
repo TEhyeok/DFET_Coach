@@ -274,4 +274,15 @@ class PlayerViewModelTest {
         assertEquals(true, vm.now.opensCards)
         assertEquals(true, repo.logs(day).first { it.slot == SnackSlot.LUNCH }.onTime)
     }
+
+    @Test
+    fun alarmsOffUsesTheSameAlarmTimes() = runTest {
+        val off = InMemoryAlarmSettingsStore(AlarmSettings(enabled = false))
+        val day = "2027-03-18"
+        val request = PlayerRequest(day, PlayerRequest.Target.Slot(SnackSlot.LUNCH), SnackLog.Source.TODAY)
+        val vm = PlayerViewModel(request, repo(settings = off), off) { DayKey.instant(day, ClockTime(12, 40)) }
+        vm.startNow()
+        repeat(20) { if (vm.now.phase == PlayerPhase.RUNNING) vm.skip() }
+        assertEquals(true, vm.now.opensCards)
+    }
 }

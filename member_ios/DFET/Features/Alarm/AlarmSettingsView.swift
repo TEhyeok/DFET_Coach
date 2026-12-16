@@ -138,5 +138,6 @@ struct AlarmSettingsView: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .sensoryFeedback(.selection, trigger: model.settings.weekdays)
     }
 }

@@ -46,6 +46,7 @@ struct ExerciseDetailView: View {
                 if let levels = exercise.levels, let level, levels.indices.contains(level - 1) {
                     LevelSection(levels: levels, selected: level, planned: plannedLevel) { self.level = $0 }
                         .padding(.top, 24)
+                        .sensoryFeedback(.selection, trigger: level)
                 }
                 ExerciseInstructions(exercise: exercise).padding(.top, 24)
                 RecordBoard(record: record, failed: recordFailed, today: today).padding(.top, 24)
@@ -154,6 +155,7 @@ struct ExerciseDetailView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 넣기")
+            .sensoryFeedback(.impact(weight: .light), trigger: isFavorite)
         }
     }
 }

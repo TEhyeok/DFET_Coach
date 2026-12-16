@@ -18,6 +18,22 @@ class SnackStatsTest {
     }
 
     @Test
+    fun stripWeeksRunFromTheFirstRecordWeekUpToTwelveWeeksBack() {
+        // 기록이 시작된 주(2027-03-01이 든 주)부터 이번 주까지.
+        val weeks = SnackStats.weeks("2027-03-18", "2027-03-03", setOf("2027-03-02", "2027-03-18"))
+        assertEquals(listOf("2027-03-01", "2027-03-08", "2027-03-15"), weeks.map { it.monday })
+        assertEquals(listOf(false, true, false, false, false, false, false), weeks.first().days.map { it.done })
+        assertEquals(3, weeks.last().days.indexOfFirst { it.isToday })
+        // 오래된 기록이 있어도 많아야 12주.
+        val long = SnackStats.weeks("2027-03-18", "2026-12-01", emptySet())
+        assertEquals(SnackStats.STRIP_WEEKS, long.size)
+        assertEquals("2026-12-28", long.first().monday)
+        assertEquals("2027-03-15", long.last().monday)
+        // 기록 시작일이 오늘보다 뒤면 이번 주만.
+        assertEquals(listOf("2027-03-15"), SnackStats.weeks("2027-03-18", "2027-04-01", emptySet()).map { it.monday })
+    }
+
+    @Test
     fun weekCountCountsCompletedLogsFromMonday() {
         val logs = listOf(log("2027-03-14"), log("2027-03-15"), log("2027-03-15"), log("2027-03-17", completed = false), log("2027-03-18"))
         assertEquals(3, SnackStats.weekCount("2027-03-18", logs))

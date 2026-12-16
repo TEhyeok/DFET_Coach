@@ -23,9 +23,19 @@ import kr.co.dfet.coach.domain.SnackSession
 
 private const val TAG = "DfetData"
 
+/**
+ * 새 앱 회원 데이터가 있는 Firestore 데이터베이스: 서울(asia-northeast3)의 이름 있는 DB `seoul`.
+ * 기존 앱의 `(default)`(미국 nam5)는 지우지 않고 그대로 둔다(CHJ 2026-12-16). `firebase.json`, 서버 `deleteOwnAccount`,
+ * iOS `MemberDatabase`도 같은 이름을 쓴다(`functions/test/unit/member-database.test.js`가 확인한다).
+ */
+object MemberDatabase {
+    const val ID = "seoul"
+    val firestore: FirebaseFirestore get() = FirebaseFirestore.getInstance(ID)
+}
+
 /** 회원 문서 저장소(Firestore). 경로·필드는 `contracts/snack/`, 규칙 테스트는 `functions/test/rules/snack_member.rules.test.js`. */
 class FirestoreProfileStore : ProfileStore {
-    private val db: FirebaseFirestore get() = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore get() = MemberDatabase.firestore
 
     override suspend fun profile(uid: String): MemberProfile? =
         db.document("users/$uid/snack/profile").get().await().data?.let(FirestoreFields::profileFrom)
@@ -143,6 +153,6 @@ class FirestoreSnackRepository(
 
     private fun userDocument(): DocumentReference {
         val uid = currentUid() ?: throw IllegalStateException("signed out")
-        return FirebaseFirestore.getInstance().collection("users").document(uid)
+        return MemberDatabase.firestore.collection("users").document(uid)
     }
 }

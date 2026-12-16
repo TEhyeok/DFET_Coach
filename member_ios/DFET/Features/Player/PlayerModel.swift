@@ -97,6 +97,12 @@ final class PlayerModel {
         return false
     }
 
+    /// 동작이나 쉬는 시간의 마지막 3초(3 → 2 → 1). 그 밖에는 0. 플레이어가 초마다 가볍게 톡 쳐서 다음을 알린다.
+    var finalSeconds: Int {
+        guard phase == .running, let position = run.position, position.secondsLeft <= 3 else { return 0 }
+        return position.secondsLeft
+    }
+
     var focusMove: Routine.Move? { move(at: focusIndex) }
     /// 지금 동작 다음에 올 동작.
     var nextMove: Routine.Move? { move(at: focusIndex + 1) }

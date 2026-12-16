@@ -16,7 +16,6 @@ import kr.co.dfet.coach.domain.DayKey
 import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.domain.SnackLog
-import kr.co.dfet.coach.domain.SnackProgram
 import kr.co.dfet.coach.domain.SnackRepository
 import kr.co.dfet.coach.domain.SnackSession
 import kr.co.dfet.coach.domain.SnackSlot
@@ -25,10 +24,6 @@ import java.time.Instant
 
 data class AnalysisUiState(
     val todayKey: String,
-    /** 이번 학기 몇 주차(홈 큰 제목과 같다). 편성이 비었으면 null. */
-    val semesterWeek: Int? = null,
-    /** 편성 전체 주 수(16). */
-    val semesterWeeks: Int = 0,
     val catalog: List<Exercise> = emptyList(),
     val sessions: List<SnackSession> = emptyList(),
     /** 기록 전체([SnackInsights.HISTORY_START]부터 오늘까지). */
@@ -65,21 +60,20 @@ data class AnalysisUiState(
 }
 
 /**
- * 회원 분석 탭: 기록 전체에서 학기 진행, 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드,
+ * 회원 분석 탭: 기록 전체에서 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드,
  * 최근 14일, 시간대별 완료율, 하루 평균, 연속 기록, 부위 균형을 센다. iOS `AnalysisModel`과 같다.
  */
 class AnalysisViewModel(
     private val repository: SnackRepository,
-    private val program: SnackProgram,
     private val clock: () -> Instant,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(dated(AnalysisUiState(DayKey.of(clock()))))
+    private val _state = MutableStateFlow(AnalysisUiState(DayKey.of(clock())))
     val state: StateFlow<AnalysisUiState> = _state.asStateFlow()
 
     /** 탭에 들어올 때·플레이어가 닫힐 때. */
     fun load() {
         val today = DayKey.of(clock())
-        _state.update { dated(it.copy(todayKey = today)) }
+        _state.update { it.copy(todayKey = today) }
         viewModelScope.launch {
             runCatching {
                 val catalog = _state.value.catalog.ifEmpty { repository.exercises() }
@@ -93,13 +87,9 @@ class AnalysisViewModel(
         }
     }
 
-    /** [state]의 오늘에 맞춘 학기 주차. */
-    private fun dated(state: AnalysisUiState) =
-        state.copy(semesterWeek = program.week(state.todayKey), semesterWeeks = program.weekCount)
-
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { AnalysisViewModel(container.snackRepository, container.program, container.clock) }
+            initializer { AnalysisViewModel(container.snackRepository, container.clock) }
         }
     }
 }

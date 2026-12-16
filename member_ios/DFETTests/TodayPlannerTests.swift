@@ -82,14 +82,12 @@ final class TodayPlannerTests: XCTestCase {
         // 16주가 끝나면 1주차부터 다시. 시작 전 날짜도 같은 규칙으로 돈다.
         XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2027-06-21", program: program), "1주차 월요일")
         XCTAssertEqual(TodayPlanner.programTitle(dateKey: "2026-12-15", program: program), "6주차 화요일")
-        // 분석 '이번 학기'는 같은 주차를 16주 중으로 보여 준다.
-        XCTAssertEqual(program.weekCount, 16)
+        // 주차는 홈 큰 제목과 같은 계산이다(16주 편성).
         XCTAssertEqual(program.week(dateKey: "2027-06-20"), 16)
         XCTAssertEqual(program.week(dateKey: "2026-12-15"), 6)
         let empty = SnackProgram(id: "e", title: "", startDate: "2027-03-01", days: [])
         XCTAssertNil(TodayPlanner.programTitle(dateKey: "2027-03-01", program: empty))
         XCTAssertNil(empty.week(dateKey: "2027-03-01"))
-        XCTAssertEqual(empty.weekCount, 0)
     }
 
     func testDurationTextIsExact() {
@@ -111,8 +109,16 @@ final class TodayPlannerTests: XCTestCase {
         await model.load()
         XCTAssertTrue(model.loaded)
         XCTAssertEqual(model.programTitle, "3주차 목요일")
-        XCTAssertEqual(model.week.map(\.key).first, "2027-03-15")
-        XCTAssertEqual(model.week.map(\.done), [true, true, true, true, false, false, false])
+        // 주간 달력: 기록이 시작된 2026-12-01이 든 주보다 뒤인 12주 전부터 이번 주까지.
+        XCTAssertEqual(model.weeks.count, 12)
+        XCTAssertEqual(model.weeks.first?.monday, "2026-12-28")
+        XCTAssertEqual(model.weeks.last?.days.first?.key, "2027-03-15")
+        XCTAssertEqual(model.weeks.last?.days.map(\.done), [true, true, true, true, false, false, false])
+        // 펼친 달력: 3월 평일 14일에 아침 스낵, 연속 기록은 최근 4주의 평일 20일, 12월까지 거슬러 간다.
+        XCTAssertEqual(model.monthCount("2027-03"), 14)
+        XCTAssertEqual(model.streak, 20)
+        XCTAssertEqual(model.firstMonth, "2026-12")
+        XCTAssertEqual(model.monthCells("2027-03").first { $0.key == "2027-03-18" }?.isToday, true)
         XCTAssertEqual(model.states.map(\.status), [.done, .now, .upcoming])
         XCTAssertEqual(model.focusedSlot, .lunch)
         // 오후 스낵 카드는 16:00 알림 시각까지 잠겨 있고, 홈은 그때 다시 읽는다.

@@ -44,8 +44,16 @@ class TodayViewModelTest {
         val state = vm.state.value
         assertTrue(state.loaded)
         assertEquals("3주차 목요일", state.programTitle)
-        assertEquals("2027-03-15", state.week.first().key)
-        assertEquals(listOf(true, true, true, true, false, false, false), state.week.map { it.done })
+        // 주간 달력: 기록이 시작된 2026-12-01이 든 주보다 뒤인 12주 전부터 이번 주까지, 처음에는 이번 주.
+        assertEquals(12, state.weeks.size)
+        assertEquals("2026-12-28", state.weeks.first().monday)
+        assertEquals("2027-03-15", state.weeks.last().days.first().key)
+        assertEquals(listOf(true, true, true, true, false, false, false), state.weeks.last().days.map { it.done })
+        // 펼친 달력: 3월 평일 14일에 아침 스낵, 연속 기록은 최근 4주의 평일 20일, 12월까지 거슬러 간다.
+        assertEquals(14, state.monthCount("2027-03"))
+        assertEquals(20, state.streak)
+        assertEquals("2026-12", state.firstMonth)
+        assertTrue(state.monthCells("2027-03").first { it.key == "2027-03-18" }.isToday)
         assertEquals(listOf(SlotStatus.DONE, SlotStatus.NOW, SlotStatus.UPCOMING), state.states.map { it.status })
         assertEquals(SnackSlot.LUNCH, state.focusedSlot)
         // 오후 스낵 카드는 16:00 알림 시각까지 잠겨 있고, 홈은 그때 다시 읽는다.

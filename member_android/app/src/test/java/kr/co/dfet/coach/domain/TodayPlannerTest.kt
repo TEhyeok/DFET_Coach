@@ -92,14 +92,12 @@ class TodayPlannerTest {
         // 16주가 끝나면 1주차부터 다시. 시작 전 날짜도 같은 규칙으로 돈다.
         assertEquals("1주차 월요일", TodayPlanner.programTitle("2027-06-21", program))
         assertEquals("6주차 화요일", TodayPlanner.programTitle("2026-12-15", program))
-        // 분석 '이번 학기'는 같은 주차를 16주 중으로 보여 준다.
-        assertEquals(16, program.weekCount)
+        // 주차는 홈 큰 제목과 같은 계산이다(16주 편성).
         assertEquals(16, program.week("2027-06-20"))
         assertEquals(6, program.week("2026-12-15"))
         val empty = SnackProgram("e", "", "2027-03-01", emptyList())
         assertNull(TodayPlanner.programTitle("2027-03-01", empty))
         assertNull(empty.week("2027-03-01"))
-        assertEquals(0, empty.weekCount)
     }
 
     @Test

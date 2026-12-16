@@ -64,6 +64,8 @@ struct MainTabs: View {
                 .tag(AppTab.analysis)
         }
         .tint(DFColor.ink)
+        // 탭을 바꿀 때 가볍게 톡.
+        .sensoryFeedback(.selection, trigger: router.selectedTab)
         // 밝은 화면으로 그렸다. 분석 탭(어두운 화면)에 있는 동안만 어두운 모양으로 둬 상태 표시줄 글자가 밝아진다.
         .preferredColorScheme(router.selectedTab == .analysis ? .dark : .light)
         // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.

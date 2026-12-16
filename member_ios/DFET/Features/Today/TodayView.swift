@@ -1,16 +1,22 @@
 import SwiftUI
 
-/// 회원 #3 홈. 맨 위에 이번 주 달력, 그 아래 큰 제목(편성 몇 주차)과 오늘 한 스낵 수, 시간대별 스낵 카드를 옆으로 넘긴다.
+/// 회원 #3 홈. 맨 위에 옆으로 넘기는 주간 달력(아래 손잡이나 오른쪽 위 달 버튼을 누르면 달력이 펼쳐진다),
+/// 그 아래 큰 제목(편성 몇 주차)과 오늘 한 스낵 수, 시간대별 스낵 카드를 옆으로 넘긴다.
 /// 카드 위쪽은 그 스낵 동작 사진을 부채꼴로 펼친 묶음이다. 밝은 화면이라 강조는 잉크 버튼 하나.
 struct TodayView: View {
     @State var model: TodayModel
     /// 주간 달력에서 누른 날의 운동 기록을 열 때마다 새로 만든다.
     let records: (String) -> RecordsModel
     @Environment(AppRouter.self) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 스낵 카드 넘기기에서 보고 있는 카드.
     @State private var position: SnackSlot?
     /// 주간 달력에서 누른 날. 있으면 그날 운동 기록이 열려 있다.
     @State private var recordsDay: String?
+    /// 주간 달력에서 보고 있는 주(그 주 월요일). 처음에는 이번 주.
+    @State private var weekPage: String?
+    /// 펼친 달력이 보여 주는 달("yyyy-MM"). nil이면 접혀 있다.
+    @State private var openMonth: String?
 
     var body: some View {
         NavigationStack {
@@ -22,8 +28,8 @@ struct TodayView: View {
                     weekStrip
                         .padding(.horizontal, 12)
                         .padding(.top, 6)
+                    grabber
                     Rectangle().fill(DFColor.line).frame(height: 1)
-                        .padding(.top, 12)
                     if let title = model.programTitle {
                         Text(title)
                             .font(.system(size: 28, weight: .black))
@@ -81,26 +87,99 @@ struct TodayView: View {
             .refreshable { await model.load() }
             // 완료 화면의 '홈으로': 열어 둔 운동 기록을 닫는다.
             .onChange(of: router.homeRequests) { recordsDay = nil }
+            .sensoryFeedback(.selection, trigger: position) { old, new in old != nil && new != nil }
             .dfTabBar()
         }
+        // 탭 막대까지 덮는다.
+        .overlay(alignment: .top) { calendarOverlay }
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.34, dampingFraction: 0.86),
+                   value: openMonth == nil)
+        .sensoryFeedback(.impact(weight: .light), trigger: openMonth == nil) { _, closed in !closed }
     }
 
     // MARK: 위쪽
 
-    /// 로고 줄. 내 정보는 탭 막대 오른쪽 원형 버튼으로 연다.
+    /// 로고 줄과 오른쪽 달 버튼(보고 있는 주의 달, 누르면 달력을 펼친다). 내 정보는 탭 막대 오른쪽 원형 버튼으로 연다.
     private var header: some View {
         HStack {
             DFLogo(height: 30, color: DFColor.ink)
             Spacer()
+            if !model.dateKey.isEmpty {
+                Button { openCalendar() } label: {
+                    HStack(spacing: 4) {
+                        Text("\(Self.monthNumber(visibleMonth))월")
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                    }
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(DFColor.ink)
+                    .padding(.horizontal, 14)
+                    .frame(height: 34)
+                    .background(DFColor.background, in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(RecordsCalendar.title(visibleMonth)) 달력 펼치기")
+            }
         }
         .frame(height: 44)
     }
 
-    /// 이번 주 월~일. 오늘은 회색 칸 안에 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 운동 기록 달력처럼 잉크 원.
-    /// 누르면 그날 운동 기록을 연다.
+    /// 주간 달력에서 보고 있는 주의 달(그 주 목요일이 든 달).
+    private var visibleMonth: String {
+        let monday = weekPage ?? model.weeks.last?.monday ?? SnackStats.weekStart(todayKey: model.dateKey)
+        return RecordsCalendar.month(of: DayKey.plusDays(monday, 3))
+    }
+
+    private static func monthNumber(_ month: String) -> Int { Int(month.suffix(2)) ?? 0 }
+
+    /// 월~일 한 주씩 옆으로 넘긴다(기록이 시작된 주부터 이번 주까지, 처음에는 이번 주).
     private var weekStrip: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(model.weeks) { week in
+                    weekRow(week.days)
+                        .containerRelativeFrame(.horizontal)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $weekPage)
+        .scrollIndicators(.hidden)
+        .defaultScrollAnchor(.trailing)
+        // 처음 읽었을 때나 날이 바뀌어 주가 늘면 이번 주로 둔다.
+        .task(id: model.weeks.last?.id) {
+            if weekPage == nil || !model.weeks.contains(where: { $0.id == weekPage }) { weekPage = model.weeks.last?.id }
+        }
+        .sensoryFeedback(.selection, trigger: weekPage) { old, new in old != nil && new != nil }
+    }
+
+    /// 주간 달력 아래 손잡이: 누르거나 아래로 끌면 달력이 펼쳐진다.
+    private var grabber: some View {
+        Capsule()
+            .fill(DFColor.border)
+            .frame(width: 36, height: 5)
+            .frame(maxWidth: .infinity)
+            .frame(height: 24)
+            .contentShape(Rectangle())
+            .onTapGesture { openCalendar() }
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 8).onEnded { value in
+                    if value.translation.height > 16 { openCalendar() }
+                }
+            )
+            .accessibilityElement()
+            .accessibilityLabel("달력 펼치기")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { openCalendar() }
+    }
+
+    /// 한 주(월~일). 오늘은 회색 칸 안에 잉크 원과 오늘 스낵을 마친 만큼 찬 고리, 운동한 날은 운동 기록 달력처럼 잉크 원.
+    /// 누르면 그날 운동 기록을 연다.
+    private func weekRow(_ days: [SnackStats.Day]) -> some View {
         HStack(spacing: 0) {
-            ForEach(model.week, id: \.key) { day in
+            ForEach(days, id: \.key) { day in
                 let future = day.key > model.dateKey
                 Button {
                     recordsDay = day.key
@@ -160,7 +239,8 @@ struct TodayView: View {
     }
 
     private func dayLabel(_ day: SnackStats.Day) -> String {
-        let date = "\(day.label)요일 \(Self.dayOfMonth(day.key))일"
+        // 주를 넘기면 다른 달도 보이므로 달까지 읽어 준다.
+        let date = RecordsCalendar.dayTitle(day.key)
         if day.isToday {
             return "오늘 \(date), 스낵 \(model.states.count)개 중 \(model.completedCount)개를 했어요"
         }
@@ -168,6 +248,51 @@ struct TodayView: View {
     }
 
     private static func dayOfMonth(_ key: String) -> Int { Int(key.suffix(2)) ?? 0 }
+
+    // MARK: 펼친 달력
+
+    private func openCalendar() {
+        guard !model.dateKey.isEmpty else { return }
+        openMonth = visibleMonth
+    }
+
+    private func closeCalendar() { openMonth = nil }
+
+    /// 펼친 달력에서 고른 날: 달력을 접고 주간 달력을 그 주로 옮긴 뒤 그날 운동 기록을 연다.
+    private func pick(_ key: String) {
+        closeCalendar()
+        weekPage = SnackStats.weekStart(todayKey: key)
+        recordsDay = key
+    }
+
+    @ViewBuilder
+    private var calendarOverlay: some View {
+        ZStack(alignment: .top) {
+            if openMonth != nil {
+                Color.black.opacity(0.35)
+                    .ignoresSafeArea()
+                    .onTapGesture { closeCalendar() }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+            if let month = openMonth {
+                MonthCard(
+                    month: month,
+                    cells: model.monthCells(month),
+                    count: model.monthCount(month),
+                    streak: model.streak,
+                    canGoBack: month > model.firstMonth,
+                    canGoForward: month < RecordsCalendar.month(of: model.dateKey),
+                    onMonth: { delta in openMonth = RecordsCalendar.plusMonths(month, delta) },
+                    onDay: pick,
+                    onClose: closeCalendar
+                )
+                .padding(.horizontal, 12)
+                .padding(.top, 6)
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
+        }
+    }
 
     // MARK: 스낵 카드
 
@@ -265,7 +390,8 @@ struct TodayView: View {
 }
 
 /// 시간대 스낵 카드 한 장: 회색 바탕 위쪽에 동작 사진 부채꼴, 아래 흰 카드에 시간대와 상태, 스낵 이름, 시간,
-/// 동작 이름, 시작 버튼. 아직 시각이 안 된 스낵(예정)은 알림 시간까지 뒷면 카드와 여는 시각만 보이고 시작할 수 없다
+/// 동작 이름, 시작 버튼. 끝낸 스낵만 동작 사진과 이름(앞면)을 보여 주고, 끝내지 않은 스낵은 뒷면이다
+/// ("완료 안 한 거는 카드 안 본 거로"). 아직 시각이 안 된 스낵(예정)은 여는 시각만 보이고 시작할 수 없다
 /// (CHJ 2026-12-16 결정). Android `SnackCard`와 같다.
 private struct SnackCard: View {
     let state: SlotState
@@ -274,8 +400,9 @@ private struct SnackCard: View {
     var body: some View {
         let routine = state.plan.routine
         let locked = state.status == .upcoming
+        let revealed = state.status == .done
         VStack(spacing: 0) {
-            SnackFan(exerciseIDs: routine.moves.map(\.exercise.id), hidden: locked)
+            SnackFan(exerciseIDs: routine.moves.map(\.exercise.id), hidden: !revealed)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
                     Text("\(state.plan.slot.label) 스낵 · \(state.plan.time.text)")
@@ -298,7 +425,9 @@ private struct SnackCard: View {
                 Rectangle().fill(DFColor.line).frame(height: 1)
                     .padding(.top, 14)
                 // 카드마다 높이가 같게 두 줄 자리를 늘 잡는다.
-                Text(locked ? "알림 시간이 되면 어떤 동작인지 공개돼요." : routine.moves.map(\.exercise.title).joined(separator: ", "))
+                Text(revealed ? routine.moves.map(\.exercise.title).joined(separator: ", ")
+                     : locked ? "알림 시간이 되면 시작할 수 있어요. 끝까지 하면 동작 카드가 공개돼요."
+                     : "끝까지 하면 어떤 동작인지 카드가 공개돼요.")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(DFColor.mute)
                     .lineLimit(2, reservesSpace: true)
@@ -325,6 +454,120 @@ private struct SnackCard: View {
     }
 }
 
+/// 주간 달력을 펼친 달력: 위에 연속 기록과 닫기, 달 넘기기와 그 달 운동 횟수, 운동한 날(잉크 원)·오늘(고리).
+/// 날을 누르면 그날 운동 기록을 연다. 바깥이나 X를 누르면 접힌다. Android `MonthCard`와 같다.
+private struct MonthCard: View {
+    let month: String
+    let cells: [RecordsCalendar.Cell]
+    let count: Int
+    let streak: Int
+    let canGoBack: Bool
+    let canGoForward: Bool
+    let onMonth: (Int) -> Void
+    let onDay: (String) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "flame.fill")
+                    .padding(.leading, 6)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(DFColor.ink)
+                (Text("\(streak)일").font(.system(size: 20, weight: .black))
+                    + Text(" 연속 운동").font(.system(size: 14, weight: .bold)))
+                    .foregroundStyle(DFColor.ink)
+                Spacer(minLength: 8)
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(DFColor.ink)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("달력 닫기")
+            }
+            .accessibilityElement(children: .contain)
+            HStack {
+                monthButton("chevron.left", label: "이전 달", enabled: canGoBack, delta: -1)
+                Spacer()
+                VStack(spacing: 2) {
+                    Text(RecordsCalendar.title(month))
+                        .font(.system(size: 17, weight: .black))
+                        .foregroundStyle(DFColor.ink)
+                    Text("\(count)번 운동했어요")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(DFColor.mute)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer()
+                monthButton("chevron.right", label: "다음 달", enabled: canGoForward, delta: 1)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
+                ForEach(SnackStats.weekdayLabels, id: \.self) { label in
+                    Text(label)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(DFColor.mute)
+                        .frame(height: 20)
+                        .accessibilityHidden(true)
+                }
+                ForEach(cells) { cell in
+                    dayCell(cell)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 14)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: DFRadius.hero))
+        .shadow(color: Color.black.opacity(0.14), radius: 24, x: 0, y: 10)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, onClose)
+        .sensoryFeedback(.selection, trigger: month)
+    }
+
+    private func monthButton(_ icon: String, label: String, enabled: Bool, delta: Int) -> some View {
+        Button { onMonth(delta) } label: {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(enabled ? DFColor.ink : DFColor.border)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+
+    /// 운동한 날은 잉크 원에 흰 숫자, 오늘은 바깥 잉크 고리. 앞으로 올 날은 누를 수 없다.
+    @ViewBuilder
+    private func dayCell(_ cell: RecordsCalendar.Cell) -> some View {
+        if let key = cell.key {
+            Button { onDay(key) } label: {
+                Text("\(cell.day)")
+                    .font(.system(size: 15, weight: cell.done || cell.isToday ? .bold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(cell.done ? .white : cell.isFuture ? DFColor.tabInactive : DFColor.ink)
+                    .frame(width: 34, height: 34)
+                    .background {
+                        if cell.done { Circle().fill(DFColor.ink) }
+                    }
+                    .overlay {
+                        if cell.isToday { Circle().strokeBorder(DFColor.ink, lineWidth: 2).frame(width: 42, height: 42) }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(cell.isFuture)
+            .accessibilityLabel(RecordsCalendar.dayTitle(key) + (cell.isToday ? ", 오늘" : "") + (cell.done ? ", 운동한 날" : ""))
+        } else {
+            Color.clear.frame(height: 44).accessibilityHidden(true)
+        }
+    }
+}
+
 /// 카드 오른쪽 위 상태: 지금은 잉크, 완료는 라임, 예정·지나감은 회색.
 private struct StatusChip: View {
     let status: SlotStatus
@@ -345,7 +588,7 @@ private struct StatusChip: View {
 }
 
 /// 스낵 동작 사진을 부채꼴로 편다(앞의 세 동작까지). 첫 동작이 가운데 맨 위, 다음 동작들은 양옆 뒤로 기운다.
-/// 동작 이름은 카드 아래 줄에 있어 읽어 주지 않는다. `hidden`이면 사진 대신 뒷면 카드(아직 안 열린 스낵).
+/// 동작 이름은 카드 아래 줄에 있어 읽어 주지 않는다. `hidden`이면 사진 대신 뒷면 카드(아직 끝내지 않은 스낵).
 private struct SnackFan: View {
     let exerciseIDs: [String]
     var hidden = false

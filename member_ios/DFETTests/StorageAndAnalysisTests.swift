@@ -97,12 +97,9 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.catalog.count, ExerciseCatalog.bundled.count)
     }
 
-    func testAnalysisShowsTheSemesterTimeRatesAndBodyBalance() async throws {
+    func testAnalysisShowsTimeRatesAndBodyBalance() async throws {
         let model = AnalysisModel(repository: try await repository(), now: { [noon] in noon })
         await model.load()
-        // 2027-03-18은 편성 3주차(16주 중).
-        XCTAssertEqual(model.semesterWeek, 3)
-        XCTAssertEqual(model.semesterWeeks, 16)
         // 아침 스낵 두 번(2분 30초씩) + 의자에서 일어나 앉기 2분 = 7분. 첫 기록 15일부터 나흘 평균 1분 45초.
         XCTAssertEqual(model.movedSeconds, 420)
         XCTAssertEqual(model.averageSeconds, 105)

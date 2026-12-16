@@ -16,12 +16,34 @@ object SnackStats {
     fun weekStart(todayKey: String): String = DayKey.plusDays(todayKey, 1L - DayKey.isoWeekday(todayKey))
 
     /** 오늘이 든 주(월~일) 7칸. */
-    fun week(todayKey: String, doneDays: Set<String>): List<Day> {
-        val monday = weekStart(todayKey)
-        return weekdayLabels.mapIndexed { index, label ->
+    fun week(todayKey: String, doneDays: Set<String>): List<Day> = week(weekStart(todayKey), todayKey, doneDays)
+
+    /** [monday]부터 일요일까지 7칸. */
+    fun week(monday: String, todayKey: String, doneDays: Set<String>): List<Day> =
+        weekdayLabels.mapIndexed { index, label ->
             val key = DayKey.plusDays(monday, index.toLong())
             Day(key, label, key in doneDays, key == todayKey)
         }
+
+    /** 홈 주간 달력의 한 주(월~일). */
+    data class Week(val monday: String, val days: List<Day>)
+
+    /** 홈 주간 달력은 이번 주부터 이만큼 앞의 주까지 옆으로 넘겨 본다. */
+    const val STRIP_WEEKS = 12
+
+    /**
+     * 홈 주간 달력이 넘겨 보는 주들(오래된 주부터 이번 주까지). [firstKey](기록이 시작된 날)가 든 주보다 앞으로는
+     * 가지 않고, 많아도 [STRIP_WEEKS]주다.
+     */
+    fun weeks(todayKey: String, firstKey: String, doneDays: Set<String>): List<Week> {
+        val last = weekStart(todayKey)
+        var monday = maxOf(weekStart(minOf(firstKey, todayKey)), DayKey.plusDays(last, -7L * (STRIP_WEEKS - 1)))
+        val weeks = mutableListOf<Week>()
+        while (monday <= last) {
+            weeks += Week(monday, week(monday, todayKey, doneDays))
+            monday = DayKey.plusDays(monday, 7L)
+        }
+        return weeks
     }
 
     /** 이번 주(월요일~오늘)에 마친 스낵·운동 수. */

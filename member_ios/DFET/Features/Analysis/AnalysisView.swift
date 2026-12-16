@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 분석(어두운 화면). 위에서부터 이번 학기 막대와 지금까지 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드(라임),
+/// 분석(어두운 화면). 위에서부터 지금까지 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드(라임),
 /// 최근 14일 하루 스낵 수, 시간대별 완료율, 하루 평균과 연속 기록, 부위 균형, 앉아 있는 시간을 끊은 횟수.
 /// 작은 이름표 아래 큰 숫자, 남색 칸, 강조는 라임 하나. Android `AnalysisScreen`과 같다.
 struct AnalysisView: View {
@@ -23,10 +23,8 @@ struct AnalysisView: View {
                             .foregroundStyle(DFColor.onNavyMuted)
                             .padding(.top, 12)
                     }
-                    semester
-                        .padding(.top, 18)
                     moved
-                        .padding(.top, 26)
+                        .padding(.top, 18)
                     HStack(spacing: 12) {
                         tile("이번 주 스낵", value: model.weekSnacks, total: SnackInsights.weeklyTarget, unit: "번", highlight: false)
                         tile("모은 카드", value: model.collectedCount, total: model.catalog.count, unit: "장", highlight: true)
@@ -62,27 +60,6 @@ struct AnalysisView: View {
             .task(id: router.playerClosed) { await model.load() }
             .refreshable { await model.load() }
             .dfTabBar(dark: true)
-        }
-    }
-
-    /// 이번 학기: 편성 몇 주차(홈 큰 제목과 같다)와 16주 막대.
-    @ViewBuilder private var semester: some View {
-        if let week = model.semesterWeek {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("이번 학기")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(DFColor.onNavyMuted)
-                    Spacer(minLength: 8)
-                    (Text("\(week)주차").foregroundStyle(Color.white)
-                        + Text(" / \(model.semesterWeeks)주").foregroundStyle(DFColor.onDarkFaint))
-                        .font(.system(size: 15, weight: .bold))
-                        .monospacedDigit()
-                }
-                DFProgressBar(value: week, total: model.semesterWeeks, track: Color.white.opacity(0.12), fill: .white, height: 8)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("이번 학기 \(model.semesterWeeks)주 중 \(week)주차")
         }
     }
 

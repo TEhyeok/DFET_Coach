@@ -161,6 +161,7 @@ struct LibraryView: View {
             }
             .accessibilityLabel("즐겨찾기만 보기")
             .accessibilityAddTraits(favoritesOnly ? [.isSelected] : [])
+            .sensoryFeedback(.selection, trigger: favoritesOnly)
         }
     }
 
@@ -189,6 +190,7 @@ struct LibraryView: View {
         .background(alignment: .bottom) {
             Rectangle().fill(DFColor.line).frame(height: 1)
         }
+        .sensoryFeedback(.selection, trigger: model.tab)
     }
 
     @ViewBuilder
@@ -230,6 +232,8 @@ struct LibraryView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? [.isSelected] : [])
+        // 새로 고른 칩에서만 톡(꺼지는 칩은 조용히).
+        .sensoryFeedback(.selection, trigger: on) { _, now in now }
     }
 
     // MARK: 운동팩
@@ -362,6 +366,7 @@ private struct MoveRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 넣기")
+            .sensoryFeedback(.impact(weight: .light), trigger: isFavorite)
         }
         .padding(.vertical, 6)
     }

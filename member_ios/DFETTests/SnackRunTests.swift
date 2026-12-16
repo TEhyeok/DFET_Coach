@@ -77,6 +77,21 @@ final class SnackStatsTests: XCTestCase {
         XCTAssertEqual(week.firstIndex { $0.isToday }, 3)
     }
 
+    func testStripWeeksRunFromTheFirstRecordWeekUpToTwelveWeeksBack() {
+        // 기록이 시작된 주(2027-03-01이 든 주)부터 이번 주까지.
+        let weeks = SnackStats.weeks(todayKey: "2027-03-18", firstKey: "2027-03-03", doneDays: ["2027-03-02", "2027-03-18"])
+        XCTAssertEqual(weeks.map(\.monday), ["2027-03-01", "2027-03-08", "2027-03-15"])
+        XCTAssertEqual(weeks.first?.days.map(\.done), [false, true, false, false, false, false, false])
+        XCTAssertEqual(weeks.last?.days.firstIndex { $0.isToday }, 3)
+        // 오래된 기록이 있어도 많아야 12주.
+        let long = SnackStats.weeks(todayKey: "2027-03-18", firstKey: "2026-12-01", doneDays: [])
+        XCTAssertEqual(long.count, SnackStats.stripWeeks)
+        XCTAssertEqual(long.first?.monday, "2026-12-28")
+        XCTAssertEqual(long.last?.monday, "2027-03-15")
+        // 기록 시작일이 오늘보다 뒤면 이번 주만.
+        XCTAssertEqual(SnackStats.weeks(todayKey: "2027-03-18", firstKey: "2027-04-01", doneDays: []).map(\.monday), ["2027-03-15"])
+    }
+
     func testWeekCountCountsCompletedLogsFromMonday() {
         let logs = [log("2027-03-14"), log("2027-03-15"), log("2027-03-15"), log("2027-03-17", completed: false), log("2027-03-18")]
         XCTAssertEqual(SnackStats.weekCount(todayKey: "2027-03-18", logs: logs), 3)

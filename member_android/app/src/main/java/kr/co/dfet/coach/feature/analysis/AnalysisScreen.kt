@@ -58,7 +58,7 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 /**
- * 분석(어두운 화면). 위에서부터 이번 학기 막대와 지금까지 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드(라임),
+ * 분석(어두운 화면). 위에서부터 지금까지 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드(라임),
  * 최근 14일 하루 스낵 수, 시간대별 완료율, 하루 평균과 연속 기록, 부위 균형, 앉아 있는 시간을 끊은 횟수.
  * 작은 이름표 아래 큰 숫자, 남색 칸, 강조는 라임 하나. iOS `AnalysisView`와 같다. 탭에 들어올 때 다시 읽는 건 `DfetApp`이 한다.
  */
@@ -93,8 +93,7 @@ private fun AnalysisContent(state: AnalysisUiState, onRetry: () -> Unit, modifie
                 Text("다시 불러오기", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
-        state.semesterWeek?.let { week -> Semester(week, state.semesterWeeks, Modifier.padding(top = 18.dp)) }
-        Moved(state.movedSeconds, Modifier.padding(top = 26.dp))
+        Moved(state.movedSeconds, Modifier.padding(top = 18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 22.dp).fillMaxWidth()) {
             NumberTile("이번 주 스낵", state.weekSnacks, SnackInsights.WEEKLY_TARGET, "번", highlight = false, modifier = Modifier.weight(1f))
             NumberTile("모은 카드", state.collectedCount, state.catalog.size, "장", highlight = true, modifier = Modifier.weight(1f))
@@ -110,35 +109,6 @@ private fun AnalysisContent(state: AnalysisUiState, onRetry: () -> Unit, modifie
         }
         BodyBalance(state.bodyParts, Modifier.padding(top = 12.dp))
         Breaks(state.sittingBreaks, Modifier.padding(top = 12.dp))
-    }
-}
-
-/** 이번 학기: 편성 몇 주차(홈 큰 제목과 같다)와 16주 막대. */
-@Composable
-private fun Semester(week: Int, weeks: Int, modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "이번 학기 ${weeks}주 중 ${week}주차" },
-    ) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(
-                "이번 학기",
-                color = DfColor.OnNavyMuted,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f).alignByBaseline(),
-            )
-            Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(color = Color.White)) { append("${week}주차") }
-                    withStyle(SpanStyle(color = DfColor.OnDarkFaint)) { append(" / ${weeks}주") }
-                },
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.alignByBaseline(),
-            )
-        }
-        DfProgressBar(week, weeks, track = Color.White.copy(alpha = 0.12f), fill = Color.White, height = 8.dp)
     }
 }
 
@@ -387,6 +357,6 @@ private fun MeterRow(label: String, value: Int, total: Int, text: String, fill: 
 @Composable
 private fun AnalysisPreview() {
     DfetTheme {
-        AnalysisContent(AnalysisUiState("2027-03-18", semesterWeek = 3, semesterWeeks = 16), onRetry = {})
+        AnalysisContent(AnalysisUiState("2027-03-18"), onRetry = {})
     }
 }

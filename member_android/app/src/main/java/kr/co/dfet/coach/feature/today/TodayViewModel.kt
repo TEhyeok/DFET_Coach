@@ -16,8 +16,11 @@ import kr.co.dfet.coach.app.AppContainer
 import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
+import kr.co.dfet.coach.domain.RecordsCalendar
 import kr.co.dfet.coach.domain.SlotState
 import kr.co.dfet.coach.domain.SlotStatus
+import kr.co.dfet.coach.domain.SnackInsights
+import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackProgram
 import kr.co.dfet.coach.domain.SnackRepository
 import kr.co.dfet.coach.domain.SnackSlot
@@ -33,8 +36,12 @@ data class TodayUiState(
     val loaded: Boolean = false,
     /** 운동 알림을 켰는지. 꺼져 있으면 '알림 켜기' 줄을 보여 준다. */
     val alarmsOn: Boolean = false,
-    /** 위쪽 주간 달력(월~일). 운동한 날은 표시한다. */
-    val week: List<SnackStats.Day> = emptyList(),
+    /** 위쪽 주간 달력이 옆으로 넘겨 보는 주들(월~일, 오래된 주부터 이번 주까지). 운동한 날은 표시한다. */
+    val weeks: List<SnackStats.Week> = emptyList(),
+    /** 기록이 시작된 날부터 오늘까지 운동한 날. 펼친 달력도 쓴다. */
+    val doneDays: Set<String> = emptySet(),
+    /** 기록 전체(펼친 달력의 달마다 운동한 횟수). */
+    val logs: List<SnackLog> = emptyList(),
     /** 큰 제목 "6주차 화요일". */
     val programTitle: String? = null,
     /** 스낵 카드 넘기기에서 먼저 보여 줄 시간대: 지금 할 스낵(없으면 마지막 카드). */
@@ -47,6 +54,19 @@ data class TodayUiState(
 
     /** 오늘 스낵 중 마친 몫(0~1). 주간 달력에서 오늘 둘레의 고리. */
     val todayProgress: Float get() = if (states.isEmpty()) 0f else completedCount.toFloat() / states.size
+
+    /** 연속 기록: 완료 화면·운동 기록·분석과 같은 계산(주말은 건너뛰고 최근 4주까지). */
+    val streak: Int
+        get() = SnackStats.streak(dateKey, doneDays, DayKey.plusDays(dateKey, -(SnackStats.LOOKBACK_DAYS - 1L)))
+
+    /** 펼친 달력이 거슬러 갈 수 있는 첫 달(기록이 시작된 달). */
+    val firstMonth: String get() = RecordsCalendar.month(minOf(SnackInsights.HISTORY_START, dateKey))
+
+    /** 펼친 달력의 칸(월요일부터). */
+    fun monthCells(month: String): List<RecordsCalendar.Cell> = RecordsCalendar.cells(month, dateKey, doneDays)
+
+    /** 그 달에 마친 스낵·운동 수. */
+    fun monthCount(month: String): Int = RecordsCalendar.monthCount(logs, month)
 }
 
 /** 회원 #3 홈. iOS `TodayModel`과 같다. */
@@ -56,7 +76,8 @@ class TodayViewModel(
     private val program: SnackProgram,
     private val clock: () -> Instant,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(TodayUiState())
+    // 주간 달력의 주들은 처음부터 채워 둔다: 첫 화면부터 이번 주(맨 끝)에 서 있게.
+    private val _state = MutableStateFlow(TodayUiState(weeks = SnackStats.weeks(DayKey.of(clock()), SnackInsights.HISTORY_START, emptySet())))
     val state: StateFlow<TodayUiState> = _state.asStateFlow()
 
     fun load() {
@@ -70,7 +91,7 @@ class TodayViewModel(
                     dateKey = key,
                     now = now,
                     alarmsOn = alarmsOn,
-                    week = if (it.dateKey == key) it.week else SnackStats.week(key, emptySet()),
+                    weeks = if (it.dateKey == key) it.weeks else SnackStats.weeks(key, SnackInsights.HISTORY_START, emptySet()),
                     programTitle = TodayPlanner.programTitle(key, program),
                 )
             }
@@ -78,15 +99,19 @@ class TodayViewModel(
                 // coroutineScope: 하나가 실패해도 예외가 여기서 잡히고 앱 전체로 번지지 않는다.
                 coroutineScope {
                     val plans = async { repository.plans(key) }
-                    val weekLogs = async { repository.logs(SnackStats.weekStart(key), key) }
-                    val logs = weekLogs.await()
-                    TodayPlanner.states(plans.await(), logs.filter { it.date == key }, now) to SnackStats.doneDays(logs)
+                    // 기록이 시작된 날부터 읽는다: 주간 달력을 앞 주로 넘기고 달력을 펼쳐도 운동한 날이 보이게.
+                    val allLogs = async { repository.logs(minOf(SnackInsights.HISTORY_START, key), key) }
+                    val logs = allLogs.await()
+                    TodayPlanner.states(plans.await(), logs.filter { it.date == key }, now) to logs
                 }
-            }.onSuccess { (states, doneDays) ->
+            }.onSuccess { (states, logs) ->
+                val doneDays = SnackStats.doneDays(logs)
                 _state.update {
                     it.copy(
                         states = states,
-                        week = SnackStats.week(key, doneDays),
+                        logs = logs,
+                        doneDays = doneDays,
+                        weeks = SnackStats.weeks(key, SnackInsights.HISTORY_START, doneDays),
                         focusedSlot = TodayPlanner.focusSlot(states),
                         nextUnlock = TodayPlanner.nextAlarm(states, now)?.let { plan -> DayKey.instant(key, plan.time) },
                         loaded = true,

@@ -31,6 +31,8 @@ struct RecordsView: View {
         .hidesTabBar()
         .task(id: router.playerClosed) { await model.load() }
         .refreshable { await model.load() }
+        // 날이나 달을 바꿀 때(달을 넘기면 고른 날도 바뀐다) 톡.
+        .sensoryFeedback(.selection, trigger: model.selectedKey)
     }
 
     // MARK: 이번 주
@@ -242,6 +244,7 @@ struct RecordsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: on) { _, now in now }
     }
 }
 

@@ -141,7 +141,7 @@ class StorageAndAnalysisTest {
 
     @Test
     fun analysisCountsWeekSnacksAndCollectedCards() = runTest {
-        val vm = AnalysisViewModel(repository(), Fixtures.program, clock)
+        val vm = AnalysisViewModel(repository(), clock)
         vm.load()
         val state = vm.state.value
         assertNull(state.loadError)
@@ -151,13 +151,10 @@ class StorageAndAnalysisTest {
     }
 
     @Test
-    fun analysisShowsTheSemesterTimeRatesAndBodyBalance() = runTest {
-        val vm = AnalysisViewModel(repository(), Fixtures.program, clock)
+    fun analysisShowsTimeRatesAndBodyBalance() = runTest {
+        val vm = AnalysisViewModel(repository(), clock)
         vm.load()
         val state = vm.state.value
-        // 2027-03-18은 편성 3주차(16주 중).
-        assertEquals(3, state.semesterWeek)
-        assertEquals(16, state.semesterWeeks)
         // 아침 스낵 두 번(2분 30초씩) + 의자에서 일어나 앉기 2분 = 7분. 첫 기록 15일부터 나흘 평균 1분 45초.
         assertEquals(420, state.movedSeconds)
         assertEquals(105, state.averageSeconds)

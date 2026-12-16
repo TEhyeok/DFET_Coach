@@ -287,8 +287,12 @@ test('TC-DF043-04 AC-DF-043.3 member app constant equals the Functions bucket', 
 
 test('TC-DF043-04 AC-DF-043.4 firebase.json pins the Seoul Firestore location and Storage bucket', () => {
   const config = readJson('firebase.json');
-  assert.equal(config.firestore.database, '(default)');
-  assert.equal(config.firestore.location, 'asia-northeast3');
+  // Firestore: the legacy (default) database stays in nam5 and the native member apps use the named
+  // database in Seoul (CHJ 2026-12-16; see test/unit/member-database.test.js).
+  assert.ok(Array.isArray(config.firestore), 'firestore must be the multi-database (array) form');
+  const databases = new Map(config.firestore.map((entry) => [entry.database, entry]));
+  assert.equal(databases.get('(default)').location, 'nam5');
+  assert.equal(databases.get('seoul').location, 'asia-northeast3');
 
   assert.ok(Array.isArray(config.storage), 'storage must be the multi-bucket (array) form');
   assert.equal(config.storage.length, 1);

@@ -55,8 +55,15 @@ struct PlayerView: View {
         .onChange(of: confirmQuit) { _, open in
             if !open, resumeAfterDialog { model.resume() }
         }
+        // 햅틱: 카운트다운 숫자마다 톡, 시작에 쿵, 동작·쉬는 시간이 끝나기 3초 전부터 초마다 톡, 바뀔 때 쿵,
+        // 멈춤·계속은 딸깍, 다 하면 성공, 저장 실패는 오류.
+        .sensoryFeedback(.impact(weight: .light), trigger: model.countdownNumber) { _, _ in model.phase == .countdown }
+        .sensoryFeedback(.impact(weight: .medium), trigger: model.phase == .running) { _, running in running }
+        .sensoryFeedback(.impact(weight: .light), trigger: model.finalSeconds) { _, seconds in seconds > 0 }
         .sensoryFeedback(.impact(weight: .medium), trigger: model.segmentIndex)
+        .sensoryFeedback(.selection, trigger: model.isPaused) { _, _ in model.phase == .running }
         .sensoryFeedback(.success, trigger: model.phase == .done)
+        .sensoryFeedback(.error, trigger: model.saveError != nil) { _, failed in failed }
     }
 
     private var notFound: some View {
@@ -430,6 +437,7 @@ private struct DoneScreen: View {
     let model: PlayerModel
     let onHome: () -> Void
     let onAlarms: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView {
@@ -471,7 +479,13 @@ private struct DoneScreen: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
-        .background(DFColor.lime.ignoresSafeArea())
+        .background {
+            ZStack(alignment: .top) {
+                DFColor.lime.ignoresSafeArea()
+                // 배지 가운데(위 여백 36 + 반지름 118)에서 한 번 터지는 옅은 색종이. 동작 줄이기를 켜면 없다.
+                if !reduceMotion { ConfettiBurst(originY: 36 + 118) }
+            }
+        }
     }
 
     private var titleText: String {
@@ -596,4 +610,107 @@ private struct DoneScreen: View {
         .padding(.top, 8)
         .background(DFColor.lime)
     }
+}
+
+// MARK: 완료 색종이
+
+/// 완료 화면 뒤에서 배지 가운데부터 한 번 터지는 옅은 색종이(잉크·흰색, 2.6초). 누르기와 읽어 주기에서 빠진다.
+/// 조각은 고정한 씨앗으로 만들어 Android `ConfettiBurst`와 같은 모양으로 터진다.
+private struct ConfettiBurst: View {
+    /// 터지는 곳: 화면 위(안전 영역 위쪽)에서부터의 거리.
+    let originY: CGFloat
+    @State private var start = Date.now
+    @State private var finished = false
+
+    var body: some View {
+        if !finished {
+            TimelineView(.animation) { context in
+                Canvas { ctx, size in
+                    let t = context.date.timeIntervalSince(start)
+                    let origin = CGPoint(x: size.width / 2, y: originY)
+                    for piece in ConfettiPiece.all { piece.draw(in: ctx, at: t, from: origin) }
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task {
+                try? await Task.sleep(for: .seconds(ConfettiPiece.duration))
+                finished = true
+            }
+        }
+    }
+}
+
+/// 색종이 한 조각. 위쪽 부채꼴로 튀어 올랐다가 공기 저항을 받으며 떨어지고, 흔들리고 돌며 뒤집힌다.
+private struct ConfettiPiece: Sendable {
+    static let duration = 2.6
+    static let count = 40
+    /// 단위는 pt·초. 끝 속도(gravity / drag)가 느려야 종이처럼 내려온다.
+    static let gravity = 520.0
+    static let drag = 2.4
+    static let all: [ConfettiPiece] = {
+        var random = SplitMix64(seed: 20_261_216)
+        return (0..<count).map { _ in ConfettiPiece(&random) }
+    }()
+
+    let vx, vy, wobble, wobbleRate, spin, flipRate, phase, width, height: Double
+    let round, white: Bool
+
+    /// 뽑는 순서는 Android `ConfettiPiece`와 같아야 같은 모양이 나온다.
+    private init(_ random: inout SplitMix64) {
+        let angle = random.range(-165, -15) * .pi / 180
+        let speed = random.range(260, 560)
+        vx = cos(angle) * speed
+        vy = sin(angle) * speed
+        wobble = random.range(4, 10)
+        wobbleRate = random.range(5, 9)
+        spin = random.range(-6, 6)
+        flipRate = random.range(4, 10)
+        phase = random.range(0, 2 * .pi)
+        width = random.range(5, 9)
+        height = random.range(8, 13)
+        round = random.unit() < 0.3
+        white = random.unit() < 0.4
+    }
+
+    /// 처음 0.08초에 나타나고, 뒤쪽 45% 동안 사라진다.
+    static func opacity(_ t: Double) -> Double {
+        min(1, t / 0.08) * min(1, max(0, (duration - t) / (duration * 0.45)))
+    }
+
+    func draw(in context: GraphicsContext, at t: Double, from origin: CGPoint) {
+        guard t > 0, t < Self.duration else { return }
+        let decay = (1 - exp(-Self.drag * t)) / Self.drag
+        let fall = Self.gravity / Self.drag
+        let x = origin.x + vx * decay + sin(t * wobbleRate + phase) * wobble
+        let y = origin.y + fall * t + (vy - fall) * decay
+        var ctx = context
+        ctx.opacity = Self.opacity(t)
+        ctx.translateBy(x: x, y: y)
+        ctx.rotate(by: .radians(spin * t + phase))
+        ctx.scaleBy(x: 1, y: max(0.2, abs(cos(t * flipRate + phase))))
+        let size = round ? CGSize(width: width, height: width) : CGSize(width: width, height: height)
+        let rect = CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height)
+        ctx.fill(round ? Path(ellipseIn: rect) : Path(rect),
+                 with: .color(white ? Color.white.opacity(0.75) : DFColor.ink.opacity(0.28)))
+    }
+}
+
+/// 씨앗이 같으면 늘 같은 수를 내는 난수(SplitMix64). Android와 같은 계산이다.
+private struct SplitMix64 {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+
+    /// 0 이상 1 미만.
+    mutating func unit() -> Double { Double(next() >> 11) / 9_007_199_254_740_992 }
+
+    mutating func range(_ from: Double, _ to: Double) -> Double { from + (to - from) * unit() }
 }

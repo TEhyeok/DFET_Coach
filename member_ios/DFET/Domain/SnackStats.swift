@@ -26,11 +26,38 @@ enum SnackStats {
 
     /// 오늘이 든 주(월~일) 7칸.
     static func week(todayKey: String, doneDays: Set<String>) -> [Day] {
-        let monday = weekStart(todayKey: todayKey)
-        return weekdayLabels.enumerated().map { index, label in
+        week(monday: weekStart(todayKey: todayKey), todayKey: todayKey, doneDays: doneDays)
+    }
+
+    /// `monday`부터 일요일까지 7칸.
+    static func week(monday: String, todayKey: String, doneDays: Set<String>) -> [Day] {
+        weekdayLabels.enumerated().map { index, label in
             let key = DayKey.plusDays(monday, index)
             return Day(key: key, label: label, done: doneDays.contains(key), isToday: key == todayKey)
         }
+    }
+
+    /// 홈 주간 달력의 한 주(월~일). `id`는 그 주 월요일.
+    struct Week: Equatable, Sendable, Identifiable {
+        let monday: String
+        let days: [Day]
+        var id: String { monday }
+    }
+
+    /// 홈 주간 달력은 이번 주부터 이만큼 앞의 주까지 옆으로 넘겨 본다.
+    static let stripWeeks = 12
+
+    /// 홈 주간 달력이 넘겨 보는 주들(오래된 주부터 이번 주까지). `firstKey`(기록이 시작된 날)가 든 주보다 앞으로는
+    /// 가지 않고, 많아도 `stripWeeks`주다.
+    static func weeks(todayKey: String, firstKey: String, doneDays: Set<String>) -> [Week] {
+        let last = weekStart(todayKey: todayKey)
+        var monday = max(weekStart(todayKey: min(firstKey, todayKey)), DayKey.plusDays(last, -7 * (stripWeeks - 1)))
+        var weeks: [Week] = []
+        while monday <= last {
+            weeks.append(Week(monday: monday, days: week(monday: monday, todayKey: todayKey, doneDays: doneDays)))
+            monday = DayKey.plusDays(monday, 7)
+        }
+        return weeks
     }
 
     /// 이번 주(월요일~오늘)에 마친 스낵·운동 수.

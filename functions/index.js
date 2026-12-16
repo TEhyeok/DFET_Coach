@@ -12,7 +12,7 @@
  */
 
 const admin = require('firebase-admin');
-const {FieldValue} = require('firebase-admin/firestore');
+const {FieldValue, getFirestore} = require('firebase-admin/firestore');
 const {onRequest} = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const {
@@ -23,6 +23,8 @@ const {
 const {functions} = require('./src/shared/callable');
 // Storage 접근은 서울 버킷 헬퍼 한 곳을 거친다(DF-043, DEC-19).
 const {deleteAccountMedia} = require('./src/shared/storage');
+// 새 네이티브 앱 회원 데이터는 서울의 이름 있는 DB에 있다(CHJ 2026-12-16).
+const {MEMBER_DATABASE} = require('./src/shared/memberDatabase');
 
 admin.initializeApp();
 
@@ -402,6 +404,10 @@ exports.deleteOwnAccount = functions
       if (!trainerAssignments.empty) await assignmentBatch.commit();
 
       await db.recursiveDelete(db.collection('users').doc(uid));
+      // 새 네이티브 앱의 users/{uid}(가입 정보·기록·즐겨찾기)는 서울 DB에 있다. 앱이 먼저 지운 뒤에도 남는
+      // users/{uid} 문서와 나머지를 여기서 지운다.
+      const memberDb = getFirestore(MEMBER_DATABASE);
+      await memberDb.recursiveDelete(memberDb.collection('users').doc(uid));
 
       // 서울 버킷과 DF-043 전 업로드가 남은 기존 기본 버킷을 모두 지운다. 버킷별 실패는 기록만 하고
       // 인증 계정 삭제까지 이어간다(G-09).

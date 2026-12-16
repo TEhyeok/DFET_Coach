@@ -1,7 +1,10 @@
 package kr.co.dfet.coach.feature.player
 
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,7 +55,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -84,6 +89,13 @@ import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.InkButton
 import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 import kr.co.dfet.coach.ui.theme.LimeButton
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * 회원 #4 스낵 플레이어. GetSet 시안: 전체 화면 카운트다운 → 동작 진행(동작마다 타이머, 끝나면 저절로 다음) → 라임 완료 화면.
@@ -533,7 +545,16 @@ private fun SquareButton(onClick: () -> Unit, label: String, size: Dp = 62.dp, c
 
 @Composable
 private fun DoneScreen(state: PlayerUiState, onHome: () -> Unit, onAlarms: () -> Unit, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(DfColor.Lime).statusBarsPadding().navigationBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(DfColor.Lime)) {
+        // 배지 가운데(위 여백 36 + 반지름 118)에서 한 번 터지는 옅은 색종이. 기기에서 애니메이션을 끄면 없다.
+        ConfettiBurst(originY = 36.dp + 118.dp, modifier = Modifier.fillMaxSize().statusBarsPadding())
+        DoneContent(state, onHome, onAlarms, onRetry)
+    }
+}
+
+@Composable
+private fun DoneContent(state: PlayerUiState, onHome: () -> Unit, onAlarms: () -> Unit, onRetry: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -727,3 +748,105 @@ private fun DoneButtons(state: PlayerUiState, onHome: () -> Unit, onAlarms: () -
         }
     }
 }
+
+/**
+ * 완료 화면 뒤에서 배지 가운데부터 한 번 터지는 옅은 색종이(잉크·흰색, 2.6초). 기기 설정에서 애니메이션을 끄면(배율 0)
+ * 그리지 않는다. 읽어 주기에서 빠진다. 조각은 고정한 씨앗으로 만들어 iOS `ConfettiBurst`와 같은 모양으로 터진다.
+ */
+@Composable
+private fun ConfettiBurst(originY: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val animationsOn = remember {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+    }
+    val time = remember { Animatable(0f) }
+    var finished by remember { mutableStateOf(!animationsOn) }
+    LaunchedEffect(Unit) {
+        if (finished) return@LaunchedEffect
+        time.animateTo(ConfettiPiece.DURATION.toFloat(), tween((ConfettiPiece.DURATION * 1000).toInt(), easing = LinearEasing))
+        finished = true
+    }
+    if (finished) return
+    Canvas(modifier.clearAndSetSemantics {}) {
+        val origin = Offset(size.width / 2, originY.toPx())
+        val t = time.value.toDouble()
+        ConfettiPiece.all.forEach { it.draw(this, t, origin) }
+    }
+}
+
+/** 색종이 한 조각. 위쪽 부채꼴로 튀어 올랐다가 공기 저항을 받으며 떨어지고, 흔들리고 돌며 뒤집힌다. 단위는 dp·초. */
+private class ConfettiPiece(random: SplitMix64) {
+    // 뽑는 순서는 iOS `ConfettiPiece`와 같아야 같은 모양이 나온다.
+    private val angle = random.range(-165.0, -15.0) * PI / 180
+    private val speed = random.range(260.0, 560.0)
+    private val vx = cos(angle) * speed
+    private val vy = sin(angle) * speed
+    private val wobble = random.range(4.0, 10.0)
+    private val wobbleRate = random.range(5.0, 9.0)
+    private val spin = random.range(-6.0, 6.0)
+    private val flipRate = random.range(4.0, 10.0)
+    private val phase = random.range(0.0, 2 * PI)
+    private val width = random.range(5.0, 9.0)
+    private val height = random.range(8.0, 13.0)
+    private val round = random.unit() < 0.3
+    private val white = random.unit() < 0.4
+
+    fun draw(scope: DrawScope, t: Double, origin: Offset) {
+        if (t <= 0.0 || t >= DURATION) return
+        val decay = (1 - exp(-DRAG * t)) / DRAG
+        val fall = GRAVITY / DRAG
+        with(scope) {
+            val x = origin.x + ((vx * decay + sin(t * wobbleRate + phase) * wobble) * density).toFloat()
+            val y = origin.y + ((fall * t + (vy - fall) * decay) * density).toFloat()
+            val w = (width * density).toFloat()
+            val h = ((if (round) width else height) * density).toFloat()
+            val color = if (white) Color.White.copy(alpha = 0.75f) else DfColor.Ink.copy(alpha = 0.28f)
+            val alpha = opacity(t).toFloat()
+            withTransform({
+                translate(x, y)
+                rotate(((spin * t + phase) * 180 / PI).toFloat(), pivot = Offset.Zero)
+                scale(1f, max(0.2, abs(cos(t * flipRate + phase))).toFloat(), pivot = Offset.Zero)
+            }) {
+                if (round) {
+                    drawOval(color, Offset(-w / 2, -h / 2), Size(w, h), alpha = alpha)
+                } else {
+                    drawRect(color, Offset(-w / 2, -h / 2), Size(w, h), alpha = alpha)
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val DURATION = 2.6
+        private const val COUNT = 40
+
+        /** 끝 속도(GRAVITY / DRAG)가 느려야 종이처럼 내려온다. */
+        private const val GRAVITY = 520.0
+        private const val DRAG = 2.4
+
+        val all: List<ConfettiPiece> by lazy {
+            val random = SplitMix64(20_261_216uL)
+            List(COUNT) { ConfettiPiece(random) }
+        }
+
+        /** 처음 0.08초에 나타나고, 뒤쪽 45% 동안 사라진다. */
+        fun opacity(t: Double): Double = min(1.0, t / 0.08) * min(1.0, max(0.0, (DURATION - t) / (DURATION * 0.45)))
+    }
+}
+
+/** 씨앗이 같으면 늘 같은 수를 내는 난수(SplitMix64). iOS와 같은 계산이다. */
+private class SplitMix64(private var state: ULong) {
+    fun next(): ULong {
+        state += 0x9E3779B97F4A7C15uL
+        var z = state
+        z = (z xor (z shr 30)) * 0xBF58476D1CE4E5B9uL
+        z = (z xor (z shr 27)) * 0x94D049BB133111EBuL
+        return z xor (z shr 31)
+    }
+
+    /** 0 이상 1 미만. */
+    fun unit(): Double = (next() shr 11).toDouble() / 9_007_199_254_740_992.0
+
+    fun range(from: Double, to: Double): Double = from + (to - from) * unit()
+}
+

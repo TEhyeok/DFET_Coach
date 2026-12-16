@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 회원 분석 탭: 기록 전체에서 학기 진행, 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드,
+/// 회원 분석 탭: 기록 전체에서 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드,
 /// 최근 14일, 시간대별 완료율, 하루 평균, 연속 기록, 부위 균형을 센다. Android `AnalysisViewModel`과 같다.
 @MainActor
 @Observable
@@ -14,21 +14,13 @@ final class AnalysisModel {
     private(set) var loadError: String?
 
     private let repository: any SnackRepository
-    private let program: SnackProgram
     private let now: () -> Date
 
-    init(repository: any SnackRepository, program: SnackProgram = .bundled, now: @escaping () -> Date = Date.init) {
+    init(repository: any SnackRepository, now: @escaping () -> Date = Date.init) {
         self.repository = repository
-        self.program = program
         self.now = now
         todayKey = DayKey.string(from: now())
     }
-
-    /// 이번 학기 몇 주차(홈 큰 제목과 같다). 편성이 비었으면 nil.
-    var semesterWeek: Int? { program.week(dateKey: todayKey) }
-
-    /// 편성 전체 주 수(16).
-    var semesterWeeks: Int { program.weekCount }
 
     /// 지금까지 움직인 시간(초): 마친 스낵과 운동 목록 기록의 계획된 길이 합.
     var movedSeconds: Int { SnackInsights.totalMovedSeconds(logs: logs, sessions: sessions, catalog: catalog) }

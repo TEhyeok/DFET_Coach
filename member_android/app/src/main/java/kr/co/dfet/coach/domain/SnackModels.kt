@@ -41,7 +41,7 @@ enum class ExerciseTag(val label: String) {
 
 /**
  * 운동 하나. 형식은 `contracts/snack/exercise.schema.json`.
- * 영상은 아직 없어서 [videoUrl]이 비어 있을 수 있다(자리 표시 화면을 보여 준다).
+ * [videoUrl]은 서버에 둔 영상이 생기면 채운다. 비어 있으면 앱에 넣은 영상([MoveVideo]), 그것도 없으면 사진을 보인다.
  */
 @Serializable
 data class Exercise(

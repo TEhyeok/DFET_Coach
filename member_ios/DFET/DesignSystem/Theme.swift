@@ -30,6 +30,8 @@ enum DFColor {
     static let divider = line
     static let chipMuted = Color(hex: 0xECEEF2)
     static let chipMutedText = Color(hex: 0x4A5160)
+    /// 동작 영상의 스튜디오 바탕(영상 가장자리와 비슷한 밝은 회색). 영상이 다 덮지 못한 곳을 채운다(이슈 #218).
+    static let studio = Color(hex: 0xCAC8C3)
 }
 
 /// 시안의 그라데이션. 각도는 CSS 값을 옮겼다.
@@ -124,25 +126,6 @@ struct InfoChip: View {
             .padding(.vertical, 5)
             .foregroundStyle(strong ? .white : DFColor.chipMutedText)
             .background(strong ? DFColor.ink : DFColor.background, in: Capsule())
-    }
-}
-
-/// 영상 자리. 주소가 없으면 '영상 준비 중'을 보여 준다.
-struct VideoPlaceholder: View {
-    var height: CGFloat = 220
-
-    var body: some View {
-        Rectangle()
-            .fill(DFGradient.darkCard)
-            .frame(height: height)
-            .overlay {
-                VStack(spacing: 8) {
-                    Image(systemName: "play.rectangle").font(.system(size: 36))
-                    Text("운동 영상 준비 중").font(.footnote)
-                }
-                .foregroundStyle(DFColor.onNavyMuted)
-            }
-            .accessibilityElement(children: .combine)
     }
 }
 

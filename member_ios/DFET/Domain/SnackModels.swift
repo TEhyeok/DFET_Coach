@@ -59,7 +59,7 @@ enum ExerciseTag: String, Codable, Sendable, CaseIterable {
 }
 
 /// 운동 하나. 형식은 `contracts/snack/exercise.schema.json`.
-/// 영상은 아직 없어서 `videoURL`이 비어 있을 수 있다(자리 표시 화면을 보여 준다).
+/// `videoURL`은 서버에 둔 영상이 생기면 채운다. 비어 있으면 앱에 넣은 영상(`DFVideo`), 그것도 없으면 사진을 보인다.
 struct Exercise: Identifiable, Codable, Sendable, Hashable {
     let id: String
     let title: String

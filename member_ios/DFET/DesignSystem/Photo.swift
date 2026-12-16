@@ -6,9 +6,6 @@ enum DFPhoto {
     /// 동작 사진(세로 4:5).
     static func move(_ exerciseID: String) -> String { "move-\(exerciseID).jpg" }
 
-    /// 로그인 바탕(세로 9:16).
-    static let login = "hero-login.jpg"
-
     /// 번들에 있는 사진. 아직 없는 사진은 nil.
     static func image(_ name: String) -> UIImage? { UIImage(named: name) }
 }

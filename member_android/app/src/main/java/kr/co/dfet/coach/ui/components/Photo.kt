@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -27,9 +26,6 @@ import kr.co.dfet.coach.ui.theme.DfBrush
 object DfPhoto {
     /** 동작 사진(세로 4:5). */
     fun move(exerciseId: String) = "move-$exerciseId.jpg"
-
-    /** 로그인 바탕(세로 9:16). */
-    const val LOGIN = "hero-login.jpg"
 }
 
 /**
@@ -61,13 +57,6 @@ fun PhotoFit(name: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** 번들에 그 사진이 있는지(홈·로그인 사진처럼 아직 없을 수 있는 것). */
-@Composable
-fun rememberPhotoExists(name: String): Boolean {
-    val context = LocalContext.current.applicationContext
-    return remember(name) { PhotoCache.exists(context, name) }
-}
-
 /** assets의 사진을 백그라운드에서 읽는다. 없으면 null. 로딩 화면 실루엣도 이것으로 읽는다. */
 @Composable
 internal fun rememberPhoto(name: String, maxSidePx: Int): ImageBitmap? {
@@ -82,14 +71,6 @@ internal fun rememberPhoto(name: String, maxSidePx: Int): ImageBitmap? {
 private object PhotoCache {
     private val cache = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
-    }
-
-    /** assets 맨 위 파일 이름들(처음 한 번 읽는다). */
-    private var names: Set<String>? = null
-
-    fun exists(context: Context, name: String): Boolean {
-        val all = names ?: (context.assets.list("")?.toSet() ?: emptySet()).also { names = it }
-        return name in all
     }
 
     fun get(name: String, maxSidePx: Int): ImageBitmap? = cache.get("$name@$maxSidePx")

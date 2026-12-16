@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → 앱.
-/// 앱을 열면 로딩 화면을 `LaunchView.minimumDuration`만큼은 보여 주고 흐리게 넘긴다.
+/// 앱을 열면 로딩 화면을 `LaunchView.minimumDuration`만큼은 보여 주고 흐리게 넘긴다(로그인 화면으로는 바로 넘긴다).
 struct RootView: View {
     let services: AppServices
     @Environment(SessionModel.self) private var session
@@ -9,6 +9,8 @@ struct RootView: View {
 
     var body: some View {
         let showsIntro = session.state == .loading || !introDone
+        // 로그인 화면은 로딩 화면과 같은 무대(로고·동작 줄)에서 이어지므로 겹쳐 흐리지 않고 바로 바꾼다(겹치면 로고가 잠깐 흐려진다).
+        let change: AnyTransition = session.state == .signedOut ? .identity : .opacity
         ZStack {
             if showsIntro {
                 LaunchView()
@@ -16,10 +18,10 @@ struct RootView: View {
                         try? await Task.sleep(for: LaunchView.minimumDuration)
                         introDone = true
                     }
-                    .transition(.opacity)
+                    .transition(change)
             } else {
                 screen
-                    .transition(.opacity)
+                    .transition(change)
             }
         }
         .animation(.easeOut(duration: 0.35), value: showsIntro)

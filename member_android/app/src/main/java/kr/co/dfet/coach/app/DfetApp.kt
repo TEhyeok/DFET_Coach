@@ -2,6 +2,7 @@ package kr.co.dfet.coach.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -87,14 +88,19 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
             router.select(AppTab.TODAY)
         }
     }
-    // 앱을 열면 로딩 화면을 잠깐은 보여 주고 흐리게 넘긴다. 화면을 돌려 다시 그려도 또 기다리지 않는다.
+    // 앱을 열면 로딩 화면을 잠깐은 보여 주고 흐리게 넘긴다(로그인 화면으로는 바로). 화면을 돌려 다시 그려도 또 기다리지 않는다.
     var introDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(LaunchParade.MINIMUM_MILLIS)
         introDone = true
     }
     val state = session.state
-    Crossfade(targetState = state == SessionState.Loading || !introDone, animationSpec = tween(350), label = "launch") { intro ->
+    // 로그인 화면은 로딩 화면과 같은 무대(로고·동작 줄)에서 이어지므로 겹쳐 흐리지 않고 바로 바꾼다(겹치면 로고가 잠깐 흐려진다).
+    Crossfade(
+        targetState = state == SessionState.Loading || !introDone,
+        animationSpec = if (state == SessionState.SignedOut) snap() else tween(350),
+        label = "launch",
+    ) { intro ->
         if (intro) {
             LaunchScreen()
         } else {

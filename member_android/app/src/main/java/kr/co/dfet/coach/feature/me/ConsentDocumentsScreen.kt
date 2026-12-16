@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.MemberProfile
+import kr.co.dfet.coach.domain.PolicyLinks
 import kr.co.dfet.coach.feature.account.ConsentText
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
@@ -43,26 +45,13 @@ internal fun ConsentDocumentsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val uriHandler = LocalUriHandler.current
     MePageFrame("약관과 개인정보", onBack, modifier) {
+        // 처리방침 전문은 웹에 공개한 문서를 연다(아래 동의 문서와 따로). 열 앱이 없으면 아무 일도 없다.
+        DocumentRow("개인정보 처리방침", "웹 페이지로 열려요") { runCatching { uriHandler.openUri(PolicyLinks.PRIVACY_POLICY) } }
         order.forEach { (kind, tag) ->
             val document = documents[kind] ?: return@forEach
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clip(DfShape.Card)
-                    .background(DfColor.Background)
-                    .clickable { onOpen(kind) }
-                    .padding(16.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("[$tag] ${document.title}", color = DfColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(status(document, profile), color = DfColor.Mute, fontSize = 13.sp)
-                }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
-            }
+            DocumentRow("[$tag] ${document.title}", status(document, profile)) { onOpen(kind) }
         }
         Text(
             "운동 알림은 휴대폰마다 따로 켜고 꺼요(내 정보 > 운동 알림). 동의 문서는 법률 검토 전 초안이에요.",
@@ -70,6 +59,27 @@ internal fun ConsentDocumentsScreen(
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 6.dp),
         )
+    }
+}
+
+@Composable
+private fun DocumentRow(title: String, detail: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(DfShape.Card)
+            .background(DfColor.Background)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = DfColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = DfColor.Mute, fontSize = 13.sp)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
     }
 }
 

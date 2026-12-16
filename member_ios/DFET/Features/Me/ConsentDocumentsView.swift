@@ -3,6 +3,7 @@ import SwiftUI
 /// 내 정보 > 약관과 개인정보. 가입 때 펼쳐 본 동의 문서와, 내가 동의한 버전을 다시 본다.
 struct ConsentDocumentsView: View {
     @Environment(SessionModel.self) private var session
+    @Environment(\.openURL) private var openURL
 
     private static let order: [(kind: ConsentDocument.Kind, tag: String)] = [
         (.terms, "필수"), (.privacy, "필수"), (.optionalInfo, "선택"), (.alarm, "선택"),
@@ -11,12 +12,20 @@ struct ConsentDocumentsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                // 처리방침 전문은 웹에 공개한 문서를 연다(아래 동의 문서와 따로).
+                Button {
+                    openURL(PolicyLinks.privacyPolicy)
+                } label: {
+                    row(title: "개인정보 처리방침", detail: "웹 페이지로 열려요")
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isLink)
                 ForEach(Self.order, id: \.kind) { item in
                     if let document = ConsentCatalog.bundled[item.kind] {
                         NavigationLink {
                             ConsentDocumentView(document: document)
                         } label: {
-                            row(document, tag: item.tag)
+                            row(title: "[\(item.tag)] \(document.title)", detail: status(document))
                         }
                         .buttonStyle(.plain)
                     }
@@ -34,14 +43,14 @@ struct ConsentDocumentsView: View {
         .hidesTabBar()
     }
 
-    private func row(_ document: ConsentDocument, tag: String) -> some View {
+    private func row(title: String, detail: String) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("[\(tag)] \(document.title)")
+                Text(title)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(DFColor.ink)
                     .multilineTextAlignment(.leading)
-                Text(status(document))
+                Text(detail)
                     .font(.system(size: 13))
                     .foregroundStyle(DFColor.mute)
             }

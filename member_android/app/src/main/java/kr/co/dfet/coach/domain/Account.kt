@@ -82,6 +82,11 @@ object ConsentVersion {
     const val OPTIONAL_INFO = "draft-2"
 }
 
+/** 웹에 공개한 개인정보 처리방침 전문. 내 정보 > 약관과 개인정보에서 연다. iOS `PolicyLinks`와 같다. */
+object PolicyLinks {
+    const val PRIVACY_POLICY = "https://special-trade-ee1.notion.site/D-FET-3-4382598f9d7881ef9995d831e04bc7e1"
+}
+
 /** 가입 정보. Firestore `users/{uid}/snack/profile`, 형식은 `contracts/snack/profile.schema.json`. */
 data class MemberProfile(
     val name: String,

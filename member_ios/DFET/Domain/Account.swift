@@ -92,6 +92,11 @@ enum ConsentVersion {
     static let optionalInfo = "draft-2"
 }
 
+/// 웹에 공개한 개인정보 처리방침 전문. 내 정보 > 약관과 개인정보에서 연다. Android `PolicyLinks`와 같다.
+enum PolicyLinks {
+    static let privacyPolicy = URL(string: "https://special-trade-ee1.notion.site/D-FET-3-4382598f9d7881ef9995d831e04bc7e1")!
+}
+
 /// 가입 정보. Firestore `users/{uid}/snack/profile`, 형식은 `contracts/snack/profile.schema.json`.
 struct MemberProfile: Sendable, Equatable {
     var name: String

@@ -342,4 +342,16 @@ final class PlayerModelTests: XCTestCase {
         let logs = try await repo.logs(dateKey: "2027-03-18")
         XCTAssertEqual(logs.first { $0.slot == .lunch }?.onTime, true)
     }
+
+    func testAlarmsOffUsesTheSameAlarmTimes() async {
+        let off = InMemoryAlarmSettingsStore(AlarmSettings(enabled: false))
+        let started = DayKey.date("2027-03-18", at: ClockTime(hour: 12, minute: 40))
+        let model = PlayerModel(request: PlayerRequest(date: "2027-03-18", target: .slot(.lunch), source: .today),
+                                repository: PreviewSnackRepository(settings: off, completedSlots: []), alarmSettings: off,
+                                clock: { started })
+        await model.load()
+        model.startNow()
+        for _ in 0..<20 where model.phase == .running { await model.skip() }
+        XCTAssertEqual(model.opensCards, true)
+    }
 }

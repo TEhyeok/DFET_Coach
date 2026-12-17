@@ -125,6 +125,26 @@ describe('profile privilege boundaries', () => {
     }));
   });
 
+  test('first sign-in profile without isAdmin/isTrainer (Flutter app shape) is allowed', async () => {
+    // lib/models/user_profile.dart toMap()은 isAdmin·isTrainer를 role에서 계산하고 저장하지 않는다.
+    const member = dbFor('new-member');
+    await assertSucceeds(setDoc(doc(member, 'users/new-member'), {
+      uid: 'new-member', email: 'new-member@example.com', displayName: '가상 회원 C', provider: 'google',
+      createdAt: 1, lastLoginAt: 1, careType: 'fitness', careTypeVersion: 1,
+      isOnboardingComplete: false, isPremium: false, isApproved: false, role: 'user',
+    }));
+  });
+
+  test('any privilege flag set to true, a staff role or no role blocks profile creation', async () => {
+    const member = dbFor('new-member');
+    const base = {role: 'user', createdAt: 1, lastLoginAt: 1};
+    for (const flag of ['isAdmin', 'isTrainer', 'isApproved', 'isPremium']) {
+      await assertFails(setDoc(doc(member, 'users/new-member'), {...base, [flag]: true}));
+    }
+    await assertFails(setDoc(doc(member, 'users/new-member'), {...base, role: 'trainer'}));
+    await assertFails(setDoc(doc(member, 'users/new-member'), {createdAt: 1, lastLoginAt: 1}));
+  });
+
   test('admin applicants cannot approve or promote themselves', async () => {
     const applicant = dbFor('applicant1');
     const reference = doc(applicant, 'admins/applicant1');

@@ -11,9 +11,9 @@ class ExerciseCatalogTest {
     @Test
     fun fixtureDecodes() {
         val all = Fixtures.exercises
-        assertEquals(44, all.size)
-        assertEquals(44, all.map { it.id }.toSet().size)
-        assertEquals(44, all.mapNotNull { it.code }.toSet().size)
+        assertEquals(42, all.size)
+        assertEquals(42, all.map { it.id }.toSet().size)
+        assertEquals(42, all.mapNotNull { it.code }.toSet().size)
         val squat = all.first { it.id == "chair-squat" }
         assertEquals("L01", squat.code)
         assertEquals(BodyPart.LOWER_BODY, squat.bodyPart)
@@ -61,10 +61,6 @@ class LibraryFilterTest {
     @Test
     fun durationBuckets() {
         assertEquals(37, ids(LibraryFilter(duration = DurationRange.UP_TO_1)).size)
-        assertEquals(
-            listOf("box-breathing", "long-exhale"),
-            ids(LibraryFilter(duration = DurationRange.TWO)),
-        )
         assertEquals(
             listOf("march-in-place", "fast-march", "stair-climb", "step-jack", "skater-step"),
             ids(LibraryFilter(duration = DurationRange.FROM_3)),

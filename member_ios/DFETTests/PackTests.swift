@@ -20,8 +20,8 @@ final class PackTests: XCTestCase {
         XCTAssertEqual(ExercisePack.wakeUp.exercises(in: catalog).compactMap(\.code),
                        ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08"])
         XCTAssertEqual(ExercisePack.upperCore.exercises(in: catalog).compactMap(\.code), ["U01", "U02", "U03", "C01", "C02", "C03"])
-        XCTAssertEqual(ExercisePack.walkBreath.exercises(in: catalog).compactMap(\.code),
-                       ["A01", "A02", "A03", "A04", "A05", "B01", "B02"])
+        XCTAssertEqual(ExercisePack.walk.exercises(in: catalog).compactMap(\.code),
+                       ["A01", "A02", "A03", "A04", "A05"])
     }
 
     func testMovesWithoutAKnownCodeHaveNoPack() {

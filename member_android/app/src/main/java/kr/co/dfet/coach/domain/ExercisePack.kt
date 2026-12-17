@@ -9,7 +9,7 @@ enum class ExercisePack(val title: String, val summary: String, val families: Se
     STRETCH("스트레칭", "앉거나 서서 부위별로 천천히 늘려요", setOf('S')),
     LOWER_STRENGTH("하체 근력", "의자·책상·벽을 짚고 다리 힘을 길러요", setOf('L')),
     UPPER_CORE("상체·몸통 근력", "벽·책상을 짚거나 앉아서 팔과 몸통 힘을 길러요", setOf('U', 'C')),
-    WALK_BREATH("걷기·호흡", "제자리 걷기로 몸을 데우고 호흡으로 가라앉혀요", setOf('A', 'B'));
+    WALK("걷기", "제자리 걷기와 계단으로 몸을 데워요", setOf('A'));
 
     /** 이 팩의 동작(동작 목록 순서). */
     fun exercises(catalog: List<Exercise>): List<Exercise> = catalog.filter { of(it) == this }

@@ -80,8 +80,8 @@ final class StorageAndAnalysisTests: XCTestCase {
     }
 
     func testMoveDetailStartsAtThisWeeksLevel() async throws {
-        // 2027-04-15(목) 7주차: 아침 스낵의 어깨 돌리기가 2단계.
-        let april = DayKey.date("2027-04-15", at: ClockTime(hour: 12, minute: 0))
+        // 2027-04-14(수) 7주차: 아침 스낵의 어깨 돌리기가 2단계.
+        let april = DayKey.date("2027-04-14", at: ClockTime(hour: 12, minute: 0))
         let model = LibraryModel(repository: try await repository(), clock: { april })
         await model.load()
         let roll = try XCTUnwrap(model.all.first { $0.id == "shoulder-roll" })

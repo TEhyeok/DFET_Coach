@@ -14,15 +14,22 @@ struct AppServices: Sendable {
     let alarmSync: AlarmSync
     let auth: (any AuthService)?
     let profiles: any ProfileStore
+    /// 이메일 인증(이슈 #225).
+    let emailVerifier: any EmailVerifier
+    /// 사용 기록(이슈 #226). 없으면 남기지 않는다(미리보기·테스트).
+    let activity: ActivityLog?
 
     init(mode: Mode, alarmSettings: any AlarmSettingsStore, repository: any SnackRepository,
-         scheduler: any AlarmScheduler, auth: (any AuthService)?, profiles: any ProfileStore) {
+         scheduler: any AlarmScheduler, auth: (any AuthService)?, profiles: any ProfileStore,
+         emailVerifier: any EmailVerifier = PreviewEmailVerifier(), activity: ActivityLog? = nil) {
         self.mode = mode
         self.alarmSettings = alarmSettings
         self.repository = repository
         self.alarmSync = AlarmSync(repository: repository, settings: alarmSettings, scheduler: scheduler)
         self.auth = auth
         self.profiles = profiles
+        self.emailVerifier = emailVerifier
+        self.activity = activity
     }
 
     @MainActor
@@ -32,7 +39,10 @@ struct AppServices: Sendable {
         if FirebaseBootstrap.configureIfPossible() {
             let repository = FirestoreSnackRepository(settings: settings, currentUID: { Auth.auth().currentUser?.uid })
             return AppServices(mode: .live, alarmSettings: settings, repository: repository, scheduler: scheduler,
-                               auth: FirebaseAuthService(), profiles: FirestoreProfileStore())
+                               auth: FirebaseAuthService(), profiles: FirestoreProfileStore(),
+                               emailVerifier: FirebaseEmailVerifier(),
+                               activity: ActivityLog(currentUID: { Auth.auth().currentUser?.uid },
+                                                     write: FirestoreActivityWriter.write))
         }
         #if DEBUG
         // 미리보기 기록: 기록이 시작된 날부터 오늘까지 평일 아침마다 한 것으로 채운다(운동 기록 달력에 앞으로 올 날이
@@ -66,9 +76,11 @@ struct AppServices: Sendable {
     func makeSession() -> SessionModel {
         let settings = alarmSettings
         let sync = alarmSync
+        let activity = activity
         return SessionModel(
             auth: auth,
             profiles: profiles,
+            onSignedIn: { activity?.signedIn() },
             onSignedOut: {
                 settings.save(AlarmSettings())
                 await sync.resync()

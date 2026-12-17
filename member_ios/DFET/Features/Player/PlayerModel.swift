@@ -60,13 +60,37 @@ final class PlayerModel {
     private let repository: any SnackRepository
     private let alarmSettings: any AlarmSettingsStore
     private let clock: @Sendable () -> Date
+    /// 사용 기록(이슈 #226): 스낵 시작·완료·중단.
+    private let onActivity: @MainActor (ActivityEvent) -> Void
+    private var activityClosed = false
 
     init(request: PlayerRequest, repository: any SnackRepository, alarmSettings: any AlarmSettingsStore,
-         clock: @escaping @Sendable () -> Date = { Date() }) {
+         clock: @escaping @Sendable () -> Date = { Date() },
+         onActivity: @escaping @MainActor (ActivityEvent) -> Void = { _ in }) {
         self.request = request
         self.repository = repository
         self.alarmSettings = alarmSettings
         self.clock = clock
+        self.onActivity = onActivity
+    }
+
+    /// 사용 기록의 대상: 시간대 스낵이면 시간대, 운동 하나면 운동 ID.
+    var activityTarget: String {
+        switch request.target {
+        case let .slot(slot): slot.rawValue
+        case let .exercise(id, _): id
+        }
+    }
+
+    private var secondsSinceStart: Int? {
+        startedAt.map { Int(clock().timeIntervalSince($0).rounded()) }
+    }
+
+    /// 플레이어가 닫힐 때. 시작한 뒤 끝내지 않고 닫았으면 중단으로 남긴다.
+    func closed() {
+        guard startedAt != nil, !activityClosed else { return }
+        activityClosed = true
+        onActivity(ActivityEvent(kind: .snackQuit, targetID: activityTarget, seconds: secondsSinceStart))
     }
 
     /// 타이머가 흘러야 하는지(카운트다운·진행 중이고 멈추지 않았을 때).
@@ -200,7 +224,9 @@ final class PlayerModel {
     }
 
     private func markStarted() {
-        if startedAt == nil { startedAt = clock() }
+        guard startedAt == nil else { return }
+        startedAt = clock()
+        onActivity(ActivityEvent(kind: .snackStart, targetID: activityTarget))
     }
 
     func togglePause() {
@@ -238,6 +264,10 @@ final class PlayerModel {
         guard phase == .running, !finishing else { return }
         finishing = true
         isPaused = false
+        if !activityClosed {
+            activityClosed = true
+            onActivity(ActivityEvent(kind: .snackComplete, targetID: activityTarget, seconds: secondsSinceStart))
+        }
         await save()
         await loadSummary()
         phase = .done

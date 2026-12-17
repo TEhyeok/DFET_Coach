@@ -26,15 +26,18 @@ final class SessionModel {
 
     private let auth: (any AuthService)?
     private let profiles: any ProfileStore
+    private let onSignedIn: @MainActor () -> Void
     private let onSignedOut: @MainActor () async -> Void
     private let onAlarmOptIn: @MainActor () async -> Void
 
     /// `auth`가 nil이면 설정 오류 상태가 된다.
     init(auth: (any AuthService)?, profiles: any ProfileStore,
+         onSignedIn: @escaping @MainActor () -> Void = {},
          onSignedOut: @escaping @MainActor () async -> Void = {},
          onAlarmOptIn: @escaping @MainActor () async -> Void = {}) {
         self.auth = auth
         self.profiles = profiles
+        self.onSignedIn = onSignedIn
         self.onSignedOut = onSignedOut
         self.onAlarmOptIn = onAlarmOptIn
     }
@@ -67,6 +70,8 @@ final class SessionModel {
         do {
             let user = try await auth.signIn(request)
             try await profiles.recordSignIn(user)
+            // 사용 기록(이슈 #226): 로그인을 마친 때.
+            onSignedIn()
             await load(user)
         } catch SignInError.cancelled {
             return

@@ -3,6 +3,8 @@ import SwiftUI
 /// 회원 #2 기본 정보. 질문 하나씩 넘기고, 넘어갈 때 0.25초 동안 옆으로 민다.
 struct OnboardingView: View {
     @State var model: OnboardingModel
+    /// 마지막 단계의 이메일 인증(이슈 #225).
+    @State var verification: EmailVerificationModel
     @Environment(SessionModel.self) private var session
     @FocusState private var nameFocused: Bool
     @State private var forward = true
@@ -59,6 +61,7 @@ struct OnboardingView: View {
         case .birthYear: birthYearStep
         case .affiliation: affiliationStep
         case .consent: consentStep
+        case .email: emailStep
         }
     }
 
@@ -153,6 +156,25 @@ struct OnboardingView: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
+    /// 이메일 인증. Apple 로그인 직후 이메일을 꼭 받으면 앱 심사에서 거절될 수 있어 건너뛸 수 있다. 내 정보에서 나중에 해도 된다.
+    private var emailStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                title("이메일을 인증해 주세요", detail: EmailVerificationCopy.detail, optional: true)
+                EmailVerificationForm(model: verification)
+                Text("지금 하지 않아도 돼요. 내 정보 > 이메일 인증에서 언제든 할 수 있어요.")
+                    .font(.footnote)
+                    .foregroundStyle(DFColor.textSecondary)
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var startTitle: String {
+        model.step == .email && verification.verified == nil ? "건너뛰고 시작하기" : "시작하기"
+    }
+
     private var footer: some View {
         VStack(spacing: 10) {
             if let message = session.message {
@@ -161,10 +183,10 @@ struct OnboardingView: View {
             Button {
                 if model.isLastStep { finish() } else { move(forward: true) }
             } label: {
-                if session.isWorking { ProgressView().tint(.white) } else { Text(model.isLastStep ? "시작하기" : "다음") }
+                if session.isWorking { ProgressView().tint(.white) } else { Text(model.isLastStep ? startTitle : "다음") }
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(!model.canContinue || session.isWorking)
+            .disabled(!model.canContinue || session.isWorking || verification.isWorking)
         }
         .padding(.top, 12)
     }
@@ -277,6 +299,7 @@ struct ConsentText: View {
 }
 
 #Preview {
-    OnboardingView(model: OnboardingModel(suggestedName: "미리보기 회원"))
+    OnboardingView(model: OnboardingModel(suggestedName: "미리보기 회원"),
+                   verification: EmailVerificationModel(verifier: PreviewEmailVerifier()))
         .environment(SessionModel(auth: PreviewAuthService(signedIn: true), profiles: InMemoryProfileStore()))
 }

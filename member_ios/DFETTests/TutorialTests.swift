@@ -4,21 +4,16 @@ import XCTest
 /// 처음 들어온 회원 기능 안내(이슈 #248). Android `TutorialTest`와 같다.
 @MainActor
 final class TutorialTests: XCTestCase {
-    private var defaults: UserDefaults!
-    private let suite = "TutorialTests"
-
-    override func setUp() {
-        super.setUp()
-        defaults = UserDefaults(suiteName: suite)
+    /// 테스트마다 빈 저장소.
+    private func freshDefaults(_ name: String = #function) -> UserDefaults {
+        let suite = "TutorialTests.\(name)"
+        let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
-    }
-
-    override func tearDown() {
-        defaults.removePersistentDomain(forName: suite)
-        super.tearDown()
+        return defaults
     }
 
     func testStartsOnceAndWalksFiveSteps() {
+        let defaults = freshDefaults()
         let router = AppRouter(tutorial: Tutorial(defaults: defaults))
         router.tutorial.startIfNeeded()
         XCTAssertEqual(router.tutorial.step, .snack)
@@ -52,6 +47,7 @@ final class TutorialTests: XCTestCase {
     }
 
     func testSkipSavesAndGoesHome() {
+        let defaults = freshDefaults()
         let router = AppRouter(tutorial: Tutorial(defaults: defaults))
         router.tutorial.startIfNeeded()
         router.tutorialTapped()
@@ -64,6 +60,7 @@ final class TutorialTests: XCTestCase {
     }
 
     func testRestartFromMe() {
+        let defaults = freshDefaults()
         let router = AppRouter(tutorial: Tutorial(defaults: defaults))
         router.tutorial.finish()
         router.selectedTab = .analysis

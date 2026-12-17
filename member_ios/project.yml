@@ -41,6 +41,11 @@ targets:
       # 동작 영상(16:9, 소리 없음): Android와 같은 파일을 번들 맨 위에 넣는다(DFVideo, "move-<운동 ID>.mp4", 이슈 #218).
       - path: ../contracts/snack/videos
         buildPhase: resources
+      # 플레이어 신호음(beep-<이름>.wav)과 음성 안내(common-*.mp3, move-<운동 ID>-name/cue.mp3): Android와 같은 파일(이슈 #236).
+      - path: ../contracts/snack/sounds
+        buildPhase: resources
+      - path: ../contracts/snack/voice
+        buildPhase: resources
     dependencies:
       - package: Firebase
         product: FirebaseAuth

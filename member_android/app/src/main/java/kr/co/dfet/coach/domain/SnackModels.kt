@@ -62,7 +62,14 @@ data class Exercise(
     val levels: List<String> = emptyList(),
     /** 운동 목록에서 이 동작 하나만 할 때 세트 수. 없으면 1세트. [durationSeconds]를 세트 수로 나눠 한 세트 시간으로 쓴다. */
     val sets: Int? = null,
+    /** 기본 영상([videoUrl], `move-<id>.mp4`)이 보여 주는 단계. null이면 모든 단계. */
+    val videoLevels: List<Int>? = null,
+    /** 2면 좌우를 따로 한다(한 세트 절반에서 "반대쪽으로 바꿔 주세요."). 없으면 한 번에. */
+    val sides: Int? = null,
 ) {
+    /** 기본 영상이 그 단계의 자세인지. 단계를 모르면(null) 맞는다고 본다. */
+    fun defaultVideoFits(level: Int?): Boolean = level == null || videoLevels == null || level in videoLevels
+
     val durationMinutes: Int get() = maxOf(1, Math.round(durationSeconds / 60.0).toInt())
 
     /** 그 단계(1~3)에서 바꾸는 점. 단계가 없거나 범위 밖이면 null. */

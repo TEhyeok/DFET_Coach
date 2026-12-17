@@ -78,9 +78,13 @@ struct Exercise: Identifiable, Codable, Sendable, Hashable {
     var levels: [String]? = nil
     /// 운동 목록에서 이 동작 하나만 할 때 세트 수. 없으면 1세트. `durationSeconds`를 세트 수로 나눠 한 세트 시간으로 쓴다.
     var sets: Int? = nil
+    /// 기본 영상(`videoURL`, `move-<id>.mp4`)이 보여 주는 단계. nil이면 모든 단계.
+    var videoLevels: [Int]? = nil
+    /// 2면 좌우를 따로 한다(한 세트 절반에서 "반대쪽으로 바꿔 주세요."). 없으면 한 번에.
+    var sides: Int? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution, code, levels, sets
+        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution, code, levels, sets, videoLevels, sides
         case videoURL = "videoUrl"
         case thumbnailURL = "thumbnailUrl"
     }
@@ -89,6 +93,12 @@ struct Exercise: Identifiable, Codable, Sendable, Hashable {
     func levelText(_ level: Int?) -> String? {
         guard let level, let levels, levels.indices.contains(level - 1) else { return nil }
         return levels[level - 1]
+    }
+
+    /// 기본 영상이 그 단계의 자세인지. 단계를 모르면(nil) 맞는다고 본다.
+    func defaultVideoFits(level: Int?) -> Bool {
+        guard let level, let videoLevels else { return true }
+        return videoLevels.contains(level)
     }
 
     var durationMinutes: Int { max(1, Int((Double(durationSeconds) / 60).rounded())) }

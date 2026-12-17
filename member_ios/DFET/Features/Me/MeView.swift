@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 여는 시트). 가입 정보(남색 DF 심볼 무늬 카드), 정보 고치기, 운동 알림(켠 시간대),
+/// 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 여는 시트). 가입 정보(남색 DF 심볼 무늬 카드), 정보 고치기, 운동 알림(켠 시간대), 소리와 진동,
 /// 약관과 개인정보, 로그아웃, 회원 탈퇴.
 /// 검사 신청·결과는 결과 형식이 정해지면 더한다.
 struct MeView: View {
@@ -17,6 +17,9 @@ struct MeView: View {
     @State private var confirmDelete = false
     @State private var alarmOpen = false
     @State private var alarmSummary = ""
+    @AppStorage(CueSettings.soundKey) private var cueSound = true
+    @AppStorage(CueSettings.voiceKey) private var cueVoice = true
+    @AppStorage(CueSettings.vibrationKey) private var cueVibration = true
 
     var body: some View {
         ScrollView {
@@ -57,6 +60,13 @@ struct MeView: View {
                 }
                 Button { alarmOpen = true } label: { MeRow(icon: "bell", title: "운동 알림", detail: alarmSummary) }
                     .buttonStyle(.plain)
+                NavigationLink {
+                    CueSettingsView()
+                } label: {
+                    MeRow(icon: "speaker.wave.2", title: "소리와 진동",
+                          detail: CueSettings.summary(sound: cueSound, voice: cueVoice, vibration: cueVibration))
+                }
+                .buttonStyle(.plain)
                 NavigationLink {
                     ConsentDocumentsView()
                 } label: {

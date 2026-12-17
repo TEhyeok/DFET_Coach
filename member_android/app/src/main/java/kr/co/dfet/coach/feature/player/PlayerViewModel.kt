@@ -17,6 +17,7 @@ import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.CardUnlock
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.DayKey
+import kr.co.dfet.coach.domain.PlayerCues
 import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.Routine
 import kr.co.dfet.coach.domain.SlotPlan
@@ -116,6 +117,18 @@ data class PlayerUiState(
             if (focusSet < current.sets) return UpNext.NextSet(current, focusSet + 1)
             return routine?.moves?.getOrNull(focusIndex + 1)?.let { UpNext.NextMove(it) } ?: UpNext.Finish
         }
+
+    /** 신호음·음성 안내가 견주는 상태([PlayerCues]). 바뀔 때마다 화면이 낼 소리를 정한다. */
+    val cueSnapshot: PlayerCues.Snapshot
+        get() = PlayerCues.Snapshot(
+            stage = when (phase) {
+                PlayerPhase.COUNTDOWN -> PlayerCues.Stage.COUNTDOWN
+                PlayerPhase.RUNNING -> PlayerCues.Stage.RUNNING
+                PlayerPhase.DONE -> PlayerCues.Stage.DONE
+                PlayerPhase.LOADING, PlayerPhase.NOT_FOUND -> PlayerCues.Stage.IDLE
+            },
+            position = if (phase == PlayerPhase.RUNNING) run.position else null,
+        )
 
     /** 동작이나 쉬는 시간의 마지막 3초(3 → 2 → 1). 그 밖에는 0. 플레이어가 초마다 가볍게 톡 쳐서 다음을 알린다. */
     val finalSeconds: Int

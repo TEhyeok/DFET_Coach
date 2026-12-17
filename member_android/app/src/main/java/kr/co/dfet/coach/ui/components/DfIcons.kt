@@ -28,6 +28,7 @@ object DfIcons {
 
     /** 로그아웃: 문 밖으로 나가는 화살표. */
     val SignOut = line("M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19.5 12H9")
+    val Speaker = line("M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11")
     val Lock = line("M8 11V8a4 4 0 0 1 8 0v3M6.5 11h11a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1z")
     val Warning = line("M12 4.5 3 19.5h18zM12 10v4.5M12 17v.5")
     val Play = fill("M8 5.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2A1 1 0 0 0 8 5.8z")

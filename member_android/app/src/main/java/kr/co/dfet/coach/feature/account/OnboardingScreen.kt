@@ -38,10 +38,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +64,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
 import kr.co.dfet.coach.app.alarm.SnackNotifications
 import kr.co.dfet.coach.domain.Affiliation
 import kr.co.dfet.coach.domain.ConsentDocument
@@ -76,10 +74,10 @@ import kr.co.dfet.coach.domain.OnboardingDraft
 import kr.co.dfet.coach.domain.OnboardingDraft.Step
 import kr.co.dfet.coach.domain.OnboardingRules
 import kr.co.dfet.coach.domain.SessionUi
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.InfoChip
-import java.time.Instant
 
 /**
  * 회원 #2 기본 정보. 질문 하나씩 넘기고, 넘어갈 때 0.25초 동안 옆으로 민다. iOS `OnboardingView`와 같다.
@@ -152,7 +150,7 @@ private fun Header(draft: OnboardingDraft, onBack: () -> Unit) {
                 enabled = draft.step != Step.NAME,
                 modifier = Modifier.alpha(if (draft.step == Step.NAME) 0f else 1f),
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "이전", tint = DfColor.Text)
+                Icon(DfIcons.ChevronLeft, contentDescription = "이전", tint = DfColor.Text)
             }
             Box(Modifier.weight(1f))
             Text("${draft.stepNumber}/${draft.stepCount}", fontSize = 14.sp, color = DfColor.TextSecondary)
@@ -349,7 +347,7 @@ private fun CheckRow(
             if (document != null) {
                 IconButton(onClick = { expanded = !expanded }) {
                     Icon(
-                        Icons.Filled.KeyboardArrowDown,
+                        DfIcons.ChevronDown,
                         contentDescription = "$title 내용 ${if (expanded) "접기" else "보기"}",
                         tint = DfColor.TextSecondary,
                         modifier = Modifier.rotate(arrow),
@@ -391,7 +389,9 @@ internal fun ConsentText(document: ConsentDocument, modifier: Modifier = Modifie
 @Composable
 private fun CheckMark(on: Boolean) {
     if (on) {
-        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = DfColor.Navy, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(24.dp).background(DfColor.Navy, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(DfIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        }
     } else {
         Box(Modifier.size(24.dp).padding(2.dp).border(2.dp, DfColor.Border, CircleShape))
     }

@@ -37,7 +37,6 @@ import kotlin.math.roundToInt
 import kr.co.dfet.coach.ui.components.rememberPhoto
 import kr.co.dfet.coach.ui.theme.DfBrush
 import kr.co.dfet.coach.ui.theme.DfColor
-import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 /**
  * 앱을 열고 로그인 상태를 확인하는 동안 보여 주는 화면. iOS `LaunchView`와 같다.
@@ -46,7 +45,6 @@ import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
  */
 @Composable
 fun LaunchScreen() {
-    LightStatusBarIcons()
     LaunchStage(Modifier.fillMaxSize())
 }
 

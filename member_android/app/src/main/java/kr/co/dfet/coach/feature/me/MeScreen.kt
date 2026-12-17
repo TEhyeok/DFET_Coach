@@ -19,12 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -40,7 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +48,7 @@ import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.feature.account.ErrorText
 import kr.co.dfet.coach.feature.library.CardBack
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
 import kr.co.dfet.coach.ui.theme.DfColor
@@ -138,7 +135,7 @@ private fun MeMain(
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize()) {
-        MePageFrame("내 정보", onBack) {
+        MePageFrame("내 정보", onBack, closeLabel = "닫기") {
             MeMainRows(
                 profile,
                 session,
@@ -216,11 +213,11 @@ private fun MeMainRows(
             profile.summary?.let { Text(it, color = DfColor.OnNavyMuted, fontSize = 14.sp) }
         }
     }
-    MeRow({ Icon(Icons.Filled.Person, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "정보 고치기", onEdit)
+    MeRow({ Icon(DfIcons.Person, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "정보 고치기", onEdit)
     MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings, detail = alarmSummary)
-    MeRow({ Icon(Icons.Filled.Info, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
+    MeRow({ Icon(DfIcons.Document, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
     MeRow(
-        { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
+        { Icon(DfIcons.SignOut, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
         "로그아웃",
         onSignOut,
     )
@@ -234,19 +231,39 @@ private fun MeMainRows(
     }
 }
 
-/** 내 정보 화면들의 틀: 위에 뒤로 버튼과 제목, 아래는 스크롤. [bottom]은 스크롤 밖 아래에 붙는 버튼 자리. */
+/**
+ * 내 정보 화면들의 틀: 위에 뒤로 버튼과 제목, 아래는 스크롤. [bottom]은 스크롤 밖 아래에 붙는 버튼 자리.
+ * [closeLabel]이 있으면 뒤로 화살표 대신 그 글자의 흰 알약 버튼(시트 첫 화면의 '닫기', iOS와 같다).
+ */
 @Composable
 internal fun MePageFrame(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    closeLabel: String? = null,
     bottom: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
-            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
+        Box(Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
+            if (closeLabel != null) {
+                Text(
+                    closeLabel,
+                    color = DfColor.Ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 16.dp)
+                        .shadow(8.dp, DfShape.Pill, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.12f))
+                        .background(Color.White, DfShape.Pill)
+                        .clickable(role = Role.Button, onClick = onBack)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            } else {
+                IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
+                    Icon(DfIcons.ChevronLeft, contentDescription = "뒤로", tint = DfColor.Ink)
+                }
             }
             Text(title, color = DfColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
         }
@@ -279,6 +296,6 @@ internal fun MeRow(icon: @Composable () -> Unit, title: String, onClick: () -> U
         if (!detail.isNullOrEmpty()) {
             Text(detail, color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
+        Icon(DfIcons.ChevronRight, contentDescription = null, tint = DfColor.TabInactive)
     }
 }

@@ -28,9 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -74,24 +71,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kr.co.dfet.coach.domain.CardUnlock
-import kr.co.dfet.coach.domain.Routine
-import kr.co.dfet.coach.domain.SnackStats
-import kr.co.dfet.coach.feature.exercise.ExerciseVideo
-import kr.co.dfet.coach.feature.exercise.rememberMoveVideo
-import kr.co.dfet.coach.ui.components.LineIcon
-import kr.co.dfet.coach.ui.components.LineIconView
-import kr.co.dfet.coach.ui.components.DfPhoto
-import kr.co.dfet.coach.ui.components.PhotoFill
-import kr.co.dfet.coach.ui.components.PhotoFit
-import kr.co.dfet.coach.ui.theme.DfBrush
-import kr.co.dfet.coach.ui.theme.DfColor
-import kr.co.dfet.coach.ui.theme.DfShape
-import kr.co.dfet.coach.ui.theme.InkButton
-import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
-import kr.co.dfet.coach.ui.theme.LimeButton
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -99,6 +78,25 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kr.co.dfet.coach.domain.CardUnlock
+import kr.co.dfet.coach.domain.Routine
+import kr.co.dfet.coach.domain.SnackStats
+import kr.co.dfet.coach.feature.exercise.ExerciseVideo
+import kr.co.dfet.coach.feature.exercise.rememberMoveVideo
+import kr.co.dfet.coach.ui.components.DfIcons
+import kr.co.dfet.coach.ui.components.DfPhoto
+import kr.co.dfet.coach.ui.components.LineIcon
+import kr.co.dfet.coach.ui.components.LineIconView
+import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.PhotoFit
+import kr.co.dfet.coach.ui.components.keepWords
+import kr.co.dfet.coach.ui.theme.DfBrush
+import kr.co.dfet.coach.ui.theme.DfColor
+import kr.co.dfet.coach.ui.theme.DfShape
+import kr.co.dfet.coach.ui.theme.InkButton
+import kr.co.dfet.coach.ui.theme.LimeButton
 
 /**
  * 회원 #4 스낵 플레이어. GetSet 시안: 전체 화면 카운트다운 → 동작 진행(동작마다 타이머, 끝나면 저절로 다음) → 라임 완료 화면.
@@ -172,7 +170,6 @@ fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onHome: () -> 
 
     when (state.phase) {
         PlayerPhase.LOADING -> {
-            LightStatusBarIcons()
             Box(Modifier.fillMaxSize().background(DfColor.Black), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Color.White)
             }
@@ -202,7 +199,6 @@ fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onHome: () -> 
 
 @Composable
 private fun NotFound(onClose: () -> Unit) {
-    LightStatusBarIcons()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -226,7 +222,7 @@ private fun NotFound(onClose: () -> Unit) {
 private fun PlayerHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifier, closeLabel: String = "닫기") {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
-            Icon(Icons.Filled.Close, contentDescription = closeLabel, tint = Color.White)
+            Icon(DfIcons.Close, contentDescription = closeLabel, tint = Color.White)
         }
         Text(
             title,
@@ -246,7 +242,6 @@ private fun PlayerHeader(title: String, onClose: () -> Unit, modifier: Modifier 
 
 @Composable
 private fun CountdownScreen(state: PlayerUiState, onClose: () -> Unit, onStartNow: () -> Unit) {
-    LightStatusBarIcons()
     val first = state.routine?.moves?.firstOrNull()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -285,7 +280,7 @@ private fun CountdownScreen(state: PlayerUiState, onClose: () -> Unit, onStartNo
                 modifier = Modifier.padding(top = 34.dp),
             )
             Text(
-                first.exercise.title,
+                first.exercise.title.keepWords(),
                 color = Color.White,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Black,
@@ -335,7 +330,6 @@ private fun StartCard(move: Routine.Move, onStartNow: () -> Unit) {
 
 @Composable
 private fun RunScreen(state: PlayerUiState, onQuit: () -> Unit, onTogglePause: () -> Unit, onSkip: () -> Unit) {
-    LightStatusBarIcons()
     Column(Modifier.fillMaxSize().background(DfColor.Black).statusBarsPadding()) {
         ProgressBars(state, Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
         PlayerHeader(
@@ -427,7 +421,7 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
             Text(caption(state), color = DfColor.Lime, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             state.focusMove?.let { move ->
                 Text(
-                    move.exercise.title,
+                    move.exercise.title.keepWords(),
                     color = Color.White,
                     fontSize = 30.sp,
                     lineHeight = 36.sp,
@@ -570,10 +564,10 @@ private fun Controls(
             .navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
     ) {
-        SquareButton(onQuit, "그만하기") { Icon(Icons.Filled.Close, contentDescription = null, tint = Color.White) }
+        SquareButton(onQuit, "그만하기") { Icon(DfIcons.Close, contentDescription = null, tint = Color.White) }
         LimeButton(onClick = onTogglePause, modifier = Modifier.weight(1f), height = 62.dp, shape = DfShape.Tile) {
             if (state.isPaused) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                Icon(DfIcons.Play, contentDescription = null)
                 Text("계속하기", fontSize = 18.sp, fontWeight = FontWeight.Black)
             } else {
                 LineIconView(LineIcon.PAUSE, 20.dp, DfColor.Ink, Modifier.align(Alignment.CenterVertically))
@@ -627,7 +621,7 @@ private fun DoneContent(state: PlayerUiState, onHome: () -> Unit, onAlarms: () -
         ) {
             Badge(state, Modifier.padding(top = 36.dp))
             Text(
-                doneTitle(state),
+                doneTitle(state).keepWords(),
                 color = DfColor.Ink,
                 fontSize = 30.sp,
                 lineHeight = 38.sp,
@@ -638,7 +632,7 @@ private fun DoneContent(state: PlayerUiState, onHome: () -> Unit, onAlarms: () -
             )
             state.routine?.let { routine ->
                 Text(
-                    routine.moves.joinToString(", ") { it.exercise.title } + " · ${routine.minutes}분",
+                    (routine.moves.joinToString(", ") { it.exercise.title } + " · ${routine.minutes}분").keepWords(),
                     color = DfColor.OnLime,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,

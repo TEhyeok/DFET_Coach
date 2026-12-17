@@ -22,8 +22,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -51,6 +49,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Instant
 import kr.co.dfet.coach.domain.Affiliation
 import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.DayKey
@@ -61,9 +60,9 @@ import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.feature.account.ConsentText
 import kr.co.dfet.coach.feature.account.ErrorText
 import kr.co.dfet.coach.feature.account.PrimaryButton
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
-import java.time.Instant
 
 /** 화면을 돌려도 고치던 값이 남게 저장한다. */
 private val DraftSaver = listSaver<ProfileDraft, Any?>(
@@ -180,7 +179,7 @@ private fun OptionalInfoSection(
             TextButton(onClick = { showDocument = !showDocument }, modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(if (showDocument) "동의 내용 접기" else "동의 내용 보기", color = DfColor.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Icon(
-                    Icons.Filled.KeyboardArrowDown,
+                    DfIcons.ChevronDown,
                     contentDescription = null,
                     tint = DfColor.Ink,
                     modifier = Modifier.rotate(if (showDocument) 180f else 0f),
@@ -218,7 +217,7 @@ private fun BirthYearPicker(selected: Int?, onSelect: (Int?) -> Unit) {
         Box {
             TextButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(selected?.let { "${it}년" } ?: "고르지 않음", color = DfColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = DfColor.Ink)
+                Icon(DfIcons.ChevronDown, contentDescription = null, tint = DfColor.Ink)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Color.White) {
                 DropdownMenuItem(text = { Text("고르지 않음") }, onClick = {

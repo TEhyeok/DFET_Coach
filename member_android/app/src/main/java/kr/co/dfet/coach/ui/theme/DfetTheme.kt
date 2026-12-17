@@ -1,11 +1,12 @@
 package kr.co.dfet.coach.ui.theme
 
-import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
@@ -13,16 +14,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -30,13 +37,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.rememberPhoto
 
 /**
@@ -128,21 +140,43 @@ fun DfetTheme(content: @Composable () -> Unit) {
             outline = DfColor.Border,
             secondaryContainer = DfColor.ChipMuted,
         ),
+        typography = DfTypography,
     ) {
         Surface(color = DfColor.Background, content = content)
     }
 }
 
-/** 어두운 화면에 있는 동안 상태 표시줄 글자를 밝게 한다. 화면을 떠나면 원래대로. */
+/**
+ * 글자 기본값. Material 3 기본(자간 +0.5sp, 줄 높이 24sp 고정)을 덮어 iOS처럼 자간 0, 줄 높이는 글자 크기의 1.3배로 한다.
+ * 크기·굵기만 정한 `Text`도 이 값(bodyLarge)을 물려받는다.
+ */
+private val DfTypography: Typography = Typography().run {
+    fun TextStyle.tidy() = copy(
+        letterSpacing = 0.sp,
+        lineHeight = 1.3.em,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    )
+    Typography(
+        displayLarge = displayLarge.tidy(), displayMedium = displayMedium.tidy(), displaySmall = displaySmall.tidy(),
+        headlineLarge = headlineLarge.tidy(), headlineMedium = headlineMedium.tidy(), headlineSmall = headlineSmall.tidy(),
+        titleLarge = titleLarge.tidy(), titleMedium = titleMedium.tidy(), titleSmall = titleSmall.tidy(),
+        bodyLarge = bodyLarge.tidy(), bodyMedium = bodyMedium.tidy(), bodySmall = bodySmall.tidy(),
+        labelLarge = labelLarge.tidy(), labelMedium = labelMedium.tidy(), labelSmall = labelSmall.tidy(),
+    )
+}
+
+/**
+ * 상태 표시줄·아래 내비게이션 막대의 아이콘 색. 지금 보이는 화면에 따라 `DfetApp`에서만 부른다.
+ * [darkScreen]이면 밝은 아이콘, 아니면 어두운 아이콘. 화면마다 '직전 값'으로 되돌리지 않는다(전환 중 두 화면이 겹치면 꼬인다).
+ */
 @Composable
-fun LightStatusBarIcons() {
-    val activity: Activity? = LocalActivity.current
-    DisposableEffect(activity) {
-        val window = activity?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
-        val before = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = false
-        onDispose { if (controller != null && before != null) controller.isAppearanceLightStatusBars = before }
+fun SystemBarIcons(darkScreen: Boolean) {
+    val window = LocalActivity.current?.window ?: return
+    SideEffect {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !darkScreen
+            isAppearanceLightNavigationBars = !darkScreen
+        }
     }
 }
 
@@ -220,3 +254,32 @@ fun InkButton(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
+
+/** 사진 위에 떠 있는 뒤로 버튼: 흰 원 + 옅은 그림자 + '<'. iOS 동작 상세·팩의 뒤로 버튼과 같다. */
+@Composable
+fun CircleBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(44.dp)
+            .shadow(10.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.14f))
+            .background(Color.White, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "뒤로" },
+    ) {
+        Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** 아래에 붙은 버튼 위로 스크롤 내용이 흐려지며 사라지게 덮는 띠(흰 바탕). */
+@Composable
+fun BoxScope.BottomFade(height: Dp = 32.dp, color: Color = Color.White) {
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(height)
+            .background(Brush.verticalGradient(listOf(color.copy(alpha = 0f), color))),
+    )
+}
+

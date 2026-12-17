@@ -22,13 +22,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -64,8 +58,12 @@ import kr.co.dfet.coach.domain.SnackInsights
 import kr.co.dfet.coach.feature.exercise.ExerciseInstructions
 import kr.co.dfet.coach.feature.exercise.ExerciseVideo
 import kr.co.dfet.coach.feature.exercise.rememberMoveVideo
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.keepWords
+import kr.co.dfet.coach.ui.theme.BottomFade
+import kr.co.dfet.coach.ui.theme.CircleBackButton
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
@@ -92,16 +90,15 @@ fun ExerciseDetailScreen(
 ) {
     var level by rememberSaveable(exercise.id, plannedLevel) { mutableStateOf(MoveDetail.startLevel(exercise, plannedLevel)) }
     Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(52.dp)) {
-            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
-            }
+        Box(Modifier.fillMaxWidth().height(56.dp)) {
+            CircleBackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
         }
+        Box(Modifier.weight(1f)) {
         Column(
             Modifier
-                .weight(1f)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 40.dp),
         ) {
             Figure(exercise)
             TitleBlock(exercise, isFavorite, onFavoriteChange, Modifier.padding(top = 20.dp))
@@ -119,8 +116,11 @@ fun ExerciseDetailScreen(
             ExerciseInstructions(exercise, Modifier.padding(top = 24.dp))
             RecordBoard(record, recordFailed, today, Modifier.padding(top = 24.dp))
         }
+            // 아래 버튼 뒤로 내용이 흐려지며 사라진다.
+            BottomFade()
+        }
         InkButton(onClick = { onStart(level) }, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp)) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+            Icon(DfIcons.Play, contentDescription = null)
             Text("이 동작 하기", fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
@@ -177,7 +177,7 @@ private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange
                 }
             }
             Text(
-                exercise.title,
+                exercise.title.keepWords(),
                 color = DfColor.Ink,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Black,
@@ -203,7 +203,7 @@ private fun TitleBlock(exercise: Exercise, isFavorite: Boolean, onFavoriteChange
                 .semantics { contentDescription = if (isFavorite) "즐겨찾기에서 빼기" else "즐겨찾기에 넣기" },
         ) {
             Icon(
-                if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                if (isFavorite) DfIcons.HeartFill else DfIcons.Heart,
                 contentDescription = null,
                 tint = DfColor.Ink,
                 modifier = Modifier.size(20.dp),

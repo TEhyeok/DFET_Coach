@@ -18,18 +18,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,15 +72,18 @@ import kr.co.dfet.coach.feature.analysis.AnalysisViewModel
 import kr.co.dfet.coach.feature.library.LibraryScreen
 import kr.co.dfet.coach.feature.library.LibraryViewModel
 import kr.co.dfet.coach.feature.me.MeScreen
+import kr.co.dfet.coach.feature.player.PlayerPhase
 import kr.co.dfet.coach.feature.player.PlayerScreen
 import kr.co.dfet.coach.feature.player.PlayerViewModel
 import kr.co.dfet.coach.feature.records.RecordsScreen
 import kr.co.dfet.coach.feature.records.RecordsViewModel
 import kr.co.dfet.coach.feature.today.TodayScreen
 import kr.co.dfet.coach.feature.today.TodayViewModel
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
 import kr.co.dfet.coach.ui.theme.DfColor
+import kr.co.dfet.coach.ui.theme.SystemBarIcons
 
 /** 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → 앱. iOS `RootView`와 같다. */
 @Composable
@@ -97,9 +105,12 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
         introDone = true
     }
     val state = session.state
+    val intro = state == SessionState.Loading || !introDone
+    // 상태 표시줄 아이콘: 로딩·로그인은 어두운 화면. 로그인한 뒤에는 MainContent가 정한다.
+    if (intro || state !is SessionState.Ready) SystemBarIcons(darkScreen = intro || state == SessionState.SignedOut)
     // 로그인 화면은 로딩 화면과 같은 무대(로고·사진 타일)에서 이어지므로 겹쳐 흐리지 않고 바로 바꾼다(겹치면 로고가 잠깐 흐려진다).
     Crossfade(
-        targetState = state == SessionState.Loading || !introDone,
+        targetState = intro,
         animationSpec = if (state == SessionState.SignedOut) snap() else tween(350),
         label = "launch",
     ) { intro ->
@@ -171,6 +182,9 @@ private fun MainContent(
             key = "player-${state.playerClosed}",
             factory = PlayerViewModel.factory(request, container),
         )
+        // 플레이어는 어두운 화면, 완료 화면만 밝은 라임.
+        val phase = player.state.collectAsStateWithLifecycle().value.phase
+        SystemBarIcons(darkScreen = phase != PlayerPhase.DONE)
         PlayerScreen(
             viewModel = player,
             onClose = { router.closePlayer() },
@@ -187,6 +201,7 @@ private fun MainContent(
     }
 
     if (state.alarmSettingsOpen) {
+        SystemBarIcons(darkScreen = false)
         val alarm: AlarmSettingsViewModel = viewModel(
             key = "alarm-${state.alarmSettingsClosed}",
             factory = AlarmSettingsViewModel.factory(container),
@@ -195,37 +210,9 @@ private fun MainContent(
         return
     }
 
-    if (state.meOpen) {
-        BackHandler(onBack = router::closeMe)
-        // 알림 설정을 닫을 때마다 다시 읽는다.
-        val alarmSummary = remember(state.alarmSettingsClosed) { container.alarmSettings.load().summary }
-        MeScreen(
-            profile = profile,
-            session = session,
-            consentDocuments = container.consentDocuments,
-            alarmSummary = alarmSummary,
-            onBack = router::closeMe,
-            onAlarmSettings = router::openAlarmSettings,
-            onSignOut = onSignOut,
-            onSaveProfile = { changed, onSaved ->
-                container.scope.launch { if (container.session.updateProfile(changed)) onSaved() }
-            },
-            onDeleteAccount = {
-                container.scope.launch {
-                    // 탈퇴하면 로그인 화면으로 바뀐다. 다음에 로그인하는 사람은 홈에서 시작한다.
-                    if (container.session.deleteAccount()) {
-                        router.closeMe()
-                        router.select(AppTab.TODAY)
-                    }
-                }
-            },
-            onClearMessage = container.session::clearMessage,
-        )
-        return
-    }
-
     // 운동 기록: 열 때마다 그날(앞으로 올 날이면 오늘)부터 읽는다. 알림으로 스낵을 열면 닫힌다.
     state.recordsDay?.let { day ->
+        SystemBarIcons(darkScreen = false)
         LaunchedEffect(day) { records.open(day) }
         BackHandler(onBack = router::closeRecords)
         RecordsScreen(viewModel = records, onBack = router::closeRecords)
@@ -236,6 +223,7 @@ private fun MainContent(
     val detailOpen = state.tab == AppTab.LIBRARY &&
         (libraryState.selected != null || libraryState.openList != null || libraryState.openPack != null)
     // 이름 첫 글자(한 글자). 이모지처럼 두 칸짜리 글자도 자르지 않는다.
+    SystemBarIcons(darkScreen = state.tab == AppTab.ANALYSIS)
     val initial = profile.name.trim().takeIf { it.isNotEmpty() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }
     Scaffold(
         containerColor = Color.White,
@@ -265,6 +253,58 @@ private fun MainContent(
             )
             AppTab.ANALYSIS -> AnalysisScreen(viewModel = analysis, modifier = modifier)
         }
+    }
+
+    // 내 정보: 탭 위로 아래에서 올라오는 시트(iOS `.sheet`와 같다).
+    if (state.meOpen) {
+        // 알림 설정을 닫을 때마다 다시 읽는다.
+        val alarmSummary = remember(state.alarmSettingsClosed) { container.alarmSettings.load().summary }
+        MeSheet(onClose = router::closeMe) { close ->
+            MeScreen(
+                profile = profile,
+                session = session,
+                consentDocuments = container.consentDocuments,
+                alarmSummary = alarmSummary,
+                onBack = close,
+                onAlarmSettings = router::openAlarmSettings,
+                onSignOut = onSignOut,
+                onSaveProfile = { changed, onSaved ->
+                    container.scope.launch { if (container.session.updateProfile(changed)) onSaved() }
+                },
+                onDeleteAccount = {
+                    container.scope.launch {
+                        // 탈퇴하면 로그인 화면으로 바뀐다. 다음에 로그인하는 사람은 홈에서 시작한다.
+                        if (container.session.deleteAccount()) {
+                            router.closeMe()
+                            router.select(AppTab.TODAY)
+                        }
+                    }
+                },
+                onClearMessage = container.session::clearMessage,
+            )
+        }
+    }
+}
+
+/** 아래에서 끝까지 올라오는 흰 시트(위 모서리 둥글게). [content]는 시트를 내리며 닫는 함수를 받는다. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MeSheet(onClose: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } }
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        // 상태 표시줄 아래에서 시작해 위로 어두운 바탕이 조금 보이게 한다(iOS 시트와 같다).
+        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 10.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = Color.White,
+        dragHandle = null,
+        // 위·아래 여백은 안쪽 화면(MePageFrame)이 다룬다.
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
+        Box(Modifier.consumeWindowInsets(WindowInsets.statusBars)) { content(close) }
     }
 }
 
@@ -328,7 +368,7 @@ private fun MeButton(initial: String?, dark: Boolean, onClick: () -> Unit) {
             if (initial != null) {
                 Text(initial, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             } else {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(DfIcons.Person, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
     }

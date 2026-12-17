@@ -21,6 +21,20 @@ final class MoveVideoTests: XCTestCase {
         XCTAssertEqual(DFVideo.url(for: remote), server)
     }
 
+    func testLevelVideoComesFirstAndTheDefaultOnlyForItsLevels() throws {
+        // 목 옆 늘리기 기본 영상은 1단계 자세(고개만). 2단계(손으로 당기기)는 단계 영상이 없으면 사진.
+        let neck = try XCTUnwrap(ExerciseCatalog.bundled.first { $0.id == "neck-shoulder-stretch" })
+        XCTAssertEqual(neck.videoLevels, [1])
+        XCTAssertEqual(DFVideo.url(for: neck, level: 1)?.lastPathComponent, "move-neck-shoulder-stretch.mp4")
+        XCTAssertNil(DFVideo.url(for: neck, level: 2))
+        XCTAssertEqual(DFVideo.url(for: neck)?.lastPathComponent, "move-neck-shoulder-stretch.mp4")
+        XCTAssertEqual(DFVideo.move(neck.id, level: 2), "move-neck-shoulder-stretch-l2.mp4")
+        // videoLevels가 없는 동작은 기본 영상이 모든 단계에 맞는다.
+        let shoulder = try XCTUnwrap(ExerciseCatalog.bundled.first { $0.id == "shoulder-roll" })
+        XCTAssertNil(shoulder.videoLevels)
+        XCTAssertEqual(DFVideo.url(for: shoulder, level: 3)?.lastPathComponent, "move-shoulder-roll.mp4")
+    }
+
     func testBundledVideosAreTheExpectedMoves() {
         let withVideo = Set(ExerciseCatalog.bundled.filter { DFVideo.url(for: $0) != nil }.map(\.id))
         XCTAssertEqual(withVideo, expected)

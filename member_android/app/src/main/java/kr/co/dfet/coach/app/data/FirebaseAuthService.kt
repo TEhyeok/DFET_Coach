@@ -82,7 +82,12 @@ class FirebaseAuthService(
      */
     override suspend fun deleteCurrentUser() {
         if (auth.currentUser == null) return
-        appleAccessToken?.let { auth.revokeAccessToken(it).await() }
+        // 철회가 실패해도(예: Firebase 콘솔 Apple 설정에 키가 없을 때) 탈퇴는 멈추지 않는다.
+        // 멈추면 앱이 지운 가입 정보만 사라지고 계정은 남는다.
+        appleAccessToken?.let { token ->
+            runCatching { auth.revokeAccessToken(token).await() }
+                .onFailure { Log.w("DfetAuth", "apple revoke failed", it) }
+        }
         appleAccessToken = null
         FirebaseFunctions.getInstance(FUNCTIONS_REGION).getHttpsCallable("deleteOwnAccount").call().await()
         // 계정은 서버에서 이미 지워졌다. 이 기기에 남은 로그인만 정리한다.

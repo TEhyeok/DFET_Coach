@@ -3,6 +3,7 @@
 @preconcurrency import FirebaseFunctions
 @preconcurrency import GoogleSignIn
 import UIKit
+import os
 
 /// Firebase Auth 로그인. Google은 GoogleSignIn 창을 띄우고, Apple은 로그인 화면의 Apple 버튼이 받은 토큰을 쓴다.
 /// 두 SDK 모두 완료 콜백을 메인 스레드에서 부르고, 콜백 밖으로는 문자열 같은 Sendable 값만 넘긴다.
@@ -69,9 +70,14 @@ final class FirebaseAuthService: AuthService {
     func deleteCurrentUser() async throws {
         guard Auth.auth().currentUser != nil else { return }
         if let code = appleAuthorizationCode {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            // 철회가 실패해도(예: Firebase 콘솔 Apple 설정에 키가 없을 때) 탈퇴는 멈추지 않는다.
+            // 멈추면 앱이 지운 가입 정보만 사라지고 계정은 남는다.
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 Auth.auth().revokeToken(withAuthorizationCode: code) { error in
-                    if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+                    if let error {
+                        Self.logger.error("apple revoke failed: \(error.localizedDescription, privacy: .public)")
+                    }
+                    continuation.resume()
                 }
             }
             appleAuthorizationCode = nil
@@ -88,6 +94,7 @@ final class FirebaseAuthService: AuthService {
 
     /// `deleteOwnAccount`가 있는 리전(functions/index.js).
     private static let functionsRegion = "asia-northeast3"
+    private static let logger = Logger(subsystem: "kr.co.dfet.coach", category: "auth")
 
     private func googleTokens() async throws -> (idToken: String, accessToken: String) {
         guard let clientID = FirebaseApp.app()?.options.clientID,

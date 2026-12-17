@@ -100,6 +100,8 @@ targets:
         buildPhase: resources
       - path: ../contracts/snack/fixtures/logs.json
         buildPhase: resources
+      - path: ../contracts/snack/fixtures/activity.json
+        buildPhase: resources
     dependencies:
       - target: DFET
     settings:

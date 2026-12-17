@@ -34,7 +34,8 @@ struct RootView: View {
         case .signedOut:
             LoginView(usesSystemAppleButton: services.mode == .live)
         case let .onboarding(user):
-            OnboardingView(model: OnboardingModel(suggestedName: user.displayName))
+            OnboardingView(model: OnboardingModel(suggestedName: user.displayName),
+                           verification: EmailVerificationModel(verifier: services.emailVerifier))
                 .id(user.uid)
         case .ready:
             MainTabs(services: services)
@@ -70,13 +71,21 @@ struct MainTabs: View {
         .preferredColorScheme(router.selectedTab == .analysis ? .dark : .light)
         // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
         .task { await services.alarmSync.resync() }
+        // 사용 기록(이슈 #226): 본 탭과 내 정보.
+        .onChange(of: router.selectedTab, initial: true) { _, tab in
+            services.activity?.record(ActivityEvent(kind: .screenView, screen: ActivityEvent.Screen(tab)))
+        }
+        .onChange(of: router.meOpen) { _, open in
+            if open { services.activity?.record(ActivityEvent(kind: .screenView, screen: .me)) }
+        }
         .fullScreenCover(item: $router.player, onDismiss: {
             router.playerDidClose()
             // 스낵을 마치면 그 시간대 알림을 지운다.
             Task { await services.alarmSync.resync() }
         }) { request in
             PlayerView(model: PlayerModel(request: request, repository: services.repository,
-                                          alarmSettings: services.alarmSettings))
+                                          alarmSettings: services.alarmSettings,
+                                          onActivity: { services.activity?.record($0) }))
         }
         .sheet(isPresented: $router.alarmSettingsOpen, onDismiss: { router.alarmSettingsClosed += 1 }) {
             AlarmSettingsView(model: AlarmSettingsModel(store: services.alarmSettings, sync: services.alarmSync))
@@ -84,7 +93,8 @@ struct MainTabs: View {
         .sheet(isPresented: $router.meOpen) {
             NavigationStack {
                 MeView(alarmSettings: { AlarmSettingsModel(store: services.alarmSettings, sync: services.alarmSync) },
-                       alarmStatus: { services.alarmSettings.load() })
+                       alarmStatus: { services.alarmSettings.load() },
+                       emailVerification: { EmailVerificationModel(verifier: services.emailVerifier) })
             }
             .preferredColorScheme(.light)
         }

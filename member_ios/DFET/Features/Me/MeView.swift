@@ -8,6 +8,9 @@ struct MeView: View {
     let alarmSettings: () -> AlarmSettingsModel
     /// 운동 알림 줄 오른쪽에 쓰는 지금 설정. 시트를 열 때와 알림 설정을 닫을 때 다시 읽는다.
     let alarmStatus: () -> AlarmSettings
+    /// 이메일 인증(이슈 #225). 시트를 열 때 한 번 만들고 지금 인증을 읽는다.
+    let emailVerification: () -> EmailVerificationModel
+    @State private var verification: EmailVerificationModel?
     @Environment(AppRouter.self) private var router
     @Environment(SessionModel.self) private var session
     @State private var confirmSignOut = false
@@ -41,6 +44,14 @@ struct MeView: View {
                         ProfileEditView(model: ProfileEditModel(profile: profile))
                     } label: {
                         MeRow(icon: "person", title: "정보 고치기")
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let verification {
+                    NavigationLink {
+                        EmailVerificationScreen(model: verification)
+                    } label: {
+                        MeRow(icon: "checkmark.seal", title: "이메일 인증", detail: verification.verified?.status ?? "하지 않음")
                     }
                     .buttonStyle(.plain)
                 }
@@ -94,6 +105,10 @@ struct MeView: View {
         .onAppear {
             session.message = nil
             alarmSummary = alarmStatus().summary
+        }
+        .task {
+            if verification == nil { verification = emailVerification() }
+            await verification?.loadCurrent()
         }
         // 확인 창은 알림(alert)으로 띄운다. iOS 26의 confirmationDialog는 화면 위쪽 팝오버로 떠서 프로필 카드를 가리고 취소 버튼이 빠졌다.
         .alert("로그아웃할까요?", isPresented: $confirmSignOut) {

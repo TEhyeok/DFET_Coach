@@ -1031,7 +1031,7 @@
     {
       "id": "march-in-place",
       "code": "A01",
-      "title": "제자리 걷기",
+      "title": "천천히 제자리 걷기",
       "durationSeconds": 180,
       "bodyPart": "fullBody",
       "difficulty": "easy",

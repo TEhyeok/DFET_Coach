@@ -203,7 +203,7 @@ final class PlayerActivityTests: XCTestCase {
         let model = player(.exercise("calf-raise"))
         await model.load()
         model.startNow()
-        while model.phase == .running { await model.skip() }
+        for _ in 0..<50 where model.phase == .running { await model.skip() }
         XCTAssertEqual(model.phase, .done)
         model.closed()
         XCTAssertEqual(events.map(\.kind), [.snackStart, .snackComplete])

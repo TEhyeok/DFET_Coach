@@ -1,7 +1,7 @@
 package kr.co.dfet.coach.domain
 
 /**
- * 회원 #2 기본 정보 입력 상태. 한 화면에 질문 하나씩 네 단계: 이름 → 출생 연도(선택) → 소속(선택) → 동의.
+ * 회원 #2 기본 정보 입력 상태. 한 화면에 질문 하나씩 다섯 단계: 이름 → 출생 연도(선택) → 소속(선택) → 동의 → 이메일 인증(건너뛸 수 있음, 이슈 #225).
  * iOS `OnboardingModel`과 같은 규칙이다.
  */
 data class OnboardingDraft(
@@ -16,17 +16,17 @@ data class OnboardingDraft(
     /** 처음에는 꺼져 있다(옵트인). */
     val alarmOptIn: Boolean = false,
 ) {
-    enum class Step { NAME, BIRTH_YEAR, AFFILIATION, CONSENT }
+    enum class Step { NAME, BIRTH_YEAR, AFFILIATION, CONSENT, EMAIL }
 
     val stepNumber: Int get() = step.ordinal + 1
     val stepCount: Int get() = Step.entries.size
-    val isLastStep: Boolean get() = step == Step.CONSENT
+    val isLastStep: Boolean get() = step == Step.EMAIL
 
     /** 이름과 필수 동의만 막는다. 출생 연도·소속은 비워 두고 넘어갈 수 있다. */
     val canContinue: Boolean
         get() = when (step) {
             Step.NAME -> OnboardingRules.normalizedName(name) != null
-            Step.BIRTH_YEAR, Step.AFFILIATION -> true
+            Step.BIRTH_YEAR, Step.AFFILIATION, Step.EMAIL -> true
             Step.CONSENT -> agreedTerms && agreedPrivacy
         }
 

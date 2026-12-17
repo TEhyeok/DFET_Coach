@@ -1,6 +1,7 @@
 package kr.co.dfet.coach.app
 
 import android.content.Context
+import androidx.core.content.pm.PackageInfoCompat
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,10 +10,13 @@ import kr.co.dfet.coach.app.alarm.AndroidAlarmScheduler
 import kr.co.dfet.coach.app.alarm.PrefsAlarmSettingsStore
 import kr.co.dfet.coach.app.data.BuildVariant
 import kr.co.dfet.coach.app.data.FirebaseAuthService
+import kr.co.dfet.coach.app.data.FirebaseEmailVerifier
+import kr.co.dfet.coach.app.data.FirestoreActivityWriter
 import kr.co.dfet.coach.app.data.FirebaseSetup
 import kr.co.dfet.coach.app.data.FirestoreProfileStore
 import kr.co.dfet.coach.app.data.FirestoreSnackRepository
 import kr.co.dfet.coach.app.data.PreviewAuthService
+import kr.co.dfet.coach.domain.ActivityLog
 import kr.co.dfet.coach.domain.AlarmScheduler
 import kr.co.dfet.coach.domain.AlarmSettings
 import kr.co.dfet.coach.domain.AlarmSettingsStore
@@ -21,8 +25,10 @@ import kr.co.dfet.coach.domain.AuthService
 import kr.co.dfet.coach.domain.ConsentCatalog
 import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.DayKey
+import kr.co.dfet.coach.domain.EmailVerifier
 import kr.co.dfet.coach.domain.ExerciseCatalog
 import kr.co.dfet.coach.domain.InMemoryProfileStore
+import kr.co.dfet.coach.domain.PreviewEmailVerifier
 import kr.co.dfet.coach.domain.PreviewSnackRepository
 import kr.co.dfet.coach.domain.ProfileStore
 import kr.co.dfet.coach.domain.SessionCatalog
@@ -46,6 +52,10 @@ class AppContainer(
     /** 가입 화면에서 펼쳐 보는 동의 문서(assets의 초안). */
     val consentDocuments: Map<ConsentDocument.Kind, ConsentDocument>,
     val clock: () -> Instant = Instant::now,
+    /** 이메일 인증(이슈 #225). */
+    val emailVerifier: EmailVerifier = PreviewEmailVerifier(),
+    /** 사용 기록(이슈 #226). 없으면 남기지 않는다(미리보기). */
+    val activity: ActivityLog? = null,
 ) {
     enum class Mode { LIVE, PREVIEW, MISCONFIGURED }
 
@@ -61,6 +71,7 @@ class AppContainer(
     val session = SessionController(
         auth = auth,
         profiles = profiles,
+        onSignedIn = { activity?.signedIn() },
         onSignedOut = {
             alarmSettings.save(AlarmSettings())
             alarmSync.resync()
@@ -78,6 +89,12 @@ class AppContainer(
         fun get(context: Context): AppContainer = instance ?: synchronized(this) {
             instance ?: create(context.applicationContext).also { instance = it }
         }
+
+        /** "2.1.0 (210)" */
+        private fun appVersion(app: Context): String = runCatching {
+            val info = app.packageManager.getPackageInfo(app.packageName, 0)
+            "${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)})".take(32)
+        }.getOrDefault("0")
 
         private fun create(app: Context): AppContainer {
             fun asset(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
@@ -100,6 +117,12 @@ class AppContainer(
                     Mode.LIVE,
                     FirestoreSnackRepository(catalog, sessions, program, settings) { FirebaseAuth.getInstance().currentUser?.uid },
                     settings, scheduler, FirebaseAuthService(app, CurrentActivity::get), FirestoreProfileStore(), consent,
+                    emailVerifier = FirebaseEmailVerifier(),
+                    activity = ActivityLog(
+                        currentUid = { FirebaseAuth.getInstance().currentUser?.uid },
+                        appVersion = appVersion(app),
+                        write = FirestoreActivityWriter::write,
+                    ),
                 )
                 BuildVariant.PREVIEW_WITHOUT_FIREBASE ->
                     AppContainer(Mode.PREVIEW, preview, settings, scheduler, PreviewAuthService(), InMemoryProfileStore(), consent)

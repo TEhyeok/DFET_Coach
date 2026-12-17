@@ -55,11 +55,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kr.co.dfet.coach.domain.ActivityEvent
 import kr.co.dfet.coach.domain.AuthUser
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionState
 import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.feature.account.ConfigMissingScreen
+import kr.co.dfet.coach.feature.account.EmailVerificationViewModel
 import kr.co.dfet.coach.feature.account.LaunchMosaic
 import kr.co.dfet.coach.feature.account.LaunchScreen
 import kr.co.dfet.coach.feature.account.LoginScreen
@@ -128,7 +130,11 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
                         key = "onboarding-${state.user.uid}",
                         factory = OnboardingViewModel.factory(state.user.displayName),
                     )
-                    OnboardingScreen(onboarding, session, container.consentDocuments) { profile ->
+                    val verification: EmailVerificationViewModel = viewModel(
+                        key = "email-onboarding-${state.user.uid}",
+                        factory = EmailVerificationViewModel.factory(container.emailVerifier),
+                    )
+                    OnboardingScreen(onboarding, session, container.consentDocuments, verification) { profile ->
                         container.scope.launch { container.session.completeOnboarding(profile) }
                     }
                 }
@@ -169,6 +175,11 @@ private fun MainContent(
     // 스낵을 마치면 그 시간대 알림을 지운다.
     LaunchedEffect(state.playerClosed) { if (state.playerClosed > 0) container.alarmSync.resync() }
     // 탭에 들어오거나 플레이어·알림 설정·운동 기록이 닫히면 그 탭을 다시 읽는다(다른 화면에서 하트나 느낌을 바꿨을 수 있다).
+    // 사용 기록(이슈 #226): 본 탭과 내 정보.
+    LaunchedEffect(state.tab) { container.activity?.record(ActivityEvent(ActivityEvent.Kind.SCREEN_VIEW, screen = state.tab.screen)) }
+    LaunchedEffect(state.meOpen) {
+        if (state.meOpen) container.activity?.record(ActivityEvent(ActivityEvent.Kind.SCREEN_VIEW, screen = ActivityEvent.Screen.ME))
+    }
     LaunchedEffect(state.tab, state.playerClosed, state.alarmSettingsClosed, state.recordsDay == null) {
         when (state.tab) {
             AppTab.TODAY -> today.load()
@@ -188,15 +199,22 @@ private fun MainContent(
         SystemBarIcons(darkScreen = phase != PlayerPhase.DONE)
         PlayerScreen(
             viewModel = player,
-            onClose = { router.closePlayer() },
+            onClose = {
+                player.closed()
+                router.closePlayer()
+            },
             // 라이브러리에서 연 동작 상세도 닫고 홈 첫 화면으로.
             onHome = {
+                player.closed()
                 library.open(null)
                 library.openList(null)
                 library.openPack(null)
                 router.goHome()
             },
-            onAlarmSettings = { router.closePlayer(openAlarmSettings = true) },
+            onAlarmSettings = {
+                player.closed()
+                router.closePlayer(openAlarmSettings = true)
+            },
         )
         return
     }
@@ -260,10 +278,15 @@ private fun MainContent(
     if (state.meOpen) {
         // 알림 설정을 닫을 때마다 다시 읽는다.
         val alarmSummary = remember(state.alarmSettingsClosed) { container.alarmSettings.load().summary }
+        val verification: EmailVerificationViewModel = viewModel(
+            key = "email-me-${user.uid}",
+            factory = EmailVerificationViewModel.factory(container.emailVerifier),
+        )
         MeSheet(onClose = router::closeMe) { close ->
             MeScreen(
                 profile = profile,
                 session = session,
+                verification = verification,
                 consentDocuments = container.consentDocuments,
                 alarmSummary = alarmSummary,
                 onBack = close,
@@ -378,6 +401,13 @@ private fun MeButton(initial: String?, dark: Boolean, onClick: () -> Unit) {
         }
     }
 }
+
+private val AppTab.screen: ActivityEvent.Screen
+    get() = when (this) {
+        AppTab.TODAY -> ActivityEvent.Screen.HOME
+        AppTab.LIBRARY -> ActivityEvent.Screen.LIBRARY
+        AppTab.ANALYSIS -> ActivityEvent.Screen.ANALYSIS
+    }
 
 private val AppTab.icon: LineIcon
     get() = when (this) {

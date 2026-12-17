@@ -40,6 +40,8 @@ data class SessionUi(
 class SessionController(
     private val auth: AuthService?,
     private val profiles: ProfileStore,
+    /** 로그인을 마친 때(사용 기록, 이슈 #226). */
+    private val onSignedIn: () -> Unit = {},
     private val onSignedOut: suspend () -> Unit = {},
     private val onAlarmOptIn: suspend () -> Unit = {},
 ) {
@@ -63,6 +65,7 @@ class SessionController(
         try {
             val user = auth.signIn(request)
             profiles.recordSignIn(user)
+            onSignedIn()
             load(user)
         } catch (e: SignInException) {
             when (e.reason) {

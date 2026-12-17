@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kr.co.dfet.coach.app.PlayerRequest
+import kr.co.dfet.coach.domain.ActivityEvent
 import kr.co.dfet.coach.domain.AlarmSettings
 import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.ClockTime
@@ -324,5 +325,44 @@ class PlayerViewModelTest {
         repeat(3) { vm.skip() }
         assertEquals(PlayerPhase.DONE, vm.now.phase)
         assertEquals(emptyList<String>(), vm.now.newCards.map { it.id })
+    }
+
+    // 사용 기록(이슈 #226): 스낵 시작·완료·중단.
+    private fun recordingPlayer(target: PlayerRequest.Target, events: MutableList<ActivityEvent>) =
+        PlayerViewModel(PlayerRequest(date, target, SnackLog.Source.TODAY), repo(), alarms, clock) { events += it }
+
+    @Test
+    fun closingBeforeStartingRecordsNothing() = runTest {
+        val events = mutableListOf<ActivityEvent>()
+        val model = recordingPlayer(PlayerRequest.Target.Slot(SnackSlot.LUNCH), events)
+        model.load()
+        model.closed()
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun quitAfterStartingRecordsStartAndQuit() = runTest {
+        val events = mutableListOf<ActivityEvent>()
+        val model = recordingPlayer(PlayerRequest.Target.Slot(SnackSlot.LUNCH), events)
+        model.load()
+        model.startNow()
+        model.closed()
+        model.closed()
+        assertEquals(listOf(ActivityEvent.Kind.SNACK_START, ActivityEvent.Kind.SNACK_QUIT), events.map { it.kind })
+        assertEquals(listOf("lunch", "lunch"), events.map { it.targetId })
+        assertEquals(0L, events[1].seconds)
+    }
+
+    @Test
+    fun finishingRecordsCompleteAndNoQuit() = runTest {
+        val events = mutableListOf<ActivityEvent>()
+        val model = recordingPlayer(PlayerRequest.Target.Exercise("calf-raise"), events)
+        model.load()
+        model.startNow()
+        repeat(50) { if (model.now.phase == PlayerPhase.RUNNING) model.skip() }
+        assertEquals(PlayerPhase.DONE, model.now.phase)
+        model.closed()
+        assertEquals(listOf(ActivityEvent.Kind.SNACK_START, ActivityEvent.Kind.SNACK_COMPLETE), events.map { it.kind })
+        assertEquals("calf-raise", events.last().targetId)
     }
 }

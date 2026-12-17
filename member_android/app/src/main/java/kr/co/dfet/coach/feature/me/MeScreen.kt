@@ -46,6 +46,10 @@ import androidx.compose.ui.unit.sp
 import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionUi
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kr.co.dfet.coach.feature.account.EMAIL_VERIFICATION_DETAIL
+import kr.co.dfet.coach.feature.account.EmailVerificationForm
+import kr.co.dfet.coach.feature.account.EmailVerificationViewModel
 import kr.co.dfet.coach.feature.account.ErrorText
 import kr.co.dfet.coach.feature.library.CardBack
 import kr.co.dfet.coach.ui.components.DfIcons
@@ -56,7 +60,7 @@ import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
 
 /** 내 정보 안에서 넘겨 보는 화면. */
-private enum class MePage { MAIN, EDIT, DOCUMENTS }
+private enum class MePage { MAIN, EDIT, DOCUMENTS, EMAIL }
 
 /**
  * 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 탭 위에 연다). 가입 정보(남색 D-FET 무늬 카드), 정보 고치기, 운동 알림(켠 시간대),
@@ -68,6 +72,8 @@ private enum class MePage { MAIN, EDIT, DOCUMENTS }
 fun MeScreen(
     profile: MemberProfile,
     session: SessionUi,
+    /** 이메일 인증(이슈 #225). 들어올 때 지금 인증을 읽는다. */
+    verification: EmailVerificationViewModel,
     consentDocuments: Map<ConsentDocument.Kind, ConsentDocument>,
     /** 운동 알림 줄 오른쪽의 짧은 상태([kr.co.dfet.coach.domain.AlarmSettings.summary]). */
     alarmSummary: String,
@@ -81,6 +87,8 @@ fun MeScreen(
 ) {
     var page by rememberSaveable { mutableStateOf(MePage.MAIN) }
     var document by rememberSaveable { mutableStateOf<ConsentDocument.Kind?>(null) }
+    val email by verification.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { verification.loadCurrent() }
     // 화면을 옮길 때마다 지난 안내(실패)를 지운다.
     LaunchedEffect(page) { onClearMessage() }
     BackHandler(enabled = page != MePage.MAIN || document != null) {
@@ -97,6 +105,10 @@ fun MeScreen(
             onSave = { changed -> onSaveProfile(changed) { page = MePage.MAIN } },
             modifier = modifier,
         )
+        page == MePage.EMAIL -> MePageFrame("이메일 인증", onBack = { page = MePage.MAIN }, modifier = modifier) {
+            Text(EMAIL_VERIFICATION_DETAIL, color = DfColor.TextSecondary, fontSize = 14.sp)
+            EmailVerificationForm(email, verification)
+        }
         page == MePage.DOCUMENTS -> ConsentDocumentsScreen(
             profile = profile,
             documents = consentDocuments,
@@ -108,8 +120,10 @@ fun MeScreen(
             profile = profile,
             session = session,
             alarmSummary = alarmSummary,
+            emailStatus = email.verified?.status ?: "하지 않음",
             onBack = onBack,
             onEdit = { page = MePage.EDIT },
+            onEmail = { page = MePage.EMAIL },
             onAlarmSettings = onAlarmSettings,
             onDocuments = { page = MePage.DOCUMENTS },
             onSignOut = onSignOut,
@@ -124,8 +138,10 @@ private fun MeMain(
     profile: MemberProfile,
     session: SessionUi,
     alarmSummary: String,
+    emailStatus: String,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onEmail: () -> Unit,
     onAlarmSettings: () -> Unit,
     onDocuments: () -> Unit,
     onSignOut: () -> Unit,
@@ -140,7 +156,9 @@ private fun MeMain(
                 profile,
                 session,
                 alarmSummary,
+                emailStatus,
                 onEdit,
+                onEmail,
                 onAlarmSettings,
                 onDocuments,
                 onSignOut = { confirmSignOut = true },
@@ -196,7 +214,9 @@ private fun MeMainRows(
     profile: MemberProfile,
     session: SessionUi,
     alarmSummary: String,
+    emailStatus: String,
     onEdit: () -> Unit,
+    onEmail: () -> Unit,
     onAlarmSettings: () -> Unit,
     onDocuments: () -> Unit,
     onSignOut: () -> Unit,
@@ -214,6 +234,12 @@ private fun MeMainRows(
         }
     }
     MeRow({ Icon(DfIcons.Person, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "정보 고치기", onEdit)
+    MeRow(
+        { Icon(DfIcons.Check, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
+        "이메일 인증",
+        onEmail,
+        detail = emailStatus,
+    )
     MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings, detail = alarmSummary)
     MeRow({ Icon(DfIcons.Document, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
     MeRow(

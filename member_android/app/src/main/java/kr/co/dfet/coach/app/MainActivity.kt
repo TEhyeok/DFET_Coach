@@ -28,6 +28,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** 사용 기록(이슈 #226): 앞으로 가져온 때와 뒤로 보낸 때(쓴 시간). 로그인하지 않았으면 남기지 않는다. */
+    override fun onStart() {
+        super.onStart()
+        container.activity?.enterForeground()
+    }
+
+    override fun onStop() {
+        // 화면을 돌려 다시 만들 때는 앱을 떠난 게 아니다.
+        if (!isChangingConfigurations) container.activity?.enterBackground()
+        super.onStop()
+    }
+
     /** 앱을 열 때마다 알림 예약을 오늘 기준으로 다시 맞춘다(예약은 14일치). 로그인 전에는 알림이 없다. */
     override fun onResume() {
         super.onResume()

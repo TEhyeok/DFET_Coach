@@ -88,9 +88,12 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel,
     ui: SessionUi,
     consent: Map<ConsentDocument.Kind, ConsentDocument>,
+    /** 마지막 단계의 이메일 인증(이슈 #225). */
+    verification: EmailVerificationViewModel,
     onFinish: (MemberProfile) -> Unit,
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val email by verification.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var pending by remember { mutableStateOf<MemberProfile?>(null) }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -127,15 +130,20 @@ fun OnboardingScreen(
                 Step.BIRTH_YEAR -> BirthYearStep(draft.birthYear) { year -> viewModel.update { it.copy(birthYear = year) } }
                 Step.AFFILIATION -> AffiliationStep(draft.affiliation) { a -> viewModel.update { it.copy(affiliation = a) } }
                 Step.CONSENT -> ConsentStep(draft, consent, viewModel::update)
+                Step.EMAIL -> EmailStep(email, verification)
             }
         }
         ui.message?.let {
             Text(it, fontSize = 14.sp, color = ErrorText, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
         }
         PrimaryButton(
-            text = if (draft.isLastStep) "시작하기" else "다음",
+            text = when {
+                !draft.isLastStep -> "다음"
+                email.verified == null -> "건너뛰고 시작하기"
+                else -> "시작하기"
+            },
             onClick = next,
-            enabled = draft.canContinue,
+            enabled = draft.canContinue && !email.working,
             working = ui.working,
         )
     }
@@ -238,6 +246,21 @@ private fun AffiliationStep(selected: Affiliation?, onSelect: (Affiliation?) -> 
                 CheckMark(on)
             }
         }
+    }
+}
+
+/** 이메일 인증. Apple 로그인 직후 이메일을 꼭 받으면 앱 심사에서 거절될 수 있어 건너뛸 수 있다. 내 정보에서 나중에 해도 된다. */
+@Composable
+private fun EmailStep(ui: EmailVerificationUi, verification: EmailVerificationViewModel) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        StepTitle("이메일을 인증해 주세요", EMAIL_VERIFICATION_DETAIL, optional = true)
+        EmailVerificationForm(ui, verification)
+        Text(
+            "지금 하지 않아도 돼요. 내 정보 > 이메일 인증에서 언제든 할 수 있어요.",
+            fontSize = 13.sp,
+            color = DfColor.TextSecondary,
+            modifier = Modifier.padding(top = 16.dp),
+        )
     }
 }
 

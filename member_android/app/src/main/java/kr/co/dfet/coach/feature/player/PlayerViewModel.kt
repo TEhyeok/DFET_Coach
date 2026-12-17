@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kr.co.dfet.coach.app.AppContainer
 import kr.co.dfet.coach.app.PlayerRequest
+import kr.co.dfet.coach.domain.ActivityEvent
 import kr.co.dfet.coach.domain.AlarmSettingsStore
 import kr.co.dfet.coach.domain.CardUnlock
 import kr.co.dfet.coach.domain.ClockTime
@@ -154,6 +155,8 @@ class PlayerViewModel(
     private val repository: SnackRepository,
     private val alarmSettings: AlarmSettingsStore,
     private val clock: () -> Instant,
+    /** 사용 기록(이슈 #226): 스낵 시작·완료·중단. */
+    private val onActivity: (ActivityEvent) -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -165,6 +168,23 @@ class PlayerViewModel(
     private var startedAt: Instant? = null
     private var saved = false
     private var finishing = false
+    private var activityClosed = false
+
+    /** 사용 기록의 대상: 시간대 스낵이면 시간대, 운동 하나면 운동 ID. */
+    val activityTarget: String
+        get() = when (val target = request.target) {
+            is PlayerRequest.Target.Slot -> target.slot.key
+            is PlayerRequest.Target.Exercise -> target.exerciseId
+        }
+
+    private fun secondsSinceStart(): Long? = startedAt?.let { ActivityEvent.secondsBetween(it, clock()) }
+
+    /** 플레이어를 닫을 때. 시작한 뒤 끝내지 않고 닫았으면 중단으로 남긴다. */
+    fun closed() {
+        if (startedAt == null || activityClosed) return
+        activityClosed = true
+        onActivity(ActivityEvent(ActivityEvent.Kind.SNACK_QUIT, targetId = activityTarget, seconds = secondsSinceStart()))
+    }
 
     init {
         viewModelScope.launch { load() }
@@ -228,7 +248,9 @@ class PlayerViewModel(
     }
 
     private fun markStarted() {
-        if (startedAt == null) startedAt = clock()
+        if (startedAt != null) return
+        startedAt = clock()
+        onActivity(ActivityEvent(ActivityEvent.Kind.SNACK_START, targetId = activityTarget))
     }
 
     fun togglePause() = if (_state.value.isPaused) resume() else pause()
@@ -259,6 +281,10 @@ class PlayerViewModel(
         if (_state.value.phase != PlayerPhase.RUNNING || finishing) return
         finishing = true
         _state.update { it.copy(isPaused = false) }
+        if (!activityClosed) {
+            activityClosed = true
+            onActivity(ActivityEvent(ActivityEvent.Kind.SNACK_COMPLETE, targetId = activityTarget, seconds = secondsSinceStart()))
+        }
         viewModelScope.launch {
             save()
             loadSummary()
@@ -348,7 +374,11 @@ class PlayerViewModel(
         }
 
         fun factory(request: PlayerRequest, container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { PlayerViewModel(request, container.snackRepository, container.alarmSettings, container.clock) }
+            initializer {
+                PlayerViewModel(request, container.snackRepository, container.alarmSettings, container.clock) { event ->
+                    container.activity?.record(event)
+                }
+            }
         }
     }
 }

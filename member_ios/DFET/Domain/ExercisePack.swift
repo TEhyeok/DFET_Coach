@@ -3,7 +3,7 @@ import Foundation
 /// 라이브러리 운동팩: 동작 코드 첫 글자(동작 종류)로 묶은 다섯 묶음. Android `ExercisePack`과 같다.
 /// 동작이 늘어도 코드만 맞추면 그 팩에 들어간다(스트레칭 S07~S16 등).
 enum ExercisePack: String, CaseIterable, Hashable, Sendable {
-    case wakeUp, stretch, lowerStrength, upperCore, walkBreath
+    case wakeUp, stretch, lowerStrength, upperCore, walk
 
     var title: String {
         switch self {
@@ -11,7 +11,7 @@ enum ExercisePack: String, CaseIterable, Hashable, Sendable {
         case .stretch: "스트레칭"
         case .lowerStrength: "하체 근력"
         case .upperCore: "상체·몸통 근력"
-        case .walkBreath: "걷기·호흡"
+        case .walk: "걷기"
         }
     }
 
@@ -22,7 +22,7 @@ enum ExercisePack: String, CaseIterable, Hashable, Sendable {
         case .stretch: "앉거나 서서 부위별로 천천히 늘려요"
         case .lowerStrength: "의자·책상·벽을 짚고 다리 힘을 길러요"
         case .upperCore: "벽·책상을 짚거나 앉아서 팔과 몸통 힘을 길러요"
-        case .walkBreath: "제자리 걷기로 몸을 데우고 호흡으로 가라앉혀요"
+        case .walk: "제자리 걷기와 계단으로 몸을 데워요"
         }
     }
 
@@ -33,7 +33,7 @@ enum ExercisePack: String, CaseIterable, Hashable, Sendable {
         case .stretch: ["S"]
         case .lowerStrength: ["L"]
         case .upperCore: ["U", "C"]
-        case .walkBreath: ["A", "B"]
+        case .walk: ["A"]
         }
     }
 

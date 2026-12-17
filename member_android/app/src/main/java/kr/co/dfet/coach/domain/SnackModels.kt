@@ -64,7 +64,7 @@ data class Exercise(
     val sets: Int? = null,
     /** 기본 영상([videoUrl], `move-<id>.mp4`)이 보여 주는 단계. null이면 모든 단계. */
     val videoLevels: List<Int>? = null,
-    /** 2면 좌우를 따로 한다(한 세트 절반에서 "반대쪽이에요."). 없으면 한 번에. */
+    /** 2면 좌우를 따로 한다(한 세트 절반에서 "반대쪽으로 바꿔 주세요."). 없으면 한 번에. */
     val sides: Int? = null,
 ) {
     /** 기본 영상이 그 단계의 자세인지. 단계를 모르면(null) 맞는다고 본다. */

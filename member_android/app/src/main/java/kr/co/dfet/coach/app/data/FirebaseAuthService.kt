@@ -60,20 +60,18 @@ class FirebaseAuthService(
         clearGoogleCredential()
     }
 
-    /** 계정을 지우려면 최근 로그인이 필요하다. 연결된 로그인 수단(Apple 먼저)으로 다시 로그인한다. */
+    /**
+     * 계정은 서버 함수가 지우므로 Firebase의 최근 로그인 조건은 없다. Apple 계정만 토큰 철회에 쓸 토큰을 받으려고
+     * Apple 확인 창을 한 번 띄운다. Google 계정은 다시 로그인하지 않는다.
+     */
     override suspend fun reauthenticate() {
         val user = auth.currentUser ?: throw SignInException(SignInException.Reason.MISSING_TOKEN)
-        val host = activity() ?: throw SignInException(SignInException.Reason.UNAVAILABLE)
         val providers = user.providerData.map { it.providerId }.toSet()
         appleAccessToken = null
-        when {
-            "apple.com" in providers -> {
-                val result = withAppleCancel { user.startActivityForReauthenticateWithProvider(host, appleProvider()).await() }
-                appleAccessToken = (result.credential as? OAuthCredential)?.accessToken
-            }
-            "google.com" in providers -> user.reauthenticate(GoogleAuthProvider.getCredential(googleIdToken(host), null)).await()
-            else -> throw SignInException(SignInException.Reason.UNAVAILABLE)
-        }
+        if ("apple.com" !in providers) return
+        val host = activity() ?: throw SignInException(SignInException.Reason.UNAVAILABLE)
+        val result = withAppleCancel { user.startActivityForReauthenticateWithProvider(host, appleProvider()).await() }
+        appleAccessToken = (result.credential as? OAuthCredential)?.accessToken
     }
 
     /**

@@ -42,22 +42,16 @@ final class FirebaseAuthService: AuthService {
         try Auth.auth().signOut()
     }
 
-    /// 계정을 지우려면 최근 로그인이 필요하다. 연결된 로그인 수단(Apple 먼저)으로 다시 로그인한다.
+    /// 계정은 서버 함수가 지우므로 Firebase의 최근 로그인 조건은 없다. Apple 계정만 토큰 철회에 쓸 일회용 코드를 받으려고
+    /// Apple 확인 창을 한 번 띄운다. Google 계정은 다시 로그인하지 않는다.
     func reauthenticate() async throws {
         guard let user = Auth.auth().currentUser else { throw SignInError.missingToken }
         let providers = Set(user.providerData.map(\.providerID))
         appleAuthorizationCode = nil
-        let credential: AuthCredential
-        if providers.contains("apple.com") {
-            let apple = try await AppleAuthorization.request()
-            credential = OAuthProvider.appleCredential(withIDToken: apple.idToken, rawNonce: apple.rawNonce, fullName: nil)
-            appleAuthorizationCode = apple.authorizationCode
-        } else if providers.contains("google.com") {
-            let tokens = try await googleTokens()
-            credential = GoogleAuthProvider.credential(withIDToken: tokens.idToken, accessToken: tokens.accessToken)
-        } else {
-            throw SignInError.unavailable
-        }
+        guard providers.contains("apple.com") else { return }
+        let apple = try await AppleAuthorization.request()
+        let credential = OAuthProvider.appleCredential(withIDToken: apple.idToken, rawNonce: apple.rawNonce, fullName: nil)
+        appleAuthorizationCode = apple.authorizationCode
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
             user.reauthenticate(with: credential) { _, error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }

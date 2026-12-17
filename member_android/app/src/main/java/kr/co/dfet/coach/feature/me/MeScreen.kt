@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.MemberProfile
+import kr.co.dfet.coach.domain.SessionState
 import kr.co.dfet.coach.domain.SessionUi
+import kr.co.dfet.coach.domain.SignInProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kr.co.dfet.coach.feature.account.EMAIL_VERIFICATION_DETAIL
 import kr.co.dfet.coach.feature.account.EmailVerificationForm
@@ -192,8 +194,15 @@ private fun MeMain(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("회원 탈퇴할까요?") },
-            text = { Text("운동 기록, 가입 정보, 즐겨찾기를 지우고 계정을 없애요. 되돌릴 수 없어요. 확인을 위해 한 번 더 로그인해요.") },
+            title = { Text("정말 탈퇴할까요?") },
+            text = {
+                // Apple 계정은 연결을 끊는 확인 창이 한 번 더 뜬다고 미리 알린다.
+                val apple = (session.state as? SessionState.Ready)?.user?.provider == SignInProvider.APPLE
+                Text(
+                    "운동 기록, 가입 정보, 즐겨찾기를 지우고 계정을 없애요. 되돌릴 수 없어요." +
+                        if (apple) " Apple 계정 연결을 끊으려고 Apple 확인 창이 한 번 떠요." else "",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false

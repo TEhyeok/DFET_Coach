@@ -17,6 +17,8 @@ struct MeView: View {
     @State private var confirmDelete = false
     @State private var alarmOpen = false
     @State private var alarmSummary = ""
+    /// 마지막으로 본 가입 정보. 탈퇴·로그아웃 직후 시트가 닫히는 동안 카드와 "정보 고치기"가 먼저 사라져 화면이 튀지 않게 붙잡아 둔다.
+    @State private var shownProfile: MemberProfile?
 
     /// 탈퇴 확인 문구. Apple 계정은 연결을 끊는 확인 창이 한 번 더 뜬다고 미리 알린다.
     private var deleteMessage: String {
@@ -28,7 +30,7 @@ struct MeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let profile = session.profile {
+                if let profile = session.profile ?? shownProfile {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(profile.name)
                             .font(.system(size: 22, weight: .black))
@@ -108,6 +110,9 @@ struct MeView: View {
             alarmSummary = alarmStatus().summary
         }) {
             AlarmSettingsView(model: alarmSettings())
+        }
+        .onChange(of: session.profile, initial: true) { _, profile in
+            if let profile { shownProfile = profile }
         }
         .onAppear {
             session.message = nil

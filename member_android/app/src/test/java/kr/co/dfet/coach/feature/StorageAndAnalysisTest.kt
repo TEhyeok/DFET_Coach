@@ -133,8 +133,8 @@ class StorageAndAnalysisTest {
 
     @Test
     fun moveDetailStartsAtThisWeeksLevel() = runTest {
-        // 2027-04-15(목) 12:00 KST, 7주차: 아침 스낵의 어깨 돌리기가 2단계.
-        val vm = LibraryViewModel(repository()) { Instant.ofEpochSecond(1_807_758_000) }
+        // 2027-04-14(수) 12:00 KST, 7주차: 아침 스낵의 어깨 돌리기가 2단계.
+        val vm = LibraryViewModel(repository()) { Instant.ofEpochSecond(1_807_671_600) }
         vm.load()
         val state = vm.state.value
         assertEquals(2, state.startLevel(state.all.first { it.id == "shoulder-roll" }))

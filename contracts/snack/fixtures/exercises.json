@@ -1,7 +1,7 @@
 {
   "contract": "snack-exercises",
   "version": 1,
-  "note": "1차 동작 44개. 34개는 프로그램 초안(동작 목록)의 이름·난이도 3단계·주의를 따르고, 하는 법은 동작 사양에서 줄였어요. 부위별 스트레칭 S07~S16 10개는 빈 부위를 채우려고 더했어요. 트레이너 검토 전이에요. durationSeconds는 라이브러리에서 이 동작만 할 때의 길이예요. sets가 있으면 그 길이를 세트 수로 나눠 하고 세트 사이에 15초 쉬어요(근력 동작 L·U·C는 30초 × 2세트, 2026-12-16 세트 구성 확정안).",
+  "note": "1차 동작 42개. 32개는 프로그램 초안(동작 목록)의 이름·난이도 3단계·주의를 따르고, 하는 법은 동작 사양에서 줄였어요. 부위별 스트레칭 S07~S16 10개는 빈 부위를 채우려고 더했어요. 호흡 동작 B01·B02는 2026-12-17에 뺐어요. 트레이너 검토 전이에요. durationSeconds는 라이브러리에서 이 동작만 할 때의 길이예요. sets가 있으면 그 길이를 세트 수로 나눠 하고 세트 사이에 15초 쉬어요(근력 동작 L·U·C는 30초 × 2세트, 2026-12-16 세트 구성 확정안).",
   "exercises": [
     {
       "id": "neck-shoulder-stretch",
@@ -1093,60 +1093,6 @@
         "작게",
         "크게",
         "빠르게"
-      ],
-      "videoUrl": null,
-      "thumbnailUrl": null
-    },
-    {
-      "id": "box-breathing",
-      "code": "B01",
-      "title": "네모 호흡",
-      "durationSeconds": 120,
-      "bodyPart": "fullBody",
-      "difficulty": "easy",
-      "equipment": null,
-      "tags": [
-        "atDesk",
-        "quiet",
-        "noEquipment"
-      ],
-      "steps": [
-        "의자에 앉아 손을 배 위에 올려요.",
-        "4초 들이쉬고, 4초 멈춰요.",
-        "4초 내쉬고, 4초 멈춰요. 이렇게 이어가요."
-      ],
-      "caution": "어지러우면 바로 멈추고 편하게 숨 쉬어요.",
-      "levels": [
-        "3번",
-        "5번",
-        "8번"
-      ],
-      "videoUrl": null,
-      "thumbnailUrl": null
-    },
-    {
-      "id": "long-exhale",
-      "code": "B02",
-      "title": "길게 내쉬기 호흡",
-      "durationSeconds": 120,
-      "bodyPart": "fullBody",
-      "difficulty": "easy",
-      "equipment": null,
-      "tags": [
-        "atDesk",
-        "quiet",
-        "noEquipment"
-      ],
-      "steps": [
-        "앉거나 서서 손을 무릎이나 배 위에 둬요.",
-        "코로 4초 동안 들이쉬어요.",
-        "입으로 길게 내쉬어요."
-      ],
-      "caution": null,
-      "levels": [
-        "4초 내쉬기",
-        "6초 내쉬기",
-        "8초 내쉬기"
       ],
       "videoUrl": null,
       "thumbnailUrl": null

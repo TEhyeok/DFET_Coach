@@ -8,7 +8,7 @@ final class StorageAndAnalysisTests: XCTestCase {
     private let noon = DayKey.date("2027-03-18", at: ClockTime(hour: 12, minute: 0))
 
     /// 저절로 채우는 기록 없이, 이번 주 기록 넷만 둔다.
-    /// 'w01-morning' 스낵은 어깨 돌리기·팔 돌리기·발목 돌리기·길게 내쉬기 네 동작이다.
+    /// 'w01-morning' 스낵은 어깨 돌리기·팔 돌리기·발목 돌리기·기지개 켜기 네 동작이다.
     private func repository() async throws -> PreviewSnackRepository {
         let store = PreviewSnackRepository(settings: InMemoryAlarmSettingsStore(AlarmSettings(enabled: true)),
                                            seedDays: { _ in false })
@@ -34,7 +34,7 @@ final class StorageAndAnalysisTests: XCTestCase {
         // 동작 목록 순서. 미리보기 저장소의 기본 즐겨찾기 둘 가운데 안 해 본 벽 짚고 팔굽혀펴기는 공개하지 않는다.
         XCTAssertEqual(model.exercises(in: .favorites).map(\.id), ["chair-squat"])
         // 마지막 느낌이 '어려워요'인 스낵의 네 동작. 의자 스쿼트는 '적당해요'.
-        XCTAssertEqual(model.exercises(in: .hard).map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"])
+        XCTAssertEqual(model.exercises(in: .hard).map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "overhead-reach"])
     }
 
     func testListAndSearchShowOnlyTheMovesDoneSoFar() async throws {
@@ -42,8 +42,8 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertFalse(model.historyLoaded)
         await model.load()
         XCTAssertTrue(model.historyLoaded)
-        // 목록 순서(몸 깨우기 동작, 의자에서 일어나 앉기, 길게 내쉬기). 건너뛴 점심 스낵의 동작은 없다.
-        XCTAssertEqual(model.visible.map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "chair-squat", "long-exhale"])
+        // 목록 순서(몸 깨우기 동작, 기지개 켜기, 의자에서 일어나 앉기). 건너뛴 점심 스낵의 동작은 없다.
+        XCTAssertEqual(model.visible.map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "overhead-reach", "chair-squat"])
         XCTAssertEqual(model.sections.flatMap(\.exercises).count, 5)
         // 안 해 본 동작은 이름으로 찾아도, 즐겨찾기여도 나오지 않는다.
         model.filter.query = "스쿼트"
@@ -60,8 +60,8 @@ final class StorageAndAnalysisTests: XCTestCase {
         let perPack = ExercisePack.allCases.map { pack in
             pack.exercises(in: model.all).map(\.id).filter { collected.contains($0) }
         }
-        // 몸 깨우기·스트레칭·하체 근력·상체·몸통 근력·걷기·호흡 순서.
-        XCTAssertEqual(perPack, [["shoulder-roll", "arm-circle", "ankle-circle"], [], ["chair-squat"], [], ["long-exhale"]])
+        // 몸 깨우기·스트레칭·하체 근력·상체·몸통 근력·걷기 순서.
+        XCTAssertEqual(perPack, [["shoulder-roll", "arm-circle", "ankle-circle"], ["overhead-reach"], ["chair-squat"], [], []])
     }
 
     func testMoveDetailShowsMyRecordAndTodaysLevel() async throws {
@@ -102,9 +102,9 @@ final class StorageAndAnalysisTests: XCTestCase {
     func testAnalysisShowsTimeRatesAndBodyBalance() async throws {
         let model = AnalysisModel(repository: try await repository(), now: { [noon] in noon })
         await model.load()
-        // 아침 스낵 두 번(3분 10초씩) + 의자에서 일어나 앉기 1분 = 7분 20초. 첫 기록 15일부터 나흘 평균 1분 50초.
-        XCTAssertEqual(model.movedSeconds, 440)
-        XCTAssertEqual(model.averageSeconds, 110)
+        // 아침 스낵 두 번(2분 40초씩) + 의자에서 일어나 앉기 1분 = 6분 20초. 첫 기록 15일부터 나흘 평균 1분 35초.
+        XCTAssertEqual(model.movedSeconds, 380)
+        XCTAssertEqual(model.averageSeconds, 95)
         // 최근 14일(3월 5일~18일): 15·16일에 아침 스낵 하나씩. 건너뛴 점심과 운동 목록 기록은 그래프에 없다.
         XCTAssertEqual(model.recentDays.first?.date, "2027-03-05")
         XCTAssertEqual(model.recentDays.map(\.count), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0])
@@ -113,7 +113,7 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.slotRates[.lunch], SnackInsights.SlotRate(done: 0, days: 3))
         // 오늘은 아직이라 어제부터: 17·16·15일, 주말은 건너뛰고 12일(금)에서 끊긴다.
         XCTAssertEqual(model.streak, 3)
-        // 어깨 돌리기·팔 돌리기 두 번씩(목·어깨 4), 발목 돌리기 두 번과 의자 한 번(하체 3), 길게 내쉬기 두 번(전신 2).
+        // 어깨 돌리기·팔 돌리기 두 번씩(목·어깨 4), 발목 돌리기 두 번과 의자 한 번(하체 3), 기지개 켜기 두 번(전신 2).
         XCTAssertEqual(model.bodyParts, [.neckShoulder: 4, .back: 0, .lowerBody: 3, .upperBody: 0, .fullBody: 2])
         XCTAssertEqual(model.sittingBreaks, 3)
     }
@@ -129,9 +129,9 @@ final class StorageAndAnalysisTests: XCTestCase {
         XCTAssertEqual(model.doneCount, 4)
         XCTAssertEqual(model.record(for: "wrist-stretch")?.count, 1)
         // 카드는 열지 않는다: 동작 목록, 모은 카드, 어려웠던 동작에 없다.
-        XCTAssertEqual(model.visible.map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "chair-squat", "long-exhale"])
+        XCTAssertEqual(model.visible.map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "overhead-reach", "chair-squat"])
         XCTAssertFalse(model.collectedIDs.contains("wrist-stretch"))
-        XCTAssertEqual(model.exercises(in: .hard).map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "long-exhale"])
+        XCTAssertEqual(model.exercises(in: .hard).map(\.id), ["shoulder-roll", "arm-circle", "ankle-circle", "overhead-reach"])
         let analysis = AnalysisModel(repository: store, now: { [noon] in noon })
         await analysis.load()
         XCTAssertEqual(analysis.weekSnacks, 3)

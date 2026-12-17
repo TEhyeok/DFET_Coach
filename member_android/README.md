@@ -71,5 +71,5 @@ cp android/app/google-services.json member_android/app/
 - 최소 Android 8.0(API 26), Kotlin 2.2, Compose BOM 2025.08.
 - 운동 목록·프로그램은 아직 앱에 넣어 둔 파일(`contracts/snack/fixtures`)을 써요. 관리자 웹에서 고치는 건 PR 7이에요.
 - 탭은 홈·라이브러리·기록 3개예요. 내 정보(정보 고치기, 운동 알림, 약관과 개인정보, 로그아웃, 회원 탈퇴)는 홈 오른쪽 위 톱니바퀴로 들어가요.
-- 회원 탈퇴는 같은 로그인 수단으로 한 번 더 로그인해요(Firebase의 최근 로그인 조건). Apple 로그인이면 다시 로그인할 때 받은 토큰을 `revokeAccessToken`으로 철회한 뒤, 기존 앱과 같은 서버 함수 `deleteOwnAccount`(asia-northeast3)로 `users/{uid}` 문서·기존 앱 기록·로그인 계정을 지워요.
+- 회원 탈퇴는 확인 창 하나로 끝나고 Google 계정은 다시 로그인하지 않아요. Apple 계정만 Apple 확인 창에서 받은 토큰을 `revokeAccessToken`으로 철회한 뒤(실패해도 이어가요), 기존 앱과 같은 서버 함수 `deleteOwnAccount`(asia-northeast3)로 `users/{uid}` 문서·기존 앱 기록·로그인 계정을 지워요.
 - 디버그(`src/debug`)와 릴리스(`src/release`) 빌드에서 다른 것은 `BuildVariant` 한 곳에 모았어요(미리보기 허용, App Check 방식).

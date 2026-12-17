@@ -131,7 +131,7 @@ final class SessionModel {
         return true
     }
 
-    /// 회원 탈퇴: 한 번 더 로그인 → 기록·가입 정보 지우기 → 서버에서 남은 회원 문서와 로그인 계정 지우기 → 이 기기의 알림 정리.
+    /// 회원 탈퇴: (Apple 계정만) Apple 확인 → 기록·가입 정보 지우기 → 서버에서 남은 회원 문서와 로그인 계정 지우기 → 이 기기의 알림 정리.
     /// 다시 로그인 창을 닫으면 아무것도 지우지 않고 false. 실패하면 `message`에 안내하고 false.
     func deleteAccount() async -> Bool {
         guard let auth, case let .ready(user, _) = state, !isWorking else { return false }

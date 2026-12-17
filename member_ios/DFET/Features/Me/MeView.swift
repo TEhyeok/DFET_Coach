@@ -18,6 +18,13 @@ struct MeView: View {
     @State private var alarmOpen = false
     @State private var alarmSummary = ""
 
+    /// 탈퇴 확인 문구. Apple 계정은 연결을 끊는 확인 창이 한 번 더 뜬다고 미리 알린다.
+    private var deleteMessage: String {
+        let base = "운동 기록, 가입 정보, 즐겨찾기를 지우고 계정을 없애요. 되돌릴 수 없어요."
+        guard case let .ready(user, _) = session.state, user.provider == .apple else { return base }
+        return base + " Apple 계정 연결을 끊으려고 Apple 확인 창이 한 번 떠요."
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -125,7 +132,7 @@ struct MeView: View {
         } message: {
             Text("이 휴대폰의 운동 알림도 꺼져요. 기록은 계정에 남아 있어요.")
         }
-        .alert("회원 탈퇴할까요?", isPresented: $confirmDelete) {
+        .alert("정말 탈퇴할까요?", isPresented: $confirmDelete) {
             Button("취소", role: .cancel) {}
             Button("탈퇴하기", role: .destructive) {
                 let (router, session) = (router, session)
@@ -137,7 +144,7 @@ struct MeView: View {
                 }
             }
         } message: {
-            Text("운동 기록, 가입 정보, 즐겨찾기를 지우고 계정을 없애요. 되돌릴 수 없어요. 확인을 위해 한 번 더 로그인해요.")
+            Text(deleteMessage)
         }
     }
 }

@@ -50,7 +50,7 @@ protocol AuthService: AnyObject, Sendable {
     var currentUser: AuthUser? { get }
     func signIn(_ request: SignInRequest) async throws -> AuthUser
     func signOut() throws
-    /// 회원 탈퇴 전에 같은 로그인 수단으로 한 번 더 로그인한다(최근 로그인 확인). 창을 닫으면 `SignInError.cancelled`.
+    /// 회원 탈퇴 전 확인. Apple 계정만 토큰 철회용 Apple 확인 창을 띄운다(Google은 아무것도 안 한다). 창을 닫으면 `SignInError.cancelled`.
     func reauthenticate() async throws
     /// 서버에서 로그인 계정과 남은 회원 문서를 지운다. Apple 로그인이면 Apple 토큰도 철회한다. `reauthenticate` 바로 뒤에 부른다.
     func deleteCurrentUser() async throws

@@ -9,7 +9,8 @@ import org.junit.Test
 /** 동작 영상 이름 규칙과 앱에 넣은 영상(이슈 #218). iOS `MoveVideoTests`와 같다. 파일은 공유 폴더 `contracts/snack/videos/`에 있다. */
 class MoveVideoTest {
     /** 앱에 넣은 영상이 있는 동작. 폴더와 `contracts/snack/README.md` 표가 같아야 한다. */
-    private val expected = setOf("neck-shoulder-stretch", "shoulder-roll", "ankle-circle", "seated-knee-raise", "chair-squat")
+    private val expected = setOf("neck-shoulder-stretch", "shoulder-roll", "ankle-circle", "seated-knee-raise", "chair-squat",
+        "seated-back-twist", "seated-cat-cow", "wrist-stretch", "side-stretch", "overhead-reach", "calf-raise", "wall-push-up", "w-raise")
 
     @Test
     fun fileNameFollowsTheExerciseId() {
@@ -43,6 +44,16 @@ class MoveVideoTest {
         val shoulder = Fixtures.exercises.first { it.id == "shoulder-roll" }
         assertNull(shoulder.videoLevels)
         assertEquals("asset:///move-shoulder-roll.mp4", MoveVideo.uri(shoulder, setOf(MoveVideo.fileName(shoulder.id)), level = 3))
+    }
+
+    @Test
+    fun hamstringStretchHasOnlyALevel2Video() {
+        // S04 영상은 2단계 자세(뒤꿈치만 바닥)라 단계 영상으로만 넣었다(이슈 #250). 1단계는 사진.
+        val files = File("../../contracts/snack/videos").listFiles().orEmpty().map { it.name }.toSet()
+        val move = Fixtures.exercises.first { it.id == "seated-hamstring-stretch" }
+        assertEquals(listOf(1), move.videoLevels)
+        assertEquals("asset:///move-seated-hamstring-stretch-l2.mp4", MoveVideo.uri(move, files, level = 2))
+        assertNull(MoveVideo.uri(move, files, level = 1))
     }
 
     @Test

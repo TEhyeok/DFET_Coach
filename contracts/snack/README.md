@@ -48,6 +48,15 @@
 | `move-ankle-circle.mp4` | M07 발목 돌리기 | `0e43901d` | 20초 | 1.9 MB |
 | `move-seated-knee-raise.mp4` | C01 앉아서 무릎 들기 | `4079f1d0` | 20초 | 1.6 MB |
 | `move-chair-squat.mp4` | L01 의자 스쿼트 | `c230deeb` | 20초 | 1.6 MB |
+| `move-seated-back-twist.mp4` | M04 앉아서 몸통 돌리기 | `48757648` | 9.3초 | 0.7 MB |
+| `move-seated-cat-cow.mp4` | M05 앉아서 등 둥글게·펴기 | `5290d016` | 20초 | 1.5 MB |
+| `move-wrist-stretch.mp4` | S05 손목·아래팔 늘리기 | `5617e388` | 20초 | 1.7 MB |
+| `move-side-stretch.mp4` | S06 옆구리 늘리기 | `727a1e4e` | 20초 | 1.5 MB |
+| `move-overhead-reach.mp4` | S16 기지개 켜기 | `48fec1da` | 20초 | 1.5 MB |
+| `move-calf-raise.mp4` | L04 발뒤꿈치 들기 | `b62e2b50` | 20초 | 1.6 MB |
+| `move-wall-push-up.mp4` | U01 벽 짚고 팔굽혀펴기 | `65c5e8c6` | 8.9초 | 0.7 MB |
+| `move-w-raise.mp4` | U03 날개뼈 모으기 (W 동작) | `a8fd56f1` | 20초 | 1.8 MB |
+| `move-seated-hamstring-stretch-l2.mp4` | S04 의자에서 뒷허벅지 늘리기 (2단계 자세, 2단계에서만) | `26a1aa84` | 20초 | 1.7 MB |
 
 소리와 음성 안내(`sounds/`, `voice/`, 이슈 #236)
 

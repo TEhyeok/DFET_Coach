@@ -1,0 +1,9 @@
+[
+  {"uid": "member1", "type": "login", "day": "2027-03-02", "platform": "ios", "appVersion": "2.1.0", "sessionId": "8F14E45F-CEEA-4E7A-9A8B-1C3D5E7F9A0B"},
+  {"uid": "member1", "type": "session_start", "day": "2027-03-02", "platform": "android", "appVersion": "2.1.0", "sessionId": "s-android-0001"},
+  {"uid": "member1", "type": "session_end", "day": "2027-03-02", "platform": "android", "appVersion": "2.1.0", "sessionId": "s-android-0001", "seconds": 312},
+  {"uid": "member1", "type": "screen_view", "day": "2027-03-02", "platform": "ios", "appVersion": "2.1.0", "sessionId": "8F14E45F-CEEA-4E7A-9A8B-1C3D5E7F9A0B", "screen": "library"},
+  {"uid": "member1", "type": "snack_start", "day": "2027-03-02", "platform": "ios", "appVersion": "2.1.0", "sessionId": "8F14E45F-CEEA-4E7A-9A8B-1C3D5E7F9A0B", "targetId": "morning"},
+  {"uid": "member1", "type": "snack_complete", "day": "2027-03-02", "platform": "ios", "appVersion": "2.1.0", "sessionId": "8F14E45F-CEEA-4E7A-9A8B-1C3D5E7F9A0B", "targetId": "M01", "seconds": 180},
+  {"uid": "member1", "type": "snack_quit", "day": "2027-03-02", "platform": "android", "appVersion": "2.1.0", "sessionId": "s-android-0001", "targetId": "afternoon", "seconds": 40}
+]

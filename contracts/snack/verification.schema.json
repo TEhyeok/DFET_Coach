@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/snack/verification.schema.json",
+  "title": "MemberVerification",
+  "description": "이메일 인증 결과(이슈 #225). 서울 DB memberVerifications/{uid}. 함수 confirmEmailCode만 쓰고, 본인과 관리자가 읽는다. 다시 인증하면 덮어쓴다. 탈퇴하면 deleteOwnAccount가 지운다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["email", "domain", "affiliation", "verifiedAt", "schemaVersion"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "email": { "type": "string", "description": "인증한 주소(소문자)" },
+    "domain": { "type": "string", "description": "@ 뒤" },
+    "affiliation": {
+      "enum": ["student", "staff", "general"],
+      "description": "@donga.ac.kr이고 아이디가 숫자만이면 student(동아대 학생 메일은 학번@donga.ac.kr), 그 밖의 @donga.ac.kr은 staff, 다른 도메인은 general. 판정은 functions/src/member/emailVerification.js의 classifyEmail 한 곳"
+    },
+    "verifiedAt": { "description": "인증한 서버 시각" }
+  }
+}

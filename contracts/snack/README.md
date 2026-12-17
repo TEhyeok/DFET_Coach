@@ -15,6 +15,9 @@
 | `fixtures/profile.json` | 두 앱이 만드는 가입 정보 문서가 이 모양과 같은지 테스트해요 |
 | `log.schema.json` | 운동 기록 `users/{uid}/snackLogs/{id}` |
 | `fixtures/logs.json` | 시간대 기록 하나(`sessionId`), 운동 목록 기록 하나(`exerciseId`). 두 앱의 기록 문서가 이 모양과 같은지 테스트해요 |
+| `verification.schema.json` | 이메일 인증 결과 `memberVerifications/{uid}`(서울 DB, 서버만 씀). 아래 '이메일 인증' |
+| `activity.schema.json` | 사용 기록 `activityEvents/{id}`(서울 DB). 아래 '사용 기록' |
+| `fixtures/activity.json` | 종류마다 기록 하나. 규칙 테스트와 두 앱이 기록 문서가 이 모양과 같은지 확인해요 |
 | `consent.schema.json` | 가입 화면에서 펼쳐 보는 동의 문서(이용약관, 개인정보 수집·이용 필수·선택, 운동 알림) |
 | `fixtures/consent.json` | 동의 문서 초안. 두 앱이 번들로 넣어 가입 화면에 그대로 보여 줘요 |
 | `photos/` | 앱에 넣는 실사 사진(JPEG). 두 앱이 번들 맨 위에 넣어요(아래 '사진') |
@@ -128,6 +131,20 @@
 - 기록 탭은 고른 달과 최근 4주의 기록을 날짜(`date`) 범위로 읽어요(한 필드 조회라 복합 색인이 필요 없어요). 느낌(`feeling`)은 다 한 기록에만 남기고, 같은 문서의 `feeling` 필드만 고쳐요. 라이브러리 기록은 읽어 온 문서 ID로 찾아요.
 - 내 정보 > 정보 고치기는 이름과 [선택] 출생 연도·소속을 고쳐요. `agreedAt`은 그대로 두고 `updatedAt`(서버 시각)을 남겨요. 선택 동의를 끄면 출생 연도·소속·`optionalInfoVersion` 필드를 지우고(동의 철회), 새로 동의하면 지금 문서 버전을 남겨요.
 - 회원 탈퇴는 한 번 더 로그인한 뒤 `snackLogs` 전부, `snack/profile`, `snack/favorites`를 지우고, `users/{uid}`의 `email`·`displayName`·`photoURL`·`provider` 필드를 지워요(Apple 로그인이면 Apple 토큰도 철회해요). 그다음 기존 앱과 같은 서버 함수 `deleteOwnAccount`(asia-northeast3)를 불러 `users/{uid}` 문서와 그 아래 기존 앱 기록, 올린 파일, 로그인 계정까지 지워요. `users/{uid}` 문서는 규칙상 본인이 지울 수 없어서 서버가 지워요.
+
+이메일 인증(이슈 #225)
+
+- 가입 마지막 단계와 내 정보에서 이메일을 넣으면 서버 함수 `sendEmailCode`(asia-northeast3)가 6자리 번호를 메일로 보내요. 10분 유효, 다시 보내기 60초 간격, 하루(서울 날짜) 5번까지예요. 번호는 해시로만 `emailCodes/{uid}`에 두고, 앱은 그 문서에 손댈 수 없어요.
+- `confirmEmailCode`로 번호가 맞으면 `memberVerifications/{uid}`에 인증한 주소와 소속을 남겨요(다시 인증하면 덮어써요). 틀린 번호 5번이면 새 번호를 받아야 해요. 이 문서는 서버만 쓰고 본인·관리자가 읽어서, 앱에서 교직원으로 꾸밀 수 없어요.
+- 소속: `@donga.ac.kr`이고 아이디가 숫자만이면 학생(동아대 학생 메일은 `학번@donga.ac.kr`), 그 밖의 `@donga.ac.kr`은 교직원, 다른 도메인은 일반이에요(소유자 카드, 2026-12-17). `mail.donga.ac.kr` 같은 하위 도메인은 학교 메일로 보지 않아요.
+- 가입 단계는 건너뛸 수 있어요(Apple 로그인 직후 이메일을 꼭 받게 하면 앱 심사에서 거절될 수 있어요).
+- 메일은 SMTP로 보내요. 보내는 계정 주소는 비밀 `MAIL_SMTP_URL`(`smtps://아이디:앱비밀번호@smtp.gmail.com:465` 꼴)에 넣어요.
+
+사용 기록(이슈 #226)
+
+- 회원 앱이 서울 DB 최상위 `activityEvents`에 한 줄씩 덧붙여요: 로그인, 앱을 앞으로 가져옴·뒤로 보냄(앞에 있던 초), 탭·내 정보 열기, 스낵 시작·완료·중단(플레이어에 있던 초). 사람별(`uid`)·날짜별(`day`)로 묶어 관리자 대시보드에서 읽어요.
+- 규칙: 본인 uid로 만들기만 되고(필드·값 검사, `at`은 서버 시각), 고치거나 지울 수 없고, 관리자만 읽어요. 탈퇴하면 `deleteOwnAccount`가 그 회원 기록을 지워요.
+- 쓰기는 기다리지 않아요(인터넷이 없으면 기기에 두었다가 올려요). 기록을 못 남겨도 앱 동작은 그대로예요.
 
 동의 문서(`fixtures/consent.json`)
 

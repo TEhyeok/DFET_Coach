@@ -26,10 +26,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -60,17 +56,19 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import kr.co.dfet.coach.domain.BodyPart
 import kr.co.dfet.coach.domain.Difficulty
 import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.ExercisePack
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.keepWords
 import kr.co.dfet.coach.ui.components.rememberPhoto
+import kr.co.dfet.coach.ui.theme.CircleBackButton
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
-import kotlin.math.roundToInt
 
 /**
  * 라이브러리 운동팩 카드: 이름과 동작 수, 한 줄 설명, 모은 비율 막대, 오른쪽에 모은 동작 사진 카드 부채꼴.
@@ -224,10 +222,8 @@ fun PackScreen(
     val collectedCount = exercises.count { it.id in collected }
     val shown = if (collectedOnly) exercises.filter { it.id in collected } else exercises
     Column(modifier.fillMaxSize().background(DfColor.Background).statusBarsPadding().navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(52.dp)) {
-            IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
-            }
+        Box(Modifier.fillMaxWidth().height(56.dp)) {
+            CircleBackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -341,7 +337,7 @@ internal fun CollectionCard(exercise: Exercise, collected: Boolean, modifier: Mo
             Column(Modifier.fillMaxWidth().height(62.dp).padding(start = 9.dp, end = 9.dp, top = 8.dp)) {
                 if (collected) {
                     Text(
-                        exercise.title,
+                        exercise.title.keepWords(),
                         color = DfColor.Ink,
                         fontSize = 13.sp,
                         lineHeight = 17.sp,

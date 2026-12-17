@@ -36,13 +36,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -79,8 +72,10 @@ import kr.co.dfet.coach.domain.ExerciseTag
 import kr.co.dfet.coach.domain.LibraryFilter
 import kr.co.dfet.coach.domain.LibraryTab
 import kr.co.dfet.coach.domain.SnackStats
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.keepWords
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
@@ -274,7 +269,7 @@ private fun MoveRow(exercise: Exercise, isFavorite: Boolean, onOpen: () -> Unit,
             )
             Column(Modifier.weight(1f)) {
                 Text(
-                    exercise.title,
+                    exercise.title.keepWords(),
                     color = DfColor.Ink,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -299,7 +294,7 @@ private fun MoveRow(exercise: Exercise, isFavorite: Boolean, onOpen: () -> Unit,
             },
         ) {
             Icon(
-                if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                if (isFavorite) DfIcons.HeartFill else DfIcons.Heart,
                 contentDescription = null,
                 tint = if (isFavorite) DfColor.Ink else DfColor.TabInactive,
                 modifier = Modifier.size(20.dp),
@@ -355,7 +350,7 @@ private fun StorageRecordsCard(days: List<SnackStats.Day>, doneCount: Int, onCli
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("운동 기록", color = DfColor.Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
+            Icon(DfIcons.ChevronRight, contentDescription = null, tint = DfColor.TabInactive)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             days.forEach { day ->
@@ -423,7 +418,7 @@ private fun StorageCard(list: StorageList, exercises: List<Exercise>, onClick: (
         } else {
             FannedCards(exercises.take(3).map { FanFace.Photo(it.id) })
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
+        Icon(DfIcons.ChevronRight, contentDescription = null, tint = DfColor.TabInactive)
     }
 }
 
@@ -439,7 +434,7 @@ private fun StorageListScreen(
     Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
+                Icon(DfIcons.ChevronLeft, contentDescription = "뒤로", tint = DfColor.Ink)
             }
             Text(
                 "${list.title} ${exercises.size}",
@@ -486,7 +481,7 @@ private fun SearchRow(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, 
                 .background(DfColor.Background, RoundedCornerShape(14.dp))
                 .padding(start = 14.dp, end = 4.dp),
         ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = DfColor.Mute, modifier = Modifier.size(20.dp))
+            Icon(DfIcons.Search, contentDescription = null, tint = DfColor.Mute, modifier = Modifier.size(20.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (filter.query.isEmpty()) Text("동작 이름으로 찾기", color = DfColor.Mute, fontSize = 15.sp)
                 BasicTextField(
@@ -501,7 +496,7 @@ private fun SearchRow(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, 
             }
             if (filter.query.isNotEmpty()) {
                 IconButton(onClick = { onFilter(filter.copy(query = "")) }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Clear, contentDescription = "검색어 지우기", tint = DfColor.TabInactive)
+                    Icon(DfIcons.Clear, contentDescription = "검색어 지우기", tint = DfColor.TabInactive)
                 }
             } else {
                 Spacer(Modifier.width(10.dp))
@@ -521,7 +516,7 @@ private fun SearchRow(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, 
                 .semantics { contentDescription = "즐겨찾기만 보기" },
         ) {
             Icon(
-                if (on) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                if (on) DfIcons.HeartFill else DfIcons.Heart,
                 contentDescription = null,
                 tint = if (on) Color.White else DfColor.Ink,
                 modifier = Modifier.size(20.dp),
@@ -631,7 +626,7 @@ fun LibraryCard(exercise: Exercise, onClick: () -> Unit, modifier: Modifier = Mo
             )
         }
         Text(
-            exercise.title,
+            exercise.title.keepWords(),
             color = DfColor.Ink,
             fontSize = 15.sp,
             lineHeight = 20.sp,

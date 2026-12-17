@@ -31,13 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -86,6 +79,9 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kr.co.dfet.coach.domain.BodyPart
@@ -104,18 +100,17 @@ import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.domain.TodayPlanner
 import kr.co.dfet.coach.feature.library.CardBack
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
 import kr.co.dfet.coach.ui.components.PhotoFill
+import kr.co.dfet.coach.ui.components.keepWords
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
 import kr.co.dfet.coach.ui.theme.InkButton
-import java.time.Duration
-import java.time.Instant
-import kotlin.math.abs
 
 /**
  * 회원 #3 홈. 맨 위에 옆으로 넘기는 주간 달력(아래 손잡이나 오른쪽 위 달 버튼을 누르면 달력이 펼쳐진다),
@@ -288,7 +283,7 @@ private fun MonthChip(month: String, onClick: () -> Unit) {
                 .clearAndSetSemantics {},
         ) {
             Text("${number}월", color = DfColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(18.dp))
+            Icon(DfIcons.ChevronDown, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -501,14 +496,14 @@ private fun SnackCard(state: SlotState, opened: Boolean, onStart: () -> Unit) {
                     revealed -> routine.moves.joinToString(", ") { it.exercise.title }
                     state.status == SlotStatus.DONE -> CardUnlock.LATE_TEXT
                     else -> CardUnlock.hint(state.plan.time)
-                },
+                }.keepWords(),
                 color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
             )
             InkButton(onClick = onStart, enabled = !locked, modifier = Modifier.padding(top = 12.dp)) {
                 if (locked) {
-                    Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(18.dp).align(Alignment.CenterVertically))
+                    Icon(DfIcons.Lock, contentDescription = null, modifier = Modifier.size(18.dp).align(Alignment.CenterVertically))
                     Text("잠겨 있어요", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 } else {
                     Text(
@@ -535,7 +530,7 @@ private fun StatusChip(status: SlotStatus) {
         modifier = Modifier.background(background, DfShape.Pill).padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
         if (status == SlotStatus.DONE) {
-            Icon(Icons.Filled.Check, contentDescription = null, tint = foreground, modifier = Modifier.size(12.dp))
+            Icon(DfIcons.Check, contentDescription = null, tint = foreground, modifier = Modifier.size(12.dp))
         }
         Text(status.label, color = foreground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
@@ -693,13 +688,13 @@ private fun MonthCard(
                 modifier = Modifier.padding(start = 6.dp).weight(1f),
             )
             IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, contentDescription = "달력 닫기", tint = DfColor.Ink)
+                Icon(DfIcons.Close, contentDescription = "달력 닫기", tint = DfColor.Ink)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onMonth(-1) }, enabled = canGoBack) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    DfIcons.ChevronLeft,
                     contentDescription = "이전 달",
                     tint = if (canGoBack) DfColor.Ink else DfColor.Border,
                 )
@@ -714,7 +709,7 @@ private fun MonthCard(
             }
             IconButton(onClick = { onMonth(1) }, enabled = canGoForward) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    DfIcons.ChevronRight,
                     contentDescription = "다음 달",
                     tint = if (canGoForward) DfColor.Ink else DfColor.Border,
                 )

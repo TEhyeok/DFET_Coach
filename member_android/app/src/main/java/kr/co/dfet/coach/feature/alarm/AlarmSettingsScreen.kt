@@ -26,8 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kr.co.dfet.coach.app.alarm.SnackNotifications
 import kr.co.dfet.coach.domain.ClockTime
 import kr.co.dfet.coach.domain.SnackSlot
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 
@@ -88,7 +87,7 @@ fun AlarmSettingsScreen(viewModel: AlarmSettingsViewModel, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().background(DfColor.Surface).padding(horizontal = 4.dp).height(56.dp),
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Text)
+                Icon(DfIcons.ChevronLeft, contentDescription = "뒤로", tint = DfColor.Text)
             }
             Text("운동 알림", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = DfColor.Text)
         }

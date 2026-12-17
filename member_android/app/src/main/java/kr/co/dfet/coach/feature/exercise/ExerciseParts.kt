@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +41,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kr.co.dfet.coach.domain.Exercise
 import kr.co.dfet.coach.domain.MoveVideo
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.theme.DfColor
 
 /** 앱에 넣은 영상 파일 이름(assets 맨 위). 처음 한 번만 읽는다. */
@@ -124,7 +123,7 @@ fun ExerciseInstructions(exercise: Exercise, modifier: Modifier = Modifier) {
                     .border(1.dp, Color(0xFFF7D4B5), RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
-                Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFF7A3B00), modifier = Modifier.size(18.dp))
+                Icon(DfIcons.Warning, contentDescription = null, tint = Color(0xFF7A3B00), modifier = Modifier.size(18.dp))
                 Text(caution, fontSize = 14.sp, color = Color(0xFF7A3B00))
             }
         }

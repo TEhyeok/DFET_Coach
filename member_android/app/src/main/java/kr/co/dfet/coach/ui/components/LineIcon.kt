@@ -50,8 +50,8 @@ fun LineIconView(icon: LineIcon, size: Dp, color: Color, modifier: Modifier = Mo
                 LineIcon.GRID -> listOf(4f to 4f, 13f to 4f, 4f to 13f, 13f to 13f).forEach { (x, y) ->
                     drawRoundRect(color, Offset(x, y), Size(7f, 7f), CornerRadius(2f), style = stroke)
                 }
-                LineIcon.PAUSE -> listOf(6f, 14f).forEach { x ->
-                    drawRoundRect(color, Offset(x, 5f), Size(4f, 14f), CornerRadius(1f), style = Fill)
+                LineIcon.PAUSE -> listOf(5.5f, 13.5f).forEach { x ->
+                    drawRoundRect(color, Offset(x, 5f), Size(5f, 14f), CornerRadius(1.5f), style = Fill)
                 }
                 LineIcon.FLAME -> path?.let {
                     // 960 칸을 24 칸으로 줄이고 y를 0~960으로 옮긴다.

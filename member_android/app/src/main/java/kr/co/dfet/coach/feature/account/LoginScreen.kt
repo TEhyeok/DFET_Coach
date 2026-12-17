@@ -55,7 +55,6 @@ import kr.co.dfet.coach.domain.SessionUi
 import kr.co.dfet.coach.domain.SignInRequest
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfetTheme
-import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 /**
  * 회원 #1 로그인. 로딩 화면 무대([LaunchStage]: 1번 로고와 스포츠 사진 타일)를 그대로 깔고,
@@ -64,7 +63,6 @@ import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
  */
 @Composable
 fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
-    LightStatusBarIcons()
     // 로고가 놓일 빈 곳(상태 표시줄 아래부터 글·버튼 묶음 위까지, 화면 위쪽에서 px). 재기 전에는 null.
     var open by remember { mutableStateOf<Rect?>(null) }
     var shown by remember { mutableStateOf(false) }

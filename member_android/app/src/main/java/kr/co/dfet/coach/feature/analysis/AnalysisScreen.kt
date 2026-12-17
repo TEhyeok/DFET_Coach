@@ -55,7 +55,6 @@ import kr.co.dfet.coach.feature.library.DfProgressBar
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 import kr.co.dfet.coach.ui.theme.DfetTheme
-import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 
 /**
  * 분석(어두운 화면). 위에서부터 지금까지 움직인 시간, 이번 주 스낵(평일 목표 15)과 모은 카드(라임),
@@ -65,7 +64,6 @@ import kr.co.dfet.coach.ui.theme.LightStatusBarIcons
 @Composable
 fun AnalysisScreen(viewModel: AnalysisViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LightStatusBarIcons()
     AnalysisContent(state, onRetry = viewModel::load, modifier = modifier)
 }
 

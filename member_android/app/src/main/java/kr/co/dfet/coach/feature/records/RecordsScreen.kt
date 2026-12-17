@@ -21,11 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -55,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kr.co.dfet.coach.domain.Feeling
 import kr.co.dfet.coach.domain.RecordsCalendar
 import kr.co.dfet.coach.domain.SnackStats
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.PhotoFill
 import kr.co.dfet.coach.ui.theme.DfBrush
@@ -73,7 +69,7 @@ fun RecordsScreen(viewModel: RecordsViewModel, onBack: () -> Unit, modifier: Mod
     Column(modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = DfColor.Ink)
+                Icon(DfIcons.ChevronLeft, contentDescription = "뒤로", tint = DfColor.Ink)
             }
             Text("운동 기록", color = DfColor.Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
         }
@@ -149,7 +145,7 @@ private fun WeekDot(day: SnackStats.Day) {
     Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
         if (day.done) {
             Box(Modifier.size(30.dp).background(DfColor.Lime, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(18.dp))
+                Icon(DfIcons.Check, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(18.dp))
             }
         } else {
             Canvas(Modifier.size(30.dp)) {
@@ -181,7 +177,7 @@ private fun MonthCalendar(
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 onMonth(-1)
             }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "이전 달", tint = DfColor.Ink)
+                Icon(DfIcons.ChevronLeft, contentDescription = "이전 달", tint = DfColor.Ink)
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,7 +192,7 @@ private fun MonthCalendar(
                 onMonth(1)
             }, enabled = state.canShowNextMonth) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    DfIcons.ChevronRight,
                     contentDescription = "다음 달",
                     tint = if (state.canShowNextMonth) DfColor.Ink else DfColor.Border,
                 )

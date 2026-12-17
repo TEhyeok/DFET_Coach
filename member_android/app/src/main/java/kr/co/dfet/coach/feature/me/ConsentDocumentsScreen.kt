@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +24,7 @@ import kr.co.dfet.coach.domain.ConsentDocument
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.PolicyLinks
 import kr.co.dfet.coach.feature.account.ConsentText
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 
@@ -79,7 +78,7 @@ private fun DocumentRow(title: String, detail: String, onClick: () -> Unit) {
             Text(title, color = DfColor.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(detail, color = DfColor.Mute, fontSize = 13.sp)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = DfColor.TabInactive)
+        Icon(DfIcons.ChevronRight, contentDescription = null, tint = DfColor.TabInactive)
     }
 }
 

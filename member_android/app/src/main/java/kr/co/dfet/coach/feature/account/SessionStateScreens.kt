@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.DfShape
 
@@ -55,7 +54,7 @@ private fun CenteredMessage(title: String, detail: String, actions: @Composable 
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Filled.Warning, contentDescription = null, tint = DfColor.TextSecondary, modifier = Modifier.size(40.dp))
+        Icon(DfIcons.Warning, contentDescription = null, tint = DfColor.TextSecondary, modifier = Modifier.size(40.dp))
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DfColor.Text)
         Text(detail, fontSize = 14.sp, color = DfColor.TextSecondary, textAlign = TextAlign.Center)
         actions()

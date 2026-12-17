@@ -151,4 +151,18 @@ class PlayerCuesTest {
         assertEquals("모두 끔", CueSettings(false, false, false).summary)
         assertEquals("소리·진동", CueSettings(voice = false).summary)
     }
+
+    @Test
+    fun eachBeepHasItsOwnVibration() {
+        assertEquals(
+            mapOf(
+                Beep.START to PlayerCues.Haptic.FIRM,
+                Beep.TICK to PlayerCues.Haptic.LIGHT,
+                Beep.SIDE to PlayerCues.Haptic.DOUBLE,
+                Beep.REST to PlayerCues.Haptic.SOFT,
+                Beep.DONE to PlayerCues.Haptic.SUCCESS,
+            ),
+            Beep.entries.associateWith { it.haptic },
+        )
+    }
 }

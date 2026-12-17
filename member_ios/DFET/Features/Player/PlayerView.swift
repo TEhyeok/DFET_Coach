@@ -58,6 +58,7 @@ struct PlayerView: View {
             guard let routine = model.routine,
                   let cue = PlayerCues.cue(from: old, to: new, routine: routine, slot: model.slot) else { return }
             sounds.play(cue, sound: soundOn, voice: voiceOn)
+            if vibrationOn, let beep = cue.beep { sounds.vibrate(beep.haptic) }
         }
         .onChange(of: model.isPaused) { _, paused in
             if paused { sounds.stop() }
@@ -72,16 +73,12 @@ struct PlayerView: View {
         .onChange(of: confirmQuit) { _, open in
             if !open, resumeAfterDialog { model.resume() }
         }
-        // 햅틱: 카운트다운 숫자마다 톡, 시작에 쿵, 동작·쉬는 시간이 끝나기 3초 전부터 초마다 톡, 바뀔 때 쿵,
-        // 멈춤·계속은 딸깍, 다 하면 성공, 저장 실패는 오류. 내 정보에서 진동을 끄면 모두 내지 않는다(이슈 #236).
+        // 햅틱: 카운트다운 숫자마다 톡, 멈춤·계속은 딸깍, 저장 실패는 오류. 시작·마지막 3초·반대쪽·쉬기·끝은 위 신호와 함께
+        // 신호마다 다른 진동을 낸다(`PlayerCues.Haptic`, 이슈 #238). 내 정보에서 진동을 끄면 모두 내지 않는다(이슈 #236).
         .sensoryFeedback(.impact(weight: .light), trigger: model.countdownNumber) { _, _ in
             vibrationOn && model.phase == .countdown
         }
-        .sensoryFeedback(.impact(weight: .medium), trigger: model.phase == .running) { _, running in vibrationOn && running }
-        .sensoryFeedback(.impact(weight: .light), trigger: model.finalSeconds) { _, seconds in vibrationOn && seconds > 0 }
-        .sensoryFeedback(.impact(weight: .medium), trigger: model.segmentIndex) { _, _ in vibrationOn }
         .sensoryFeedback(.selection, trigger: model.isPaused) { _, _ in vibrationOn && model.phase == .running }
-        .sensoryFeedback(.success, trigger: model.phase == .done) { _, _ in vibrationOn }
         .sensoryFeedback(.error, trigger: model.saveError != nil) { _, failed in vibrationOn && failed }
     }
 

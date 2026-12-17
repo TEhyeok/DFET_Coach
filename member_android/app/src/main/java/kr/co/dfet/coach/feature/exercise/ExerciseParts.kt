@@ -47,14 +47,14 @@ import kr.co.dfet.coach.ui.theme.DfColor
 /** 앱에 넣은 영상 파일 이름(assets 맨 위). 처음 한 번만 읽는다. */
 private var bundledVideos: Set<String>? = null
 
-/** 그 운동의 영상 주소([MoveVideo.uri]). 없으면 null이고 화면은 사진을 보인다. */
+/** 그 운동·단계의 영상 주소([MoveVideo.uri]). 없으면 null이고 화면은 사진을 보인다. */
 @Composable
-fun rememberMoveVideo(exercise: Exercise): String? {
+fun rememberMoveVideo(exercise: Exercise, level: Int? = null): String? {
     val context = LocalContext.current
-    return remember(exercise.id, exercise.videoUrl) {
+    return remember(exercise.id, exercise.videoUrl, level) {
         val names = bundledVideos
             ?: context.assets.list("").orEmpty().filter { it.endsWith(".mp4") }.toSet().also { bundledVideos = it }
-        MoveVideo.uri(exercise, names)
+        MoveVideo.uri(exercise, names, level)
     }
 }
 

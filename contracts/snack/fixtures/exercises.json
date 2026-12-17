@@ -27,6 +27,10 @@
         "손으로 살짝 당기기",
         "반대 어깨 내리며 당기기"
       ],
+      "sides": 2,
+      "videoLevels": [
+        1
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -80,6 +84,9 @@
         "앞뒤 번갈아 돌리기",
         "양팔을 반대 방향으로 돌리기"
       ],
+      "videoLevels": [
+        1
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -105,6 +112,10 @@
         "손 가슴에 모으고 돌리기",
         "팔 벌려 돌리기",
         "돌린 채 3초 버티기"
+      ],
+      "sides": 2,
+      "videoLevels": [
+        1
       ],
       "videoUrl": null,
       "thumbnailUrl": null
@@ -158,13 +169,16 @@
         "손을 허리에 대고",
         "팔을 앞으로 뻗고"
       ],
+      "videoLevels": [
+        1
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
     {
       "id": "ankle-circle",
       "code": "M07",
-      "title": "발목 돌리기·종아리 펌프",
+      "title": "발목 돌리기",
       "durationSeconds": 60,
       "bodyPart": "lowerBody",
       "difficulty": "easy",
@@ -174,16 +188,17 @@
         "quiet"
       ],
       "steps": [
-        "의자에 앉아 오른발을 살짝 들어요.",
-        "발목을 천천히 크게 돌리고, 왼발도 돌려요.",
-        "두 발을 바닥에 두고 발끝을 들었다 내려요."
+        "의자에 앉아 오른발을 바닥에서 살짝 들어요.",
+        "발목을 바깥쪽으로 3번, 안쪽으로 3번 천천히 돌려요.",
+        "왼발로 바꿔 똑같이 해요."
       ],
-      "caution": null,
+      "caution": "무릎과 다리는 가만히 두고 발목만 돌려요.",
       "levels": [
-        "발목 돌리기",
-        "발끝 들고 내리기",
-        "빠르게 들고 내리기"
+        "한 방향씩 3번",
+        "한 방향씩 5번",
+        "크게 천천히 5번"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -234,6 +249,10 @@
         "어깨 높이로 대기",
         "머리 위로 대기"
       ],
+      "sides": 2,
+      "videoLevels": [
+        1
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -260,6 +279,7 @@
         "상체를 조금 숙이기",
         "상체를 더 숙이기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -285,6 +305,7 @@
         "다리를 크게 뒤로",
         "팔을 위로 뻗으며"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -310,6 +331,10 @@
         "발바닥을 바닥에",
         "발뒤꿈치만 바닥에",
         "발끝을 몸 쪽으로 당기기"
+      ],
+      "sides": 2,
+      "videoLevels": [
+        1
       ],
       "videoUrl": null,
       "thumbnailUrl": null
@@ -338,6 +363,10 @@
         "손바닥 위로",
         "번갈아 하기"
       ],
+      "sides": 2,
+      "videoLevels": [
+        1
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -363,6 +392,10 @@
         "한 팔로",
         "두 팔로",
         "기울인 채 버티기"
+      ],
+      "sides": 2,
+      "videoLevels": [
+        1
       ],
       "videoUrl": null,
       "thumbnailUrl": null
@@ -418,6 +451,7 @@
         "조금 더 당기기",
         "당긴 채 고개를 반대로 돌리기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -445,6 +479,7 @@
         "손으로 살짝 누르기",
         "누른 채 몸을 옆으로 기울이기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -550,6 +585,7 @@
         "골반을 책상 쪽으로 밀기",
         "골반을 더 밀며 상체를 왼쪽으로 기울이기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -575,6 +611,7 @@
         "발을 크게 뒤로",
         "뒷무릎을 살짝 굽혀 아래 종아리까지"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -600,6 +637,7 @@
         "발등을 바닥에 대기",
         "발등을 대고 무릎 더 굽히기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -633,7 +671,7 @@
     {
       "id": "chair-squat",
       "code": "L01",
-      "title": "의자에서 일어나 앉기",
+      "title": "의자 스쿼트",
       "durationSeconds": 60,
       "sets": 2,
       "bodyPart": "lowerBody",
@@ -643,15 +681,15 @@
         "quiet"
       ],
       "steps": [
-        "고정된 의자 앞에 서서 발을 어깨너비로 벌려요.",
-        "엉덩이를 뒤로 빼며 천천히 앉아요.",
-        "발바닥으로 바닥을 밀며 일어나요."
+        "고정된 의자 앞에 서서 발을 어깨너비로 벌리고 팔짱을 껴요.",
+        "엉덩이를 먼저 뒤로 빼며 천천히 내려가요.",
+        "엉덩이가 의자에 살짝 닿으면 앉지 말고 발바닥으로 밀며 일어나요."
       ],
-      "caution": "바퀴 달린 의자는 쓰지 말고 고정된 의자만 써요.",
+      "caution": "고정된 의자만 쓰고, 무릎은 발끝과 같은 방향으로 굽혀요.",
       "levels": [
-        "손으로 짚고",
-        "팔짱 끼고",
-        "3초 동안 천천히 앉기"
+        "팔짱 끼고 살짝 닿기",
+        "3초 동안 천천히 내려가기",
+        "닿기 직전에 멈췄다 일어나기"
       ],
       "videoUrl": null,
       "thumbnailUrl": null
@@ -706,6 +744,9 @@
         "깊게",
         "책상에서 손 떼고"
       ],
+      "videoLevels": [
+        2
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -731,6 +772,9 @@
         "두 발로",
         "천천히 내리기",
         "한 발씩"
+      ],
+      "videoLevels": [
+        1
       ],
       "videoUrl": null,
       "thumbnailUrl": null
@@ -758,6 +802,7 @@
         "크게 들기",
         "위에서 버티기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -809,6 +854,10 @@
         "책상 짚고",
         "손 떼고",
         "눈 감고"
+      ],
+      "sides": 2,
+      "videoLevels": [
+        1
       ],
       "videoUrl": null,
       "thumbnailUrl": null
@@ -890,6 +939,9 @@
         "W로 모으기",
         "Y까지 뻗기"
       ],
+      "videoLevels": [
+        1
+      ],
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -969,6 +1021,9 @@
         "벽 짚고 20초",
         "책상 짚고 20초",
         "책상 짚고 40초"
+      ],
+      "videoLevels": [
+        1
       ],
       "videoUrl": null,
       "thumbnailUrl": null

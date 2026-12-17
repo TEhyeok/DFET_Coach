@@ -137,12 +137,6 @@ final class PlayerModel {
         return false
     }
 
-    /// 동작이나 쉬는 시간의 마지막 3초(3 → 2 → 1). 그 밖에는 0. 플레이어가 초마다 가볍게 톡 쳐서 다음을 알린다.
-    var finalSeconds: Int {
-        guard phase == .running, let position = run.position, position.secondsLeft <= 3 else { return 0 }
-        return position.secondsLeft
-    }
-
     var focusMove: Routine.Move? { move(at: focusIndex) }
 
     /// 지금 세트 다음에 할 것: 같은 동작의 다음 세트, 다음 동작, 또는 끝.
@@ -159,8 +153,16 @@ final class PlayerModel {
         return .finish
     }
 
-    /// 지금 몇 번째 구간인지. 구간이 바뀔 때 진동을 준다.
-    var segmentIndex: Int { run.segments.filter { $0.end <= run.elapsed }.count }
+    /// 신호음·음성 안내가 견주는 상태(`PlayerCues`). 바뀔 때마다 화면이 낼 소리를 정한다.
+    var cueSnapshot: PlayerCues.Snapshot {
+        let stage: PlayerCues.Stage = switch phase {
+        case .countdown: .countdown
+        case .running: .running
+        case .done: .done
+        case .loading, .notFound: .idle
+        }
+        return PlayerCues.Snapshot(stage: stage, position: phase == .running ? run.position : nil)
+    }
 
     /// 동작 안내 한 줄: 동작 설명을 진행에 맞춰 차례로 보여 준다. 쉬는 중에는 첫 줄(준비 자세).
     var tip: String? {

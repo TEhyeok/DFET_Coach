@@ -68,6 +68,9 @@ android {
     sourceSets["main"].assets.srcDir("../../contracts/snack/splash")
     // 동작 영상(16:9, 소리 없음): iOS와 같은 파일(contracts/snack/videos)을 assets 맨 위에 넣는다(이슈 #218).
     sourceSets["main"].assets.srcDir("../../contracts/snack/videos")
+    // 플레이어 신호음(beep-<이름>.wav)과 음성 안내(common-*.mp3, move-<운동 ID>-name/cue.mp3): iOS와 같은 파일(이슈 #236).
+    sourceSets["main"].assets.srcDir("../../contracts/snack/sounds")
+    sourceSets["main"].assets.srcDir("../../contracts/snack/voice")
 }
 
 kotlin {

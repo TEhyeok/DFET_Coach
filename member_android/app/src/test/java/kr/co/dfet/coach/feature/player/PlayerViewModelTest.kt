@@ -224,7 +224,7 @@ class PlayerViewModelTest {
     private fun finishMorningStartedAt(repo: PreviewSnackRepository, start: ClockTime): PlayerViewModel {
         val day = "2027-03-18"
         val request = PlayerRequest(day, PlayerRequest.Target.Slot(SnackSlot.MORNING), SnackLog.Source.TODAY)
-        val vm = PlayerViewModel(request, repo, alarms) { DayKey.instant(day, start) }
+        val vm = PlayerViewModel(request, repo, alarms, clock = { DayKey.instant(day, start) })
         vm.startNow()
         repeat(20) { if (vm.now.phase == PlayerPhase.RUNNING) vm.skip() }
         assertEquals(PlayerPhase.DONE, vm.now.phase)
@@ -268,7 +268,7 @@ class PlayerViewModelTest {
         val repo = repo()
         val day = "2027-03-18"
         val request = PlayerRequest(day, PlayerRequest.Target.Slot(SnackSlot.LUNCH), SnackLog.Source.NOTIFICATION)
-        val vm = PlayerViewModel(request, repo, alarms) { DayKey.instant(day, ClockTime(12, 45)) }
+        val vm = PlayerViewModel(request, repo, alarms, clock = { DayKey.instant(day, ClockTime(12, 45)) })
         vm.advance(2.0) // 카운트다운이 저절로 끝난다
         assertEquals(PlayerPhase.RUNNING, vm.now.phase)
         repeat(20) { if (vm.now.phase == PlayerPhase.RUNNING) vm.skip() }
@@ -281,7 +281,7 @@ class PlayerViewModelTest {
         val off = InMemoryAlarmSettingsStore(AlarmSettings(enabled = false))
         val day = "2027-03-18"
         val request = PlayerRequest(day, PlayerRequest.Target.Slot(SnackSlot.LUNCH), SnackLog.Source.TODAY)
-        val vm = PlayerViewModel(request, repo(settings = off), off) { DayKey.instant(day, ClockTime(12, 40)) }
+        val vm = PlayerViewModel(request, repo(settings = off), off, clock = { DayKey.instant(day, ClockTime(12, 40)) })
         vm.startNow()
         repeat(20) { if (vm.now.phase == PlayerPhase.RUNNING) vm.skip() }
         assertEquals(true, vm.now.opensCards)

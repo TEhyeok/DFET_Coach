@@ -18,17 +18,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -44,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kr.co.dfet.coach.domain.ConsentDocument
+import kr.co.dfet.coach.domain.CueSettings
 import kr.co.dfet.coach.domain.MemberProfile
 import kr.co.dfet.coach.domain.SessionUi
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,6 +58,7 @@ import kr.co.dfet.coach.feature.account.EmailVerificationForm
 import kr.co.dfet.coach.feature.account.EmailVerificationViewModel
 import kr.co.dfet.coach.feature.account.ErrorText
 import kr.co.dfet.coach.feature.library.CardBack
+import kr.co.dfet.coach.feature.player.CuePrefs
 import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
@@ -60,10 +67,10 @@ import kr.co.dfet.coach.ui.theme.DfLogo
 import kr.co.dfet.coach.ui.theme.DfShape
 
 /** 내 정보 안에서 넘겨 보는 화면. */
-private enum class MePage { MAIN, EDIT, DOCUMENTS, EMAIL }
+private enum class MePage { MAIN, EDIT, DOCUMENTS, EMAIL, SOUND }
 
 /**
- * 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 탭 위에 연다). 가입 정보(남색 D-FET 무늬 카드), 정보 고치기, 운동 알림(켠 시간대),
+ * 회원 #9 내 정보(탭 막대 오른쪽 원형 버튼으로 탭 위에 연다). 가입 정보(남색 D-FET 무늬 카드), 정보 고치기, 운동 알림(켠 시간대), 소리와 진동,
  * 약관과 개인정보, 로그아웃, 회원 탈퇴.
  * 검사 신청·결과는 결과 형식이 정해지면 더한다. iOS `MeView`와 같다.
  * [onSaveProfile]은 저장에 성공하면 두 번째 인자를 부른다(정보 고치기 화면을 닫는다).
@@ -88,6 +95,13 @@ fun MeScreen(
     var page by rememberSaveable { mutableStateOf(MePage.MAIN) }
     var document by rememberSaveable { mutableStateOf<ConsentDocument.Kind?>(null) }
     val email by verification.state.collectAsStateWithLifecycle()
+    // 소리와 진동(이슈 #236): 이 휴대폰에만 둔다. 플레이어를 열 때 읽는다.
+    val context = LocalContext.current
+    var cues by remember { mutableStateOf(CuePrefs.load(context)) }
+    val setCues: (CueSettings) -> Unit = {
+        cues = it
+        CuePrefs.save(context, it)
+    }
     LaunchedEffect(Unit) { verification.loadCurrent() }
     // 화면을 옮길 때마다 지난 안내(실패)를 지운다.
     LaunchedEffect(page) { onClearMessage() }
@@ -109,6 +123,17 @@ fun MeScreen(
             Text(EMAIL_VERIFICATION_DETAIL, color = DfColor.TextSecondary, fontSize = 14.sp)
             EmailVerificationForm(email, verification)
         }
+        page == MePage.SOUND -> MePageFrame("소리와 진동", onBack = { page = MePage.MAIN }, modifier = modifier) {
+            CueSwitchRow("소리", "시작·쉬기·끝과 마지막 3초에 짧은 신호음", cues.sound) { setCues(cues.copy(sound = it)) }
+            CueSwitchRow("음성 안내", "동작 이름과 핵심 한마디, 반대쪽·쉬기 안내", cues.voice) { setCues(cues.copy(voice = it)) }
+            CueSwitchRow("진동", "동작이 바뀔 때와 마지막 3초", cues.vibration) { setCues(cues.copy(vibration = it)) }
+            Text(
+                "무음·진동 모드에서는 소리와 음성이 나오지 않아요. 듣던 음악은 음성이 나오는 동안만 작아져요.",
+                color = DfColor.Mute,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         page == MePage.DOCUMENTS -> ConsentDocumentsScreen(
             profile = profile,
             documents = consentDocuments,
@@ -120,11 +145,13 @@ fun MeScreen(
             profile = profile,
             session = session,
             alarmSummary = alarmSummary,
+            cueSummary = cues.summary,
             emailStatus = email.verified?.status ?: "하지 않음",
             onBack = onBack,
             onEdit = { page = MePage.EDIT },
             onEmail = { page = MePage.EMAIL },
             onAlarmSettings = onAlarmSettings,
+            onSound = { page = MePage.SOUND },
             onDocuments = { page = MePage.DOCUMENTS },
             onSignOut = onSignOut,
             onDeleteAccount = onDeleteAccount,
@@ -138,11 +165,13 @@ private fun MeMain(
     profile: MemberProfile,
     session: SessionUi,
     alarmSummary: String,
+    cueSummary: String,
     emailStatus: String,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onEmail: () -> Unit,
     onAlarmSettings: () -> Unit,
+    onSound: () -> Unit,
     onDocuments: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -156,10 +185,12 @@ private fun MeMain(
                 profile,
                 session,
                 alarmSummary,
+                cueSummary,
                 emailStatus,
                 onEdit,
                 onEmail,
                 onAlarmSettings,
+                onSound,
                 onDocuments,
                 onSignOut = { confirmSignOut = true },
                 onDelete = { confirmDelete = true },
@@ -214,10 +245,12 @@ private fun MeMainRows(
     profile: MemberProfile,
     session: SessionUi,
     alarmSummary: String,
+    cueSummary: String,
     emailStatus: String,
     onEdit: () -> Unit,
     onEmail: () -> Unit,
     onAlarmSettings: () -> Unit,
+    onSound: () -> Unit,
     onDocuments: () -> Unit,
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
@@ -241,6 +274,12 @@ private fun MeMainRows(
         detail = emailStatus,
     )
     MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings, detail = alarmSummary)
+    MeRow(
+        { Icon(DfIcons.Speaker, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
+        "소리와 진동",
+        onSound,
+        detail = cueSummary,
+    )
     MeRow({ Icon(DfIcons.Document, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
     MeRow(
         { Icon(DfIcons.SignOut, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },
@@ -324,5 +363,31 @@ internal fun MeRow(icon: @Composable () -> Unit, title: String, onClick: () -> U
             Text(detail, color = DfColor.Mute, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
         Icon(DfIcons.ChevronRight, contentDescription = null, tint = DfColor.TabInactive)
+    }
+}
+
+/** 소리와 진동의 한 줄: 제목, 설명, 오른쪽 스위치. 줄 어디를 눌러도 바뀐다. */
+@Composable
+private fun CueSwitchRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(DfShape.Card)
+            .background(DfColor.Background)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = DfColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = DfColor.Mute, fontSize = 13.sp)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(checkedTrackColor = DfColor.Ink, checkedThumbColor = Color.White),
+        )
     }
 }

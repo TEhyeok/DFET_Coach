@@ -159,6 +159,17 @@ final class PlayerModel {
         return .finish
     }
 
+    /// 신호음·음성 안내가 견주는 상태(`PlayerCues`). 바뀔 때마다 화면이 낼 소리를 정한다.
+    var cueSnapshot: PlayerCues.Snapshot {
+        let stage: PlayerCues.Stage = switch phase {
+        case .countdown: .countdown
+        case .running: .running
+        case .done: .done
+        case .loading, .notFound: .idle
+        }
+        return PlayerCues.Snapshot(stage: stage, position: phase == .running ? run.position : nil)
+    }
+
     /// 지금 몇 번째 구간인지. 구간이 바뀔 때 진동을 준다.
     var segmentIndex: Int { run.segments.filter { $0.end <= run.elapsed }.count }
 

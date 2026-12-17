@@ -80,9 +80,11 @@ struct Exercise: Identifiable, Codable, Sendable, Hashable {
     var sets: Int? = nil
     /// 기본 영상(`videoURL`, `move-<id>.mp4`)이 보여 주는 단계. nil이면 모든 단계.
     var videoLevels: [Int]? = nil
+    /// 2면 좌우를 따로 한다(한 세트 절반에서 "반대쪽이에요."). 없으면 한 번에.
+    var sides: Int? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution, code, levels, sets, videoLevels
+        case id, title, durationSeconds, bodyPart, difficulty, equipment, tags, steps, caution, code, levels, sets, videoLevels, sides
         case videoURL = "videoUrl"
         case thumbnailURL = "thumbnailUrl"
     }

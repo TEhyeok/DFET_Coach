@@ -9,6 +9,11 @@ struct PlayerView: View {
     @Environment(AppRouter.self) private var router
     @State private var confirmQuit = false
     @State private var resumeAfterDialog = false
+    /// 신호음·음성 안내(이슈 #236). 내 정보의 '소리와 진동'에서 따로 끈다.
+    @State private var sounds = CueSounds()
+    @AppStorage(CueSettings.soundKey) private var soundOn = true
+    @AppStorage(CueSettings.voiceKey) private var voiceOn = true
+    @AppStorage(CueSettings.vibrationKey) private var vibrationOn = true
 
     var body: some View {
         ZStack {
@@ -46,7 +51,16 @@ struct PlayerView: View {
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
+            sounds.stop()
             model.closed()
+        }
+        .onChange(of: model.cueSnapshot) { old, new in
+            guard let routine = model.routine,
+                  let cue = PlayerCues.cue(from: old, to: new, routine: routine, slot: model.slot) else { return }
+            sounds.play(cue, sound: soundOn, voice: voiceOn)
+        }
+        .onChange(of: model.isPaused) { _, paused in
+            if paused { sounds.stop() }
         }
         // 알림(alert)으로 띄운다: iOS 26에서 confirmationDialog는 팝오버로 떠 취소 쪽 버튼이 빠질 수 있다(내 정보에서 확인).
         .alert("운동을 그만할까요?", isPresented: $confirmQuit) {
@@ -59,14 +73,16 @@ struct PlayerView: View {
             if !open, resumeAfterDialog { model.resume() }
         }
         // 햅틱: 카운트다운 숫자마다 톡, 시작에 쿵, 동작·쉬는 시간이 끝나기 3초 전부터 초마다 톡, 바뀔 때 쿵,
-        // 멈춤·계속은 딸깍, 다 하면 성공, 저장 실패는 오류.
-        .sensoryFeedback(.impact(weight: .light), trigger: model.countdownNumber) { _, _ in model.phase == .countdown }
-        .sensoryFeedback(.impact(weight: .medium), trigger: model.phase == .running) { _, running in running }
-        .sensoryFeedback(.impact(weight: .light), trigger: model.finalSeconds) { _, seconds in seconds > 0 }
-        .sensoryFeedback(.impact(weight: .medium), trigger: model.segmentIndex)
-        .sensoryFeedback(.selection, trigger: model.isPaused) { _, _ in model.phase == .running }
-        .sensoryFeedback(.success, trigger: model.phase == .done)
-        .sensoryFeedback(.error, trigger: model.saveError != nil) { _, failed in failed }
+        // 멈춤·계속은 딸깍, 다 하면 성공, 저장 실패는 오류. 내 정보에서 진동을 끄면 모두 내지 않는다(이슈 #236).
+        .sensoryFeedback(.impact(weight: .light), trigger: model.countdownNumber) { _, _ in
+            vibrationOn && model.phase == .countdown
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: model.phase == .running) { _, running in vibrationOn && running }
+        .sensoryFeedback(.impact(weight: .light), trigger: model.finalSeconds) { _, seconds in vibrationOn && seconds > 0 }
+        .sensoryFeedback(.impact(weight: .medium), trigger: model.segmentIndex) { _, _ in vibrationOn }
+        .sensoryFeedback(.selection, trigger: model.isPaused) { _, _ in vibrationOn && model.phase == .running }
+        .sensoryFeedback(.success, trigger: model.phase == .done) { _, _ in vibrationOn }
+        .sensoryFeedback(.error, trigger: model.saveError != nil) { _, failed in vibrationOn && failed }
     }
 
     private var notFound: some View {

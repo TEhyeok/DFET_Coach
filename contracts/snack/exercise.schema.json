@@ -28,6 +28,7 @@
       "items": { "type": "string", "minLength": 1, "maxLength": 40 },
       "description": "난이도 1·2·3단계에서 바꾸는 점(쉬운 것부터). 스낵의 동작마다 level로 고른다"
     },
+    "sides": { "enum": [1, 2], "description": "2면 좌우를 따로 한다. 플레이어가 한 세트 절반에서 '반대쪽이에요.'를 알린다. 없으면 1(한 번에)" },
     "videoLevels": {
       "type": "array",
       "minItems": 1,

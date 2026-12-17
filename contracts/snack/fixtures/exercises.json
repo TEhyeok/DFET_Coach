@@ -27,6 +27,7 @@
         "손으로 살짝 당기기",
         "반대 어깨 내리며 당기기"
       ],
+      "sides": 2,
       "videoLevels": [
         1
       ],
@@ -112,6 +113,7 @@
         "팔 벌려 돌리기",
         "돌린 채 3초 버티기"
       ],
+      "sides": 2,
       "videoLevels": [
         1
       ],
@@ -196,6 +198,7 @@
         "한 방향씩 5번",
         "크게 천천히 5번"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -246,6 +249,7 @@
         "어깨 높이로 대기",
         "머리 위로 대기"
       ],
+      "sides": 2,
       "videoLevels": [
         1
       ],
@@ -275,6 +279,7 @@
         "상체를 조금 숙이기",
         "상체를 더 숙이기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -300,6 +305,7 @@
         "다리를 크게 뒤로",
         "팔을 위로 뻗으며"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -326,6 +332,7 @@
         "발뒤꿈치만 바닥에",
         "발끝을 몸 쪽으로 당기기"
       ],
+      "sides": 2,
       "videoLevels": [
         1
       ],
@@ -356,6 +363,7 @@
         "손바닥 위로",
         "번갈아 하기"
       ],
+      "sides": 2,
       "videoLevels": [
         1
       ],
@@ -385,6 +393,7 @@
         "두 팔로",
         "기울인 채 버티기"
       ],
+      "sides": 2,
       "videoLevels": [
         1
       ],
@@ -442,6 +451,7 @@
         "조금 더 당기기",
         "당긴 채 고개를 반대로 돌리기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -469,6 +479,7 @@
         "손으로 살짝 누르기",
         "누른 채 몸을 옆으로 기울이기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -574,6 +585,7 @@
         "골반을 책상 쪽으로 밀기",
         "골반을 더 밀며 상체를 왼쪽으로 기울이기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -599,6 +611,7 @@
         "발을 크게 뒤로",
         "뒷무릎을 살짝 굽혀 아래 종아리까지"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -624,6 +637,7 @@
         "발등을 바닥에 대기",
         "발등을 대고 무릎 더 굽히기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -788,6 +802,7 @@
         "크게 들기",
         "위에서 버티기"
       ],
+      "sides": 2,
       "videoUrl": null,
       "thumbnailUrl": null
     },
@@ -840,6 +855,7 @@
         "손 떼고",
         "눈 감고"
       ],
+      "sides": 2,
       "videoLevels": [
         1
       ],

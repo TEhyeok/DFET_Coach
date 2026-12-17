@@ -78,7 +78,7 @@ enum class Affiliation(val key: String, val label: String) {
 /** 동의한 문서 버전. `contracts/snack/fixtures/consent.json`의 버전과 같아야 한다(테스트가 확인한다). */
 object ConsentVersion {
     const val TERMS = "draft-4"
-    const val PRIVACY = "draft-3"
+    const val PRIVACY = "draft-4"
     const val OPTIONAL_INFO = "draft-2"
 }
 

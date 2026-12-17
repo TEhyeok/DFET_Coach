@@ -187,6 +187,43 @@ service cloud.firestore {
       }
     }
 
+    // --- 회원 이메일 인증 결과(이슈 #225, 서울 DB) ---
+    // sendEmailCode/confirmEmailCode 함수만 쓴다. 본인과 관리자는 읽는다(앱의 인증 상태, 대시보드).
+    match /memberVerifications/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if false;
+    }
+
+    // 대기 중인 인증번호(해시). 클라이언트 접근 없음.
+    match /emailCodes/{userId} {
+      allow read, write: if false;
+    }
+
+    // --- 사용 기록(이슈 #226, 서울 DB) ---
+    // 회원 앱이 본인 기록을 덧붙이기만 한다. 고치기·지우기는 없고(탈퇴는 deleteOwnAccount가 지운다), 읽기는 관리자만.
+    // 형식: contracts/snack/activity.schema.json
+    match /activityEvents/{eventId} {
+      function validActivity(d) {
+        return d.keys().hasAll(['uid', 'type', 'at', 'day', 'platform', 'appVersion', 'sessionId'])
+          && d.keys().hasOnly(['uid', 'type', 'at', 'day', 'platform', 'appVersion', 'sessionId',
+                               'screen', 'targetId', 'seconds'])
+          && d.uid == request.auth.uid
+          && d.type in ['login', 'session_start', 'session_end', 'screen_view',
+                        'snack_start', 'snack_complete', 'snack_quit']
+          && isServerTime('at')
+          && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.platform in ['ios', 'android']
+          && strRange(d.appVersion, 1, 32)
+          && strRange(d.sessionId, 1, 64)
+          && (d.get('screen', null) == null || d.screen in ['home', 'library', 'analysis', 'me'])
+          && optStrMax(d, 'targetId', 64)
+          && (d.get('seconds', null) == null || (d.seconds is int && d.seconds >= 0 && d.seconds <= 86400));
+      }
+      allow create: if isAuth() && validActivity(incoming());
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
     // --- Trainers Collection ---
     // setTrainerClaim Function이 문서를 생성/수정. 클라이언트 쓰기는 허용하지 않음.
     match /trainers/{trainerId} {

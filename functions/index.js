@@ -25,10 +25,15 @@ const {functions} = require('./src/shared/callable');
 const {deleteAccountMedia} = require('./src/shared/storage');
 // 새 네이티브 앱 회원 데이터는 서울의 이름 있는 DB에 있다(CHJ 2026-12-16).
 const {MEMBER_DATABASE} = require('./src/shared/memberDatabase');
+const {deleteMemberRecords} = require('./src/member/deleteMemberRecords');
 
 admin.initializeApp();
 
 exports.recordConsent = require('./src/consent/recordConsent').handler;
+// 회원 이메일 인증(이슈 #225): 번호 보내기·확인. 서울 DB에 인증 결과를 남긴다.
+const emailVerification = require('./src/member/emailVerification');
+exports.sendEmailCode = emailVerification.sendEmailCode;
+exports.confirmEmailCode = emailVerification.confirmEmailCode;
 
 const ingestionHmacKeys = defineSecret('INGEST_HMAC_KEYS');
 const isFunctionsEmulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -408,6 +413,8 @@ exports.deleteOwnAccount = functions
       // users/{uid} 문서와 나머지를 여기서 지운다.
       const memberDb = getFirestore(MEMBER_DATABASE);
       await memberDb.recursiveDelete(memberDb.collection('users').doc(uid));
+      // 이메일 인증 결과·대기 중인 번호(이슈 #225)와 사용 기록(이슈 #226)도 지운다. 셋 다 앱이 지울 수 없다.
+      await deleteMemberRecords(memberDb, uid);
 
       // 서울 버킷과 DF-043 전 업로드가 남은 기존 기본 버킷을 모두 지운다. 버킷별 실패는 기록만 하고
       // 인증 계정 삭제까지 이어간다(G-09).

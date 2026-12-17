@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/snack/activity.schema.json",
+  "title": "ActivityEvent",
+  "description": "사용 기록 한 줄(이슈 #226). 서울 DB 최상위 activityEvents/{자동 ID}. 회원 앱이 본인 기록을 덧붙이기만 하고(고치기·지우기 없음), 관리자만 읽는다. 탈퇴하면 deleteOwnAccount가 지운다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["uid", "type", "at", "day", "platform", "appVersion", "sessionId"],
+  "properties": {
+    "uid": { "type": "string", "description": "기록한 회원(로그인 uid와 같아야 한다)" },
+    "type": {
+      "enum": ["login", "session_start", "session_end", "screen_view", "snack_start", "snack_complete", "snack_quit"],
+      "description": "login: 로그인을 마침 / session_start: 앱을 앞으로 가져옴 / session_end: 앱을 뒤로 보냄(seconds = 앞에 있던 시간) / screen_view: 탭이나 내 정보를 엶(screen) / snack_start·snack_complete·snack_quit: 플레이어를 열고 끝까지 하거나 중간에 닫음(targetId, 완료·중단은 seconds = 플레이어에 있던 시간)"
+    },
+    "at": { "description": "서버 시각(serverTimestamp). 규칙이 request.time과 같은지 확인한다" },
+    "day": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "기기의 서울 날짜(YYYY-MM-DD). 날짜별로 묶어 읽는다" },
+    "platform": { "enum": ["ios", "android"] },
+    "appVersion": { "type": "string", "minLength": 1, "maxLength": 32, "description": "예: 2.1.0 (5)" },
+    "sessionId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "앱을 앞으로 가져올 때마다 새로 만드는 ID. 한 번 쓴 동안을 묶는다" },
+    "screen": { "enum": ["home", "library", "analysis", "me"], "description": "screen_view에만" },
+    "targetId": { "type": "string", "maxLength": 64, "description": "스낵: 시간대 스낵이면 시간대(morning·lunch·afternoon), 운동 하나면 운동 ID" },
+    "seconds": { "type": "integer", "minimum": 0, "maximum": 86400, "description": "session_end, snack_complete, snack_quit에만" }
+  }
+}

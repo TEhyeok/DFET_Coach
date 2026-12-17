@@ -104,4 +104,9 @@ final class PlayerCuesTests: XCTestCase {
         XCTAssertEqual(CueSettings.summary(sound: false, voice: false, vibration: false), "모두 끔")
         XCTAssertEqual(CueSettings.summary(sound: true, voice: false, vibration: true), "소리·진동")
     }
+
+    func testEachBeepHasItsOwnVibration() {
+        let haptics = PlayerCues.Beep.allCases.map(\.haptic)
+        XCTAssertEqual(haptics, [.light, .firm, .double, .soft, .success])
+    }
 }

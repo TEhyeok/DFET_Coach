@@ -16,6 +16,23 @@ enum PlayerCues {
         case tick, start, side, rest, done
 
         var fileName: String { "beep-\(rawValue).wav" }
+
+        /// 같은 때 내는 진동(이슈 #238). 화면을 안 봐도 무슨 신호인지 손으로 구분되게 느낌을 나눈다.
+        var haptic: Haptic {
+            switch self {
+            case .start: .firm
+            case .tick: .light
+            case .side: .double
+            case .rest: .soft
+            case .done: .success
+            }
+        }
+    }
+
+    /// 신호마다 다른 진동: 시작은 또렷하게 한 번, 마지막 3초는 가볍게 톡, 반대쪽은 두 번 연달아, 쉬기는 부드럽게 한 번,
+    /// 끝은 성공 느낌으로 길게.
+    enum Haptic: Equatable, Sendable {
+        case firm, light, double, soft, success
     }
 
     /// 한 번에 낼 소리. 음성은 차례로 이어 튼다.

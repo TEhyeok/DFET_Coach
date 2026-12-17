@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 
 /// 플레이어의 신호음과 음성 안내를 낸다(이슈 #236). 무엇을 낼지는 `PlayerCues`가 정한다.
 ///
@@ -40,6 +41,23 @@ final class CueSounds {
             voice.insert(AVPlayerItem(url: url), after: nil)
         }
         voice.play()
+    }
+
+    /// 신호마다 다른 진동(이슈 #238).
+    func vibrate(_ haptic: PlayerCues.Haptic) {
+        switch haptic {
+        case .firm: UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        case .light: UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .soft: UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        case .success: UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .double:
+            let generator = UIImpactFeedbackGenerator(style: .medium)
+            generator.impactOccurred()
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(120))
+                generator.impactOccurred()
+            }
+        }
     }
 
     /// 일시정지·닫기: 나오던 음성을 멈추고 남은 음성을 지운다.

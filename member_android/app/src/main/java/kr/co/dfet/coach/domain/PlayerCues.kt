@@ -18,7 +18,23 @@ object PlayerCues {
         TICK("tick"), START("start"), SIDE("side"), REST("rest"), DONE("done");
 
         val fileName: String get() = "beep-$key.wav"
+
+        /** 같은 때 내는 진동(이슈 #238). 화면을 안 봐도 무슨 신호인지 손으로 구분되게 느낌을 나눈다. */
+        val haptic: Haptic
+            get() = when (this) {
+                START -> Haptic.FIRM
+                TICK -> Haptic.LIGHT
+                SIDE -> Haptic.DOUBLE
+                REST -> Haptic.SOFT
+                DONE -> Haptic.SUCCESS
+            }
     }
+
+    /**
+     * 신호마다 다른 진동: 시작은 또렷하게 한 번, 마지막 3초는 가볍게 톡, 반대쪽은 두 번 연달아, 쉬기는 부드럽게 한 번,
+     * 끝은 성공 느낌으로 길게.
+     */
+    enum class Haptic { FIRM, LIGHT, DOUBLE, SOFT, SUCCESS }
 
     /** 한 번에 낼 소리. 음성은 차례로 이어 튼다. [timed]면 앞 음성이 아직 나오고 있을 때 음성을 틀지 않는다. */
     data class Cue(val beep: Beep? = null, val voice: List<String> = emptyList(), val timed: Boolean = false)

@@ -41,6 +41,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +82,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kr.co.dfet.coach.domain.CardUnlock
 import kr.co.dfet.coach.domain.PlayerCues
 import kr.co.dfet.coach.domain.Routine
@@ -145,29 +147,40 @@ fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onHome: () -> 
     val cueSettings = remember { CuePrefs.load(context) }
     val sounds = remember { CueSounds(context) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
+    // 햅틱: 카운트다운 숫자마다 톡, 멈춤·계속은 딸깍, 저장 실패는 거절. 시작·마지막 3초·반대쪽·쉬기·끝은 신호와 함께
+    // 신호마다 다른 진동을 낸다([PlayerCues.Haptic], 이슈 #238). iOS PlayerView와 같은 자리. 진동을 끄면 모두 내지 않는다.
+    val hapticFeedback = LocalHapticFeedback.current
+    val vibrate: (HapticFeedbackType) -> Unit = { if (cueSettings.vibration) hapticFeedback.performHapticFeedback(it) }
+    val hapticScope = rememberCoroutineScope()
+    val vibrateCue: (PlayerCues.Haptic) -> Unit = { haptic ->
+        when (haptic) {
+            PlayerCues.Haptic.FIRM -> vibrate(HapticFeedbackType.LongPress)
+            PlayerCues.Haptic.LIGHT -> vibrate(HapticFeedbackType.SegmentTick)
+            PlayerCues.Haptic.SOFT -> vibrate(HapticFeedbackType.SegmentFrequentTick)
+            PlayerCues.Haptic.SUCCESS -> vibrate(HapticFeedbackType.Confirm)
+            PlayerCues.Haptic.DOUBLE -> hapticScope.launch {
+                vibrate(HapticFeedbackType.VirtualKey)
+                delay(120)
+                vibrate(HapticFeedbackType.VirtualKey)
+            }
+        }
+    }
     val lastCue = remember { arrayOf(PlayerCues.Snapshot(PlayerCues.Stage.IDLE)) }
     SideEffect {
         val now = state.cueSnapshot
         if (now != lastCue[0]) {
             state.routine?.let { routine ->
-                PlayerCues.cue(lastCue[0], now, routine, state.slot)?.let { sounds.play(it, cueSettings.sound, cueSettings.voice) }
+                PlayerCues.cue(lastCue[0], now, routine, state.slot)?.let { cue ->
+                    sounds.play(cue, cueSettings.sound, cueSettings.voice)
+                    cue.beep?.let { vibrateCue(it.haptic) }
+                }
             }
             lastCue[0] = now
         }
     }
     LaunchedEffect(state.isPaused) { if (state.isPaused) sounds.stop() }
-    // 햅틱: 카운트다운 숫자마다 톡, 시작에 쿵, 동작·쉬는 시간이 끝나기 3초 전부터 초마다 톡, 바뀔 때 쿵,
-    // 멈춤·계속은 딸깍, 다 하면 확인, 저장 실패는 거절. iOS PlayerView와 같은 자리. 진동을 끄면 모두 내지 않는다.
-    val hapticFeedback = LocalHapticFeedback.current
-    val vibrate: (HapticFeedbackType) -> Unit = { if (cueSettings.vibration) hapticFeedback.performHapticFeedback(it) }
     LaunchedEffect(state.countdownNumber) {
         if (state.phase == PlayerPhase.COUNTDOWN) vibrate(HapticFeedbackType.SegmentTick)
-    }
-    LaunchedEffect(state.finalSeconds) {
-        if (state.finalSeconds > 0) vibrate(HapticFeedbackType.SegmentTick)
-    }
-    LaunchedEffect(state.segmentIndex) {
-        if (state.segmentIndex > 0) vibrate(HapticFeedbackType.VirtualKey)
     }
     var wasPaused by remember { mutableStateOf(state.isPaused) }
     LaunchedEffect(state.isPaused) {
@@ -175,13 +188,6 @@ fun PlayerScreen(viewModel: PlayerViewModel, onClose: () -> Unit, onHome: () -> 
             vibrate(if (state.isPaused) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
         }
         wasPaused = state.isPaused
-    }
-    LaunchedEffect(state.phase) {
-        when (state.phase) {
-            PlayerPhase.RUNNING -> vibrate(HapticFeedbackType.VirtualKey)
-            PlayerPhase.DONE -> vibrate(HapticFeedbackType.Confirm)
-            else -> Unit
-        }
     }
     LaunchedEffect(state.saveError != null) {
         if (state.saveError != null) vibrate(HapticFeedbackType.Reject)

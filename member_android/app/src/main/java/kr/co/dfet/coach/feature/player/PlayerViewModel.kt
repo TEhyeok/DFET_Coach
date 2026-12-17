@@ -130,17 +130,6 @@ data class PlayerUiState(
             position = if (phase == PlayerPhase.RUNNING) run.position else null,
         )
 
-    /** 동작이나 쉬는 시간의 마지막 3초(3 → 2 → 1). 그 밖에는 0. 플레이어가 초마다 가볍게 톡 쳐서 다음을 알린다. */
-    val finalSeconds: Int
-        get() {
-            val position = run.position
-            if (phase != PlayerPhase.RUNNING || position == null || position.secondsLeft > 3) return 0
-            return position.secondsLeft
-        }
-
-    /** 지금 몇 번째 구간인지. 구간이 바뀔 때 진동을 준다. */
-    val segmentIndex: Int get() = run.segments.count { it.second <= run.elapsed }
-
     /** 동작 안내 한 줄: 동작 설명을 진행에 맞춰 차례로 보여 준다. 쉬는 중에는 첫 줄(준비 자세). */
     val tip: String?
         get() {

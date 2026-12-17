@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        router.tutorialStore = PrefsTutorialStore(this)
         if (savedInstanceState == null) handle(intent)
         // 남아 있는 로그인을 확인한다(처음 한 번만 실제로 읽는다).
         container.scope.launch { container.session.start() }

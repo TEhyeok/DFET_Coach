@@ -131,3 +131,14 @@ class AppContainer(
         }
     }
 }
+
+/** 기능 안내(이슈 #248)를 본 적 있는지 SharedPreferences에 둔다. 로그아웃해도 지우지 않는다(같은 기기). */
+class PrefsTutorialStore(context: Context) : kr.co.dfet.coach.domain.TutorialStore {
+    private val prefs = context.applicationContext.getSharedPreferences("dfet_tutorial", Context.MODE_PRIVATE)
+    override val done: Boolean get() = prefs.getBoolean(KEY, false)
+    override fun markDone() = prefs.edit().putBoolean(KEY, true).apply()
+
+    private companion object {
+        const val KEY = "v1_done"
+    }
+}

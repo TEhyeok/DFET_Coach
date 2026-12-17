@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.update
 import kr.co.dfet.coach.domain.DeepLink
 import kr.co.dfet.coach.domain.SnackLog
 import kr.co.dfet.coach.domain.SnackSlot
+import kr.co.dfet.coach.domain.InMemoryTutorialStore
+import kr.co.dfet.coach.domain.TutorialStep
+import kr.co.dfet.coach.domain.TutorialStore
 
 /** 아래 탭 3개. 내 정보는 탭 막대 오른쪽 원형 버튼으로 연다. 운동 기록은 라이브러리 보관함과 홈 주간 달력에서 들어간다. */
 enum class AppTab(val route: String, val label: String) {
@@ -28,7 +31,7 @@ data class PlayerRequest(val date: String, val target: Target, val source: Snack
 /**
  * [playerClosed]·[alarmSettingsClosed]는 그 화면이 닫힐 때마다 1씩 오른다. 탭 화면이 보고 다시 불러온다.
  * [meOpen]은 탭 막대 오른쪽 원형 버튼으로 연 내 정보, [recordsDay]는 열어 둔 운동 기록이 처음 고른 날
- * (홈 주간 달력에서 누른 날, 보관함에서 열면 오늘).
+ * (홈 주간 달력에서 누른 날, 보관함에서 열면 오늘). [tutorial]은 보이고 있는 기능 안내 단계(이슈 #248).
  */
 data class RouterState(
     val tab: AppTab = AppTab.TODAY,
@@ -38,6 +41,7 @@ data class RouterState(
     val alarmSettingsClosed: Int = 0,
     val meOpen: Boolean = false,
     val recordsDay: String? = null,
+    val tutorial: TutorialStep? = null,
 )
 
 /** 탭 선택과 플레이어 열기를 한곳에서 다룬다. 알림·딥링크·버튼이 모두 여기로 들어온다. iOS `AppRouter`와 같다. */
@@ -90,6 +94,41 @@ class AppRouter : ViewModel() {
     fun openRecords(day: String) = _state.update { it.copy(recordsDay = day) }
 
     fun closeRecords() = _state.update { it.copy(recordsDay = null) }
+
+    /** 기능 안내를 본 적 있는지 적는 곳. 앱은 시작할 때 SharedPreferences로 바꾼다. */
+    var tutorialStore: TutorialStore = InMemoryTutorialStore()
+
+    /** 처음 들어왔을 때만 안내를 시작한다. 알림으로 스낵을 열며 들어왔으면 이번에는 띄우지 않는다. */
+    fun startTutorialIfNeeded() = _state.update {
+        if (tutorialStore.done || it.tutorial != null || it.player != null) it else it.copy(tutorial = TutorialStep.SNACK)
+    }
+
+    /** 안내에서 비춘 곳을 눌렀다: 탭 단계는 그 탭으로 옮기고 다음 단계로. 스낵 시작·내 정보는 열지 않는다. */
+    fun tutorialTapped() {
+        val step = _state.value.tutorial ?: return
+        val next = step.next
+        if (next == null) tutorialStore.markDone()
+        _state.update {
+            it.copy(
+                tutorial = next,
+                tab = when (step) {
+                    TutorialStep.LIBRARY -> AppTab.LIBRARY
+                    TutorialStep.ANALYSIS -> AppTab.ANALYSIS
+                    TutorialStep.ME -> AppTab.TODAY
+                    else -> it.tab
+                },
+            )
+        }
+    }
+
+    /** 안내를 건너뛴다. 홈으로 돌아가고 다시 뜨지 않는다. */
+    fun skipTutorial() {
+        tutorialStore.markDone()
+        _state.update { it.copy(tutorial = null, tab = AppTab.TODAY) }
+    }
+
+    /** 내 정보의 '사용법 다시 보기': 내 정보를 닫고 홈에서 처음부터. */
+    fun restartTutorial() = _state.update { it.copy(meOpen = false, tab = AppTab.TODAY, tutorial = TutorialStep.SNACK) }
 
     fun openAlarmSettings() = _state.update { it.copy(alarmSettingsOpen = true) }
 

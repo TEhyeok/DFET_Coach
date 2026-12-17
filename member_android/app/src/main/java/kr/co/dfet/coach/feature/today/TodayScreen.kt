@@ -100,6 +100,8 @@ import kr.co.dfet.coach.domain.SnackSlot
 import kr.co.dfet.coach.domain.SnackStats
 import kr.co.dfet.coach.domain.TodayPlanner
 import kr.co.dfet.coach.feature.library.CardBack
+import kr.co.dfet.coach.domain.TutorialStep
+import kr.co.dfet.coach.feature.tutorial.tutorialTarget
 import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.DfPhoto
 import kr.co.dfet.coach.ui.components.LineIcon
@@ -233,7 +235,10 @@ private fun TodayContent(
         }
         when {
             state.states.isNotEmpty() -> SnackCards(state) { slot -> onStart(state.dateKey, slot) }
-            state.loaded -> EmptyCard(onLibrary, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp))
+            state.loaded -> EmptyCard(
+                onLibrary,
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).tutorialTarget(TutorialStep.Target.SNACK_CARDS),
+            )
         }
         if (!state.alarmsOn) AlarmsOffRow(onAlarmSettings, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
     }
@@ -423,7 +428,10 @@ private fun SnackCards(state: TodayUiState, onStart: (SnackSlot) -> Unit) {
             verticalAlignment = Alignment.Top,
         ) { page ->
             val slot = state.states[page]
-            SnackCard(slot, opened = slot.plan.slot in state.openedSlots) { onStart(slot.plan.slot) }
+            // 기능 안내(이슈 #248)는 보고 있는 카드 한 장을 비춘다.
+            Box(Modifier.tutorialTarget(TutorialStep.Target.SNACK_CARDS, active = page == pager.currentPage)) {
+                SnackCard(slot, opened = slot.plan.slot in state.openedSlots) { onStart(slot.plan.slot) }
+            }
         }
         if (state.states.size > 1) PageDots(state.states.size, pager.currentPage)
     }

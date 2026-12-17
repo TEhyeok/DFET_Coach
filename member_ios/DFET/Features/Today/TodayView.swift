@@ -307,6 +307,8 @@ struct TodayView: View {
                                 router.startPlayer(date: model.dateKey, slot: state.plan.slot)
                             }
                             .containerRelativeFrame(.horizontal)
+                            // 기능 안내(이슈 #248)는 보고 있는 카드 한 장을 비춘다.
+                            .tutorialTarget(.snackCards, active: state.plan.slot == (position ?? model.focusedSlot))
                         }
                     }
                     .scrollTargetLayout()
@@ -325,6 +327,7 @@ struct TodayView: View {
         } else if model.loaded {
             emptyCard
                 .padding(.horizontal, 20)
+                .tutorialTarget(.snackCards)
         }
     }
 

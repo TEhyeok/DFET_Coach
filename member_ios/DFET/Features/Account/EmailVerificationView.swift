@@ -45,7 +45,7 @@ struct EmailVerificationForm: View {
 
     private var codeInput: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(model.sentTo ?? "")로 6자리 인증번호를 보냈어요. 10분 안에 넣어 주세요.")
+            Text("\(model.sentTo ?? "")로 6자리 인증번호를 보냈어요. 10분 안에 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.")
                 .font(.subheadline)
                 .foregroundStyle(DFColor.textSecondary)
             TextField("인증번호 6자리", text: $model.code)

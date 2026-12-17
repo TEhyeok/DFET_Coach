@@ -55,7 +55,7 @@ fun EmailVerificationForm(ui: EmailVerificationUi, viewModel: EmailVerificationV
             }
             EmailVerificationUi.Stage.CODE -> {
                 Text(
-                    "${ui.sentTo.orEmpty()}로 6자리 인증번호를 보냈어요. 10분 안에 넣어 주세요.",
+                    "${ui.sentTo.orEmpty()}로 6자리 인증번호를 보냈어요. 10분 안에 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.",
                     fontSize = 14.sp,
                     color = DfColor.TextSecondary,
                 )

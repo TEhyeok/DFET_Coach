@@ -66,7 +66,7 @@ struct MeView: View {
                 }
                 Button { alarmOpen = true } label: { MeRow(icon: "bell", title: "운동 알림", detail: alarmSummary) }
                     .buttonStyle(.plain)
-                Button { router.restartTutorial() } label: { MeRow(icon: "hand.tap", title: "사용법 다시 보기") }
+                Button { router.restartTutorial() } label: { MeRow(icon: "questionmark.circle", title: "사용법 다시 보기") }
                     .buttonStyle(.plain)
                 NavigationLink {
                     ConsentDocumentsView()

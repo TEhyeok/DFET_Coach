@@ -410,13 +410,16 @@ private fun MeButton(initial: String?, dark: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(width = 72.dp, height = 50.dp)
-            .tutorialTarget(TutorialStep.Target.ME_BUTTON)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = "내 정보" },
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(40.dp).background(if (dark) DfColor.NavySoft else DfColor.Navy, CircleShape),
+            modifier = Modifier
+                .size(40.dp)
+                // 기능 안내(이슈 #248)는 원 둘레만 비춘다.
+                .tutorialTarget(TutorialStep.Target.ME_BUTTON)
+                .background(if (dark) DfColor.NavySoft else DfColor.Navy, CircleShape),
         ) {
             if (initial != null) {
                 Text(initial, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)

@@ -69,11 +69,12 @@ struct DFTabBar: View {
                 }
             }
             .frame(width: 40, height: 40)
+            // 기능 안내(이슈 #248)는 원 둘레만 비춘다.
+            .tutorialTarget(.meButton)
             .frame(width: 72, height: 50)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .tutorialTarget(.meButton)
         .accessibilityLabel("내 정보")
     }
 }

@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -79,6 +80,7 @@ import kr.co.dfet.coach.feature.library.CardBack
 import kr.co.dfet.coach.feature.library.DfProgressBar
 import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.DfPhoto
+import kr.co.dfet.coach.ui.components.keepWords
 import kr.co.dfet.coach.ui.components.rememberPhoto
 import kr.co.dfet.coach.ui.theme.DfColor
 
@@ -217,9 +219,9 @@ private fun TutorialBubble(
             .padding(18.dp),
     ) {
         TutorialHeader(step, onSkip)
-        Text(step.title, color = DfColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+        Text(step.title.keepWords(), color = DfColor.Ink, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
         Text(
-            step.body(packs, cards),
+            step.body(packs, cards).keepWords(),
             color = DfColor.Mute,
             fontSize = 14.5.sp,
             fontWeight = FontWeight.Medium,
@@ -312,9 +314,9 @@ private fun CollectionTeaser(
             .padding(18.dp),
     ) {
         TutorialHeader(step, onSkip)
-        Text(step.title, color = DfColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+        Text(step.title.keepWords(), color = DfColor.Ink, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
         Text(
-            step.body(packs, cards),
+            step.body(packs, cards).keepWords(),
             color = DfColor.Mute,
             fontSize = 14.5.sp,
             fontWeight = FontWeight.Medium,
@@ -389,9 +391,9 @@ private fun TeaserCard(exerciseId: String, face: Boolean, modifier: Modifier = M
                     .background(Color.White),
             ) {
                 Box(Modifier.fillMaxWidth().aspectRatio(0.8f).background(DfColor.Navy)) {
-                    // 아주 작게 읽어 늘리면 흐려진다(Modifier.blur가 안 되는 Android 11 이하도 같게).
-                    rememberPhoto(DfPhoto.move(exerciseId), 12)?.let {
-                        Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    // 아주 작게(몇 픽셀) 읽어 늘리면 흐려진다. Android 12 이상은 한 번 더 흐린다(그 아래는 blur가 안 된다).
+                    rememberPhoto(DfPhoto.move(exerciseId), 3)?.let {
+                        Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().blur(10.dp))
                     }
                     Box(Modifier.fillMaxSize().background(DfColor.Navy.copy(alpha = 0.25f)))
                     Box(

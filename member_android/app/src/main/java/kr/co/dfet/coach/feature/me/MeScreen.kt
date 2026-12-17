@@ -256,7 +256,7 @@ private fun MeMainRows(
         detail = emailStatus,
     )
     MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings, detail = alarmSummary)
-    MeRow({ LineIconView(LineIcon.GRID, 20.dp, DfColor.Ink) }, "사용법 다시 보기", onTutorial)
+    MeRow({ Icon(DfIcons.Help, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "사용법 다시 보기", onTutorial)
     MeRow({ Icon(DfIcons.Document, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
     MeRow(
         { Icon(DfIcons.SignOut, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },

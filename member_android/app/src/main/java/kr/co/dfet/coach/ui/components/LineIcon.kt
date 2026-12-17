@@ -38,7 +38,8 @@ fun LineIconView(icon: LineIcon, size: Dp, color: Color, modifier: Modifier = Mo
             LineIcon.HOME -> "M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"
             LineIcon.CHART -> "M5 20V12M12 20V5M19 20v-5"
             LineIcon.BELL -> "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 21h4"
-            LineIcon.FLAG -> "M6 21V4M6 4h11l-2 4 2 4H6"
+            // 체크무늬 깃발(iOS flag.checkered): 깃대 + 깃발 테두리. 칸 채우기는 아래 FLAG_CHECKS.
+            LineIcon.FLAG -> "M5 21V3.5M5 4h14v10H5"
             LineIcon.FLAME -> FLAME_PATH
             LineIcon.GRID, LineIcon.PAUSE -> null
         }?.let { PathParser().parsePathString(it).toPath() }
@@ -50,8 +51,13 @@ fun LineIconView(icon: LineIcon, size: Dp, color: Color, modifier: Modifier = Mo
                 LineIcon.GRID -> listOf(4f to 4f, 13f to 4f, 4f to 13f, 13f to 13f).forEach { (x, y) ->
                     drawRoundRect(color, Offset(x, y), Size(7f, 7f), CornerRadius(2f), style = stroke)
                 }
-                LineIcon.PAUSE -> listOf(5.5f, 13.5f).forEach { x ->
-                    drawRoundRect(color, Offset(x, 5f), Size(5f, 14f), CornerRadius(1.5f), style = Fill)
+                // iOS pause.fill과 같은 굵기: 막대 두 개(폭 6, 높이 17).
+                LineIcon.PAUSE -> listOf(4.5f, 13.5f).forEach { x ->
+                    drawRoundRect(color, Offset(x, 3.5f), Size(6f, 17f), CornerRadius(2f), style = Fill)
+                }
+                LineIcon.FLAG -> path?.let {
+                    drawPath(it, color, style = stroke)
+                    FLAG_CHECKS.forEach { (x, y) -> drawRect(color, Offset(x, y), Size(3.5f, 5f), style = Fill) }
                 }
                 LineIcon.FLAME -> path?.let {
                     // 960 칸을 24 칸으로 줄이고 y를 0~960으로 옮긴다.
@@ -76,3 +82,6 @@ private fun DrawScope.inViewBox(box: Float, block: DrawScope.() -> Unit) {
         scale(factor, factor, pivot = Offset.Zero)
     }) { block() }
 }
+
+/** 체크무늬 깃발의 채운 칸(왼쪽 위 좌표). 14×10 깃발을 4×2 칸으로 나눠 엇갈리게 채운다. */
+private val FLAG_CHECKS = listOf(5f to 4f, 12f to 4f, 8.5f to 9f, 15.5f to 9f)

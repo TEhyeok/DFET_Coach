@@ -1,7 +1,7 @@
 package kr.co.dfet.coach.ui.components
 
 /** 줄바꿈을 막는 보이지 않는 글자(U+2060 WORD JOINER). */
-const val WORD_JOINER = '⁠'
+const val WORD_JOINER = '\u2060'
 
 /** 이 글자 뒤에서는 줄을 바꿔도 된다(가운뎃점·빗금). iOS도 여기서 끊는다. */
 private const val BREAK_AFTER = "·/"

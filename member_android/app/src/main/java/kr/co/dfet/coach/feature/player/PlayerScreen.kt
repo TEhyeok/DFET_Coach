@@ -570,7 +570,7 @@ private fun Controls(
                 Icon(DfIcons.Play, contentDescription = null)
                 Text("계속하기", fontSize = 18.sp, fontWeight = FontWeight.Black)
             } else {
-                LineIconView(LineIcon.PAUSE, 20.dp, DfColor.Ink, Modifier.align(Alignment.CenterVertically))
+                LineIconView(LineIcon.PAUSE, 24.dp, DfColor.Ink, Modifier.align(Alignment.CenterVertically))
                 Text("일시정지", fontSize = 18.sp, fontWeight = FontWeight.Black)
             }
         }

@@ -31,6 +31,32 @@ cp android/app/google-services.json member_android/app/
 - 디버그 빌드는 App Check 디버그 토큰을 Logcat에 찍어요. App Check를 강제하기 전(DF-386)에는 등록하지 않아도 돼요.
 - 카카오·네이버 로그인은 PR 5에서 붙여요.
 
+## 플레이 출시 빌드 (이슈 #230)
+
+플레이에는 **업로드 키**로 서명한 AAB를 올려요. 사용자에게 보낼 때는 플레이가 보관하는 앱 서명 키로 다시 서명해요(Play 앱 서명).
+
+1. 업로드 키를 한 번 만들어요(주인). 키 파일과 비밀번호는 저장소 밖에 두고 따로 백업해요. 잃어버리면 플레이 고객센터에 업로드 키 재설정을 요청해야 해요.
+   ```bash
+   mkdir -p ~/dfet-keys
+   keytool -genkeypair -v -keystore ~/dfet-keys/dfet-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. `member_android/keystore.properties`를 만들어요. 커밋하지 않아요(`.gitignore`에 있어요). 키 저장소가 PKCS12(기본)라 두 비밀번호는 같아요.
+   ```properties
+   storeFile=/Users/<사용자>/dfet-keys/dfet-upload.jks
+   storePassword=<만들 때 정한 비밀번호>
+   keyAlias=upload
+   keyPassword=<같은 비밀번호>
+   ```
+3. `app/google-services.json`을 넣고 빌드해요. 이 파일이 없으면 release는 '앱 설정이 빠져 있어요' 화면만 보여요.
+   ```bash
+   ./gradlew bundleRelease   # → app/build/outputs/bundle/release/app-release.aab
+   ```
+4. 플레이에 새로 올릴 때마다 `app/build.gradle.kts`의 `versionCode`를 올려요. 한 번 올린 번호는 다시 못 써요.
+
+- `keystore.properties`가 없으면 release는 서명 없이 빌드돼요(CI 기본). 플레이는 서명 없는 AAB를 받지 않아요.
+- 첫 업로드 뒤 플레이 콘솔 '앱 무결성 > 앱 서명'에 나오는 앱 서명 키와 업로드 키의 SHA-1·SHA-256을 Firebase의 Android 앱(`kr.co.dfet.coach`)에 추가하고 `google-services.json`을 다시 받아요. 빠지면 플레이에서 받은 앱의 Google 로그인이 실패해요. 업로드 키 값은 `keytool -list -v -keystore ~/dfet-keys/dfet-upload.jks -alias upload`로 봐요.
+- release의 App Check는 Play Integrity예요. 플레이 콘솔 '앱 무결성'에서 Firebase와 같은 Google Cloud 프로젝트를 연결해요. App Check를 강제하기 전(DF-386)에는 연결하지 않아도 앱이 돌아요.
+
 ## 구조
 
 | 패키지 (`kr.co.dfet.coach`) | 내용 |

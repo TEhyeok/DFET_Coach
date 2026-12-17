@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -9,6 +11,15 @@ plugins {
 // 없으면(CI 기본) Firebase 없이 빌드되고, 앱은 디버그에서 미리보기 모드, 릴리스에서 설정 오류 화면을 보여 준다.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+}
+
+// 플레이 업로드 키(이슈 #230): 키 파일과 비밀번호는 커밋하지 않는다. 주인이 member_android/keystore.properties에
+// storeFile·storePassword·keyAlias·keyPassword를 두면 release를 그 키로 서명한다. 없으면(CI 기본) 서명 없는 release.
+val uploadKey: Map<String, String>? = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+    val props = Properties().apply { file.reader().use { load(it) } }
+    listOf("storeFile", "storePassword", "keyAlias", "keyPassword").associateWith {
+        props.getProperty(it) ?: error("member_android/keystore.properties에 $it 값이 없어요")
+    }
 }
 
 android {
@@ -24,10 +35,22 @@ android {
         versionName = "2.0.0"
     }
 
+    signingConfigs {
+        uploadKey?.let { key ->
+            create("release") {
+                storeFile = rootProject.file(key.getValue("storeFile"))
+                storePassword = key.getValue("storePassword")
+                keyAlias = key.getValue("keyAlias")
+                keyPassword = key.getValue("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            if (uploadKey != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

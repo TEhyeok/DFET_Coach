@@ -7,3 +7,5 @@ local.properties
 captures/
 # ADR-019: Firebase 설정 파일은 커밋하지 않는다(README의 Firebase 연결).
 app/google-services.json
+# 이슈 #230: 플레이 업로드 키의 경로·비밀번호(README의 플레이 출시 빌드).
+keystore.properties

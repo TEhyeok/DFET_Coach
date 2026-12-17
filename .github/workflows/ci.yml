@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"  # firebase-tools 16+(아래에서 최신 설치)의 에뮬레이터는 Java 25 이상이 필요하다(#228)
       - run: npm ci --prefix functions
       - run: npm --prefix functions run lint
       - run: npm --prefix functions test

@@ -21,8 +21,14 @@ final class AppRouter {
     var alarmSettingsAfterPlayer = false
     /// 내 정보 시트.
     var meOpen = false
+    /// 처음 들어온 회원 기능 안내(이슈 #248).
+    let tutorial: Tutorial
     /// 완료 화면의 '홈으로'를 누를 때마다 1씩 오른다. 홈·라이브러리가 보고 들어가 있던 화면(운동 기록, 동작 상세)을 닫는다.
     private(set) var homeRequests = 0
+
+    init(tutorial: Tutorial = Tutorial()) {
+        self.tutorial = tutorial
+    }
 
     func open(_ url: URL) {
         guard let link = DeepLink(url: url) else { return }
@@ -48,6 +54,30 @@ final class AppRouter {
     func goHome() {
         selectedTab = .today
         homeRequests += 1
+    }
+
+    /// 안내에서 비춘 곳을 눌렀다: 탭 단계는 그 탭으로 옮기고 다음 단계로. 스낵 시작·내 정보 시트는 열지 않는다.
+    func tutorialTapped() {
+        switch tutorial.step {
+        case .library: selectedTab = .library
+        case .analysis: selectedTab = .analysis
+        case .me: selectedTab = .today
+        case .snack, .collection, nil: break
+        }
+        tutorial.advance()
+    }
+
+    /// 안내를 건너뛴다. 홈으로 돌아간다.
+    func skipTutorial() {
+        selectedTab = .today
+        tutorial.finish()
+    }
+
+    /// 내 정보의 '사용법 다시 보기': 시트를 닫고 홈에서 처음부터.
+    func restartTutorial() {
+        meOpen = false
+        selectedTab = .today
+        tutorial.restart()
     }
 
     /// 플레이어가 닫힌 뒤(`fullScreenCover`의 onDismiss).

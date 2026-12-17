@@ -83,6 +83,8 @@ fun MeScreen(
     onAlarmSettings: () -> Unit,
     onSignOut: () -> Unit,
     onSaveProfile: (MemberProfile, onSaved: () -> Unit) -> Unit,
+    /** '사용법 다시 보기'(이슈 #248): 내 정보를 닫고 홈에서 기능 안내를 처음부터. */
+    onTutorial: () -> Unit,
     onDeleteAccount: () -> Unit,
     onClearMessage: () -> Unit,
     modifier: Modifier = Modifier,
@@ -128,6 +130,7 @@ fun MeScreen(
             onEmail = { page = MePage.EMAIL },
             onAlarmSettings = onAlarmSettings,
             onDocuments = { page = MePage.DOCUMENTS },
+            onTutorial = onTutorial,
             onSignOut = onSignOut,
             onDeleteAccount = onDeleteAccount,
             modifier = modifier,
@@ -146,6 +149,7 @@ private fun MeMain(
     onEmail: () -> Unit,
     onAlarmSettings: () -> Unit,
     onDocuments: () -> Unit,
+    onTutorial: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier,
@@ -163,6 +167,7 @@ private fun MeMain(
                 onEmail,
                 onAlarmSettings,
                 onDocuments,
+                onTutorial,
                 onSignOut = { confirmSignOut = true },
                 onDelete = { confirmDelete = true },
             )
@@ -228,6 +233,7 @@ private fun MeMainRows(
     onEmail: () -> Unit,
     onAlarmSettings: () -> Unit,
     onDocuments: () -> Unit,
+    onTutorial: () -> Unit,
     onSignOut: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -250,6 +256,7 @@ private fun MeMainRows(
         detail = emailStatus,
     )
     MeRow({ LineIconView(LineIcon.BELL, 20.dp, DfColor.Ink) }, "운동 알림", onAlarmSettings, detail = alarmSummary)
+    MeRow({ LineIconView(LineIcon.GRID, 20.dp, DfColor.Ink) }, "사용법 다시 보기", onTutorial)
     MeRow({ Icon(DfIcons.Document, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) }, "약관과 개인정보", onDocuments)
     MeRow(
         { Icon(DfIcons.SignOut, contentDescription = null, tint = DfColor.Ink, modifier = Modifier.size(22.dp)) },

@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,6 +86,12 @@ import kr.co.dfet.coach.feature.today.TodayViewModel
 import kr.co.dfet.coach.ui.components.DfIcons
 import kr.co.dfet.coach.ui.components.LineIcon
 import kr.co.dfet.coach.ui.components.LineIconView
+import kr.co.dfet.coach.domain.Exercise
+import kr.co.dfet.coach.domain.TutorialStep
+import kr.co.dfet.coach.feature.tutorial.ProvideTutorialTargets
+import kr.co.dfet.coach.feature.tutorial.TutorialOverlay
+import kr.co.dfet.coach.feature.tutorial.TutorialTargets
+import kr.co.dfet.coach.feature.tutorial.tutorialTarget
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.SystemBarIcons
 
@@ -244,34 +251,46 @@ private fun MainContent(
     // 이름 첫 글자(한 글자). 이모지처럼 두 칸짜리 글자도 자르지 않는다.
     SystemBarIcons(darkScreen = state.tab == AppTab.ANALYSIS)
     val initial = profile.name.trim().takeIf { it.isNotEmpty() }?.let { it.substring(0, it.offsetByCodePoints(0, 1)) }
-    Scaffold(
-        containerColor = Color.White,
-        // 화면마다 상태 표시줄 영역을 직접 다룬다.
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            if (!detailOpen) {
-                DfTabBar(state.tab, initial, dark = state.tab == AppTab.ANALYSIS, onSelect = router::select, onMe = router::openMe)
+    // 처음 들어온 회원에게 기능 안내를 한 번 보여 준다(이슈 #248). 홈 카드가 자리를 잡은 뒤에 띄운다.
+    val tutorialTargets = remember(user.uid) { TutorialTargets() }
+    LaunchedEffect(user.uid) {
+        delay(800)
+        router.startTutorialIfNeeded()
+    }
+    val catalog by produceState(emptyList<Exercise>(), user.uid) { value = container.snackRepository.exercises() }
+    ProvideTutorialTargets(tutorialTargets) {
+        Scaffold(
+            containerColor = Color.White,
+            // 화면마다 상태 표시줄 영역을 직접 다룬다.
+            contentWindowInsets = WindowInsets(0),
+            bottomBar = {
+                if (!detailOpen) {
+                    DfTabBar(state.tab, initial, dark = state.tab == AppTab.ANALYSIS, onSelect = router::select, onMe = router::openMe)
+                }
+            },
+        ) { padding ->
+            val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+            when (state.tab) {
+                AppTab.TODAY -> TodayScreen(
+                    viewModel = today,
+                    onStart = router::startPlayer,
+                    onAlarmSettings = router::openAlarmSettings,
+                    onDay = router::openRecords,
+                    onLibrary = { router.select(AppTab.LIBRARY) },
+                    modifier = modifier,
+                )
+                AppTab.LIBRARY -> LibraryScreen(
+                    viewModel = library,
+                    onStart = router::startPlayer,
+                    onRecords = router::openRecords,
+                    modifier = modifier,
+                )
+                AppTab.ANALYSIS -> AnalysisScreen(viewModel = analysis, modifier = modifier)
             }
-        },
-    ) { padding ->
-        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        when (state.tab) {
-            AppTab.TODAY -> TodayScreen(
-                viewModel = today,
-                onStart = router::startPlayer,
-                onAlarmSettings = router::openAlarmSettings,
-                onDay = router::openRecords,
-                onLibrary = { router.select(AppTab.LIBRARY) },
-                modifier = modifier,
-            )
-            AppTab.LIBRARY -> LibraryScreen(
-                viewModel = library,
-                onStart = router::startPlayer,
-                onRecords = router::openRecords,
-                modifier = modifier,
-            )
-            AppTab.ANALYSIS -> AnalysisScreen(viewModel = analysis, modifier = modifier)
         }
+    }
+    state.tutorial?.let { step ->
+        TutorialOverlay(step, tutorialTargets, catalog, onTap = router::tutorialTapped, onSkip = router::skipTutorial)
     }
 
     // 내 정보: 탭 위로 아래에서 올라오는 시트(iOS `.sheet`와 같다).
@@ -295,6 +314,7 @@ private fun MainContent(
                 onSaveProfile = { changed, onSaved ->
                     container.scope.launch { if (container.session.updateProfile(changed)) onSaved() }
                 },
+                onTutorial = router::restartTutorial,
                 onDeleteAccount = {
                     container.scope.launch {
                         // 탈퇴하면 로그인 화면으로 바뀐다. 다음에 로그인하는 사람은 홈에서 시작한다.
@@ -360,6 +380,10 @@ private fun DfTabBar(current: AppTab, initial: String?, dark: Boolean, onSelect:
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .tutorialTarget(
+                            if (tab == AppTab.LIBRARY) TutorialStep.Target.LIBRARY_TAB else TutorialStep.Target.ANALYSIS_TAB,
+                            active = tab != AppTab.TODAY,
+                        )
                         .selectable(selected = on, role = Role.Tab) {
                             if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             onSelect(tab)
@@ -386,6 +410,7 @@ private fun MeButton(initial: String?, dark: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(width = 72.dp, height = 50.dp)
+            .tutorialTarget(TutorialStep.Target.ME_BUTTON)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = "내 정보" },
     ) {

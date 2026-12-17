@@ -71,6 +71,16 @@ struct MainTabs: View {
         .preferredColorScheme(router.selectedTab == .analysis ? .dark : .light)
         // 로그인하거나 앱을 다시 열면 알림 예약을 오늘 기준으로 맞춘다.
         .task { await services.alarmSync.resync() }
+        // 처음 들어온 회원에게 기능 안내를 한 번 보여 준다(이슈 #248). 홈 카드가 자리를 잡은 뒤에 띄운다.
+        // 알림으로 스낵을 열며 들어왔으면 이번에는 띄우지 않는다.
+        .task {
+            try? await Task.sleep(for: .milliseconds(800))
+            if router.player == nil { router.tutorial.startIfNeeded() }
+        }
+        .overlay {
+            TutorialOverlay()
+                .animation(.easeOut(duration: 0.25), value: router.tutorial.step)
+        }
         // 사용 기록(이슈 #226): 본 탭과 내 정보.
         .onChange(of: router.selectedTab, initial: true) { _, tab in
             services.activity?.record(ActivityEvent(kind: .screenView, screen: ActivityEvent.Screen(tab)))

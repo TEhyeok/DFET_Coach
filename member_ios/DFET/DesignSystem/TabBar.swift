@@ -46,6 +46,7 @@ struct DFTabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .tutorialTarget(tab == .library ? .libraryTab : .analysisTab, active: tab != .today)
         .accessibilityLabel(title)
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
@@ -72,6 +73,7 @@ struct DFTabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .tutorialTarget(.meButton)
         .accessibilityLabel("내 정보")
     }
 }

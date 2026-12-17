@@ -41,7 +41,8 @@ jobs:
             echo "diff against $base failed; running trainer-app to be safe"
             echo "app=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if printf '%s\n' "$files" | grep -Eq '^(trainer_app/|contracts/|\.github/workflows/trainer-app\.yml)'; then
+          # contracts/snack/ is used only by the member apps (member_ios/, member_android/), not by trainer_app.
+          if printf '%s\n' "$files" | grep -v '^contracts/snack/' | grep -Eq '^(trainer_app/|contracts/|\.github/workflows/trainer-app\.yml)'; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
             echo "app=false" >> "$GITHUB_OUTPUT"

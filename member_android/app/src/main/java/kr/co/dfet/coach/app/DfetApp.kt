@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -303,7 +304,11 @@ private fun MeSheet(onClose: () -> Unit, content: @Composable (close: () -> Unit
         dragHandle = null,
         // 위·아래 여백은 안쪽 화면(MePageFrame)이 다룬다.
         contentWindowInsets = { WindowInsets(0) },
+        // 뒤로 키는 시트가 바로 닫지 않는다: 하위 화면(정보 고치기·약관 문서)에서는 MeScreen이 첫 화면으로 돌리고,
+        // 첫 화면에서만 아래 BackHandler가 시트를 닫는다(나중에 등록된 MeScreen 쪽이 먼저 받는다).
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
+        BackHandler(onBack = close)
         Box(Modifier.consumeWindowInsets(WindowInsets.statusBars)) { content(close) }
     }
 }

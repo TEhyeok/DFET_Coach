@@ -255,8 +255,9 @@ internal fun MePageFrame(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(start = 16.dp)
-                        .shadow(8.dp, DfShape.Pill, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.12f))
+                        .shadow(8.dp, DfShape.Pill, ambientColor = Color.Black.copy(alpha = 0.20f), spotColor = Color.Black.copy(alpha = 0.22f))
                         .background(Color.White, DfShape.Pill)
+                        .clip(DfShape.Pill)
                         .clickable(role = Role.Button, onClick = onBack)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                 )

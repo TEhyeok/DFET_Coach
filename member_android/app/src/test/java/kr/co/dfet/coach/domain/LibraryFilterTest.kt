@@ -26,8 +26,8 @@ class ExerciseCatalogTest {
     @Test
     fun levelTextFollowsTheLevelNumber() {
         val squat = Fixtures.exercises.first { it.id == "chair-squat" }
-        assertEquals("손으로 짚고", squat.levelText(1))
-        assertEquals("3초 동안 천천히 앉기", squat.levelText(3))
+        assertEquals("팔짱 끼고 살짝 닿기", squat.levelText(1))
+        assertEquals("닿기 직전에 멈췄다 일어나기", squat.levelText(3))
         assertNull(squat.levelText(4))
         assertNull(squat.levelText(null))
     }
@@ -49,7 +49,7 @@ class LibraryFilterTest {
     fun emptyFilterKeepsEverything() = assertEquals(all.size, ids(LibraryFilter()).size)
 
     @Test
-    fun queryMatchesTitle() = assertEquals(listOf("squat"), ids(LibraryFilter(query = " 스쿼트 ")))
+    fun queryMatchesTitle() = assertEquals(listOf("chair-squat", "squat"), ids(LibraryFilter(query = " 스쿼트 ")))
 
     @Test
     fun bodyPart() =

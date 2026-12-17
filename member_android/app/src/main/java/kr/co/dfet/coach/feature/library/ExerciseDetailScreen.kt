@@ -100,7 +100,7 @@ fun ExerciseDetailScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 40.dp),
         ) {
-            Figure(exercise)
+            Figure(exercise, level)
             TitleBlock(exercise, isFavorite, onFavoriteChange, Modifier.padding(top = 20.dp))
             if (favoriteSaveFailed) {
                 Text(
@@ -126,10 +126,10 @@ fun ExerciseDetailScreen(
     }
 }
 
-/** 영상이 있으면 영상(16:9, 소리 없이 되풀이), 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게). */
+/** 고른 단계의 영상이 있으면 영상(16:9, 소리 없이 되풀이), 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게). */
 @Composable
-private fun Figure(exercise: Exercise) {
-    val video = rememberMoveVideo(exercise)
+private fun Figure(exercise: Exercise, level: Int?) {
+    val video = rememberMoveVideo(exercise, level)
     if (video != null) {
         ExerciseVideo(video, Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(DfShape.Hero))
         return

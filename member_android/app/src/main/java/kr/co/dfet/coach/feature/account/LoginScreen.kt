@@ -58,8 +58,9 @@ import kr.co.dfet.coach.ui.theme.DfetTheme
 
 /**
  * 회원 #1 로그인. 로딩 화면 무대([LaunchStage]: 1번 로고와 스포츠 사진 타일)를 그대로 깔고,
- * 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 Google·Apple 로그인 버튼이 나타난다.
- * 두 버튼은 각 회사의 공식 버튼 모양을 따른다. 카카오·네이버는 CHJ가 일단 빼라고 해서(2026-12-16) 넣지 않았다. iOS `LoginView`와 같다.
+ * 로고가 위쪽 빈 곳으로 올라가면서 아래에서 짙은 바탕 위에 글과 Google 로그인 버튼이 나타난다. 버튼은 Google 공식 모양을 따른다.
+ * Apple 로그인은 Android에서 웹 로그인이라 Firebase에 진짜 서비스 ID가 있어야 해서 버튼을 숨겼다(이슈 #254, 로그인·탈퇴 코드는
+ * `FirebaseAuthService`에 남아 있다). 카카오·네이버는 CHJ가 일단 빼라고 해서(2026-12-16) 넣지 않았다. iOS `LoginView`는 Google·Apple 두 버튼이다.
  */
 @Composable
 fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
@@ -100,11 +101,7 @@ fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Text("알림이 오면 자리에서 2~3분만 움직여요.", fontSize = 15.sp, color = DfColor.OnNavyMuted)
                 Spacer(Modifier.height(36.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val ready = !ui.working
-                    GoogleButton(enabled = ready) { onSignIn(SignInRequest.GOOGLE) }
-                    AppleButton(enabled = ready) { onSignIn(SignInRequest.APPLE) }
-                }
+                GoogleButton(enabled = !ui.working) { onSignIn(SignInRequest.GOOGLE) }
                 val message = ui.message
                 val notice = ui.notice
                 if (message != null) {
@@ -125,7 +122,7 @@ fun LoginScreen(ui: SessionUi, onSignIn: (SignInRequest) -> Unit) {
     }
 }
 
-/** 로그인 버튼 높이. Apple 버튼 글자는 높이의 43%(Apple 시스템 버튼과 같은 비율), Google 버튼은 기본 높이 40을 1.2배로 키웠다. iOS와 같다. */
+/** 로그인 버튼 높이. Google 버튼은 기본 높이 40을 1.2배로 키웠다. iOS와 같다. */
 private val ButtonHeight = 48.dp
 
 /**
@@ -135,7 +132,7 @@ private val ButtonHeight = 48.dp
  */
 @Composable
 private fun GoogleButton(enabled: Boolean, onClick: () -> Unit) {
-    // 글자는 버튼 높이에 맞춘 크기라 글자 크기 설정을 따라 커지지 않는다(Apple 버튼과 같게).
+    // 글자는 버튼 높이에 맞춘 크기라 글자 크기 설정을 따라 커지지 않는다(iOS의 Apple 버튼과 같게).
     val textSize = with(LocalDensity.current) { (ButtonHeight * 0.35f).toSp() }
     Row(
         horizontalArrangement = Arrangement.Center,
@@ -151,35 +148,6 @@ private fun GoogleButton(enabled: Boolean, onClick: () -> Unit) {
         Image(painterResource(R.drawable.google_g_logo), contentDescription = null, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
         Text("Google 계정으로 계속하기", fontSize = textSize, fontWeight = FontWeight.Medium, color = Color(0xFF1F1F1F))
-    }
-}
-
-/**
- * Apple 공식 로그인 버튼(흰색, 알약 모양)과 같게: 흰 바탕에 검은 Apple 로고와 "Apple로 계속하기".
- * 로고는 Apple Design Resources의 왼쪽 정렬 Medium 파일(`apple_logo_left_medium_black`, 높이 44에 로고와 양옆 여백 포함)을
- * 버튼 높이에 맞춰 그대로 쓰고, 글자는 버튼 높이의 43%다. iOS는 Apple 시스템 버튼을 쓴다.
- */
-@Composable
-private fun AppleButton(enabled: Boolean, onClick: () -> Unit) {
-    val textSize = with(LocalDensity.current) { (ButtonHeight * 0.43f).toSp() }
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ButtonHeight)
-            .clip(CircleShape)
-            .background(Color.White)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-    ) {
-        Image(
-            painterResource(R.drawable.apple_logo_left_medium_black),
-            contentDescription = null,
-            modifier = Modifier.size(width = ButtonHeight * (31f / 44f), height = ButtonHeight),
-        )
-        Text("Apple로 계속하기", fontSize = textSize, fontWeight = FontWeight.Medium, color = Color.Black)
-        // 로고 파일 왼쪽 여백(44 중 7.75)만큼 오른쪽에도 두어 로고와 글자 묶음이 가운데에 오게 한다.
-        Spacer(Modifier.width(ButtonHeight * (7.75f / 44f)))
     }
 }
 

@@ -27,7 +27,7 @@ cp android/app/google-services.json member_android/app/
 
 - 파일이 있을 때만 google-services 플러그인이 켜져요(`app/build.gradle.kts`). 파일을 넣은 뒤 Gradle 동기화를 다시 해요.
 - Google 로그인은 빌드하는 컴퓨터의 디버그 키 SHA-1이 Firebase의 Android 앱(`kr.co.dfet.coach`)에 등록돼 있어야 해요. 맥과 Windows에서 같이 개발하면 둘 다 등록해요. SHA-1은 `./gradlew signingReport`로 봐요.
-- Apple 로그인은 Android에서 웹 로그인 창으로 열려요. Firebase 콘솔의 Apple 제공업체에 서비스 ID·팀 ID·키가 들어 있어야 해요.
+- Android 로그인 화면에는 Apple 버튼이 없어요(이슈 #254). Android의 Apple 로그인은 웹 로그인 창이라 Firebase 콘솔의 Apple 제공업체에 진짜 서비스 ID가 있어야 하는데, 지금 그 칸에는 iOS 탈퇴(Apple 토큰 철회)에 쓰는 번들 ID가 들어 있어요. 서비스 ID를 따로 만들면 `LoginScreen.kt`에 버튼만 되살리면 돼요(로그인·탈퇴 코드는 `FirebaseAuthService`에 남아 있어요).
 - 디버그 빌드는 App Check 디버그 토큰을 Logcat에 찍어요. App Check를 강제하기 전(DF-386)에는 등록하지 않아도 돼요.
 - 카카오·네이버 로그인은 PR 5에서 붙여요.
 

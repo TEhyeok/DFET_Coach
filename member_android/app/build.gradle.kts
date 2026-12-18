@@ -31,7 +31,7 @@ android {
         applicationId = "kr.co.dfet.coach"
         minSdk = 26
         targetSdk = 36
-        versionCode = 200
+        versionCode = 201
         versionName = "2.0.0"
     }
 

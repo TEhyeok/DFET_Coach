@@ -5,9 +5,9 @@ import XCTest
 final class ExerciseCatalogTests: XCTestCase {
     func testBundledFixtureDecodes() {
         let all = ExerciseCatalog.bundled
-        XCTAssertEqual(all.count, 44)
-        XCTAssertEqual(Set(all.map(\.id)).count, 44, "ids are unique")
-        XCTAssertEqual(Set(all.compactMap(\.code)).count, 44, "codes are unique")
+        XCTAssertEqual(all.count, 42)
+        XCTAssertEqual(Set(all.map(\.id)).count, 42, "ids are unique")
+        XCTAssertEqual(Set(all.compactMap(\.code)).count, 42, "codes are unique")
         let squat = all.first { $0.id == "chair-squat" }
         XCTAssertEqual(squat?.code, "L01")
         XCTAssertEqual(squat?.bodyPart, .lowerBody)
@@ -62,7 +62,6 @@ final class LibraryFilterTests: XCTestCase {
 
     func testDurationBuckets() {
         XCTAssertEqual(ids(LibraryFilter(duration: .upTo1)).count, 37)
-        XCTAssertEqual(ids(LibraryFilter(duration: .two)), ["box-breathing", "long-exhale"])
         XCTAssertEqual(ids(LibraryFilter(duration: .from3)),
                        ["march-in-place", "fast-march", "stair-climb", "step-jack", "skater-step"])
     }

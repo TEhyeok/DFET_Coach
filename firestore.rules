@@ -162,12 +162,13 @@ service cloud.firestore {
       // 본인 / 관리자 / 담당 트레이너만 읽기 가능
       allow read: if isOwner(userId) || isAdmin() || isAssignedTrainer(userId);
       // 역할·승인·구독 필드는 클라이언트가 스스로 승격할 수 없도록 고정한다.
+      // 플래그가 없는 문서도 받는다(기존 앱의 가입 문서에는 isAdmin·isTrainer가 없다). 없는 필드를 바로 읽으면 평가 오류로 거부된다.
       allow create: if isOwner(userId) &&
         request.resource.data.role in ['user', 'member'] &&
-        request.resource.data.isAdmin != true &&
-        request.resource.data.isTrainer != true &&
-        request.resource.data.isApproved != true &&
-        request.resource.data.isPremium != true;
+        request.resource.data.get('isAdmin', false) != true &&
+        request.resource.data.get('isTrainer', false) != true &&
+        request.resource.data.get('isApproved', false) != true &&
+        request.resource.data.get('isPremium', false) != true;
       allow update: if isAdmin() || (
         isOwner(userId) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([

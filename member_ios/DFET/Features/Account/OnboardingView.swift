@@ -168,6 +168,8 @@ struct OnboardingView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+        // 이미 인증해 둔 계정(관리자가 미리 만든 심사용 계정 포함)은 번호 없이 바로 시작할 수 있다.
+        .task { await verification.loadCurrent() }
     }
 
     /// 마지막 단계는 동아대 메일을 인증해야 끝난다(앱의 인증 화면 `SchoolAccessGate`와 같다).

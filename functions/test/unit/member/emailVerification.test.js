@@ -73,17 +73,17 @@ async function rejectsWith(promise, code, message) {
 }
 
 test('classifyEmail: 학번 아이디는 학생, 그 밖의 동아대 메일은 교직원, 다른 도메인은 일반', () => {
-  assert.deepEqual(v.classifyEmail('2312345@donga.ac.kr'), {domain: 'donga.ac.kr', affiliation: 'student'});
-  assert.deepEqual(v.classifyEmail('hong.gildong@donga.ac.kr'), {domain: 'donga.ac.kr', affiliation: 'staff'});
-  assert.deepEqual(v.classifyEmail('2312345a@donga.ac.kr'), {domain: 'donga.ac.kr', affiliation: 'staff'});
+  assert.deepEqual(v.classifyEmail('2312345@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'student'});
+  assert.deepEqual(v.classifyEmail('hong.gildong@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'staff'});
+  assert.deepEqual(v.classifyEmail('2312345a@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'staff'});
   assert.deepEqual(v.classifyEmail('2312345@example.test'), {domain: 'example.test', affiliation: 'general'});
   // 하위 도메인은 학교 메일로 보지 않는다.
-  assert.equal(v.classifyEmail('staff@mail.donga.ac.kr').affiliation, 'general');
+  assert.equal(v.classifyEmail('staff@mail.dau.ac.kr').affiliation, 'general');
 });
 
 test('normalizeEmail: 소문자·앞뒤 공백 정리, 모양이 틀리면 invalid-argument', () => {
-  assert.equal(v.normalizeEmail('  Hong@Donga.AC.kr '), 'hong@donga.ac.kr');
-  for (const bad of [undefined, '', 'no-at', 'a@b', 'a b@donga.ac.kr', '<a@donga.ac.kr>', `${'a'.repeat(250)}@x.kr`]) {
+  assert.equal(v.normalizeEmail('  Hong@Dau.AC.kr '), 'hong@dau.ac.kr');
+  for (const bad of [undefined, '', 'no-at', 'a@b', 'a b@dau.ac.kr', '<a@dau.ac.kr>', `${'a'.repeat(250)}@x.kr`]) {
     assert.throws(() => v.normalizeEmail(bad), (e) => e.code === 'invalid-argument', String(bad));
   }
 });
@@ -95,16 +95,16 @@ test('seoulDay는 서울 날짜로 센다', () => {
 
 test('로그인하지 않으면 두 함수 모두 unauthenticated', async () => {
   const {deps} = harness();
-  await rejectsWith(v.sendCore(deps, {}, {email: 'a@donga.ac.kr'}), 'unauthenticated');
+  await rejectsWith(v.sendCore(deps, {}, {email: 'a@dau.ac.kr'}), 'unauthenticated');
   await rejectsWith(v.confirmCore(deps, {}, {code: '123456'}), 'unauthenticated');
 });
 
 test('번호를 보내고 맞히면 인증 문서가 생기고 번호 문서는 지워진다', async () => {
   const {state, db, deps} = harness();
-  const sent = await v.sendCore(deps, ctx, {email: 'Hong.Gildong@donga.ac.kr'});
+  const sent = await v.sendCore(deps, ctx, {email: 'Hong.Gildong@dau.ac.kr'});
   assert.deepEqual(sent, {ok: true, expiresInSeconds: 600});
   assert.equal(state.sent.length, 1);
-  assert.equal(state.sent[0].to, 'hong.gildong@donga.ac.kr');
+  assert.equal(state.sent[0].to, 'hong.gildong@dau.ac.kr');
   assert.match(state.sent[0].subject, /123456/);
   const pending = db.docs.get(`emailCodes/${UID}`);
   assert.equal(pending.codeHash, v.hashCode(UID, '123456'));
@@ -112,10 +112,10 @@ test('번호를 보내고 맞히면 인증 문서가 생기고 번호 문서는 
 
   state.now += 5 * 60 * 1000;
   const confirmed = await v.confirmCore(deps, ctx, {code: ' 123456 '});
-  assert.deepEqual(confirmed, {ok: true, email: 'hong.gildong@donga.ac.kr', affiliation: 'staff'});
+  assert.deepEqual(confirmed, {ok: true, email: 'hong.gildong@dau.ac.kr', affiliation: 'staff'});
   const verification = db.docs.get(`memberVerifications/${UID}`);
   assert.equal(verification.affiliation, 'staff');
-  assert.equal(verification.domain, 'donga.ac.kr');
+  assert.equal(verification.domain, 'dau.ac.kr');
   assert.equal(verification.schemaVersion, 1);
   assert.ok(verification.verifiedAt instanceof Timestamp);
   assert.equal(db.docs.has(`emailCodes/${UID}`), false);
@@ -123,7 +123,7 @@ test('번호를 보내고 맞히면 인증 문서가 생기고 번호 문서는 
 
 test('학번 메일은 학생으로 인증된다', async () => {
   const {deps, db} = harness();
-  await v.sendCore(deps, ctx, {email: '2312345@donga.ac.kr'});
+  await v.sendCore(deps, ctx, {email: '2312345@dau.ac.kr'});
   await v.confirmCore(deps, ctx, {code: '123456'});
   assert.equal(db.docs.get(`memberVerifications/${UID}`).affiliation, 'student');
 });
@@ -159,7 +159,7 @@ test('새 번호를 받으면 앞 번호는 쓸 수 없다', async () => {
 
 test('틀린 번호 5번이면 새 번호를 받아야 하고, 10분이 지나면 만료된다', async () => {
   const {state, db, deps} = harness();
-  await v.sendCore(deps, ctx, {email: 'a@donga.ac.kr'});
+  await v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'});
   for (let i = 1; i <= v.MAX_ATTEMPTS; i += 1) {
     await assert.rejects(v.confirmCore(deps, ctx, {code: '000000'}), (e) =>
       e.message === 'emailCode.wrong' && e.details.violations[0].attemptsLeft === v.MAX_ATTEMPTS - i);
@@ -168,7 +168,7 @@ test('틀린 번호 5번이면 새 번호를 받아야 하고, 10분이 지나�
   assert.equal(db.docs.has(`memberVerifications/${UID}`), false);
 
   state.now += v.RESEND_INTERVAL_MS;
-  await v.sendCore(deps, ctx, {email: 'a@donga.ac.kr'});
+  await v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'});
   state.now += v.CODE_TTL_MS;
   await rejectsWith(v.confirmCore(deps, ctx, {code: '123456'}), 'failed-precondition', 'emailCode.expired');
 });
@@ -187,9 +187,9 @@ test('메일을 못 보내면 failed-precondition(주소·번호는 오류에 �
   const original = console.error;
   console.error = () => {};
   try {
-    await assert.rejects(v.sendCore(deps, ctx, {email: 'a@donga.ac.kr'}), (e) =>
+    await assert.rejects(v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'}), (e) =>
       e.code === 'failed-precondition' && e.message === 'emailCode.sendFailed' &&
-      !JSON.stringify(e.details).includes('donga'));
+      !JSON.stringify(e.details).includes('dau.ac.kr'));
   } finally {
     console.error = original;
   }
@@ -206,8 +206,8 @@ test('두 함수는 v2 callable로 서울에 등록되고, 보내기만 SMTP 비
 
 test('탈퇴 정리: 인증·번호 문서와 그 회원의 사용 기록만 지운다', async () => {
   const db = new FakeDb();
-  db.docs.set(`memberVerifications/${UID}`, {email: 'a@donga.ac.kr'});
-  db.docs.set(`emailCodes/${UID}`, {email: 'a@donga.ac.kr'});
+  db.docs.set(`memberVerifications/${UID}`, {email: 'a@dau.ac.kr'});
+  db.docs.set(`emailCodes/${UID}`, {email: 'a@dau.ac.kr'});
   for (let i = 0; i < 450; i += 1) db.docs.set(`activityEvents/e${i}`, {uid: UID, type: 'screen_view'});
   db.docs.set('activityEvents/other', {uid: 'synthMember0002', type: 'login'});
   db.docs.set('memberVerifications/synthMember0002', {email: 'b@example.test'});

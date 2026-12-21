@@ -87,7 +87,7 @@ struct OnboardingView: View {
 
     private var birthYearStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            title("태어난 해를 골라 주세요", detail: "고르지 않아도 돼요.", optional: true)
+            title("태어난 해를 선택해 주세요", detail: "선택하지 않아도 돼요.", optional: true)
             Picker("출생 연도", selection: $model.birthYear) {
                 Text("고르지 않음").tag(Int?.none)
                 ForEach(model.birthYears, id: \.self) { year in
@@ -102,7 +102,7 @@ struct OnboardingView: View {
 
     private var affiliationStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            title("소속을 골라 주세요", detail: "고르지 않아도 돼요. 다시 누르면 선택이 풀려요.", optional: true)
+            title("소속을 선택해 주세요", detail: "선택하지 않아도 돼요. 다시 누르면 선택이 풀려요.", optional: true)
             ForEach(Affiliation.allCases) { option in
                 let selected = model.affiliation == option
                 Button {

@@ -3,7 +3,7 @@ import Foundation
 /// 이메일 인증 결과(이슈 #225). 서울 DB `memberVerifications/{uid}`, 서버 함수만 쓴다.
 /// 형식은 `contracts/snack/verification.schema.json`. Android `EmailVerification`과 같다.
 struct EmailVerification: Equatable, Sendable {
-    /// 소속 판정은 서버(`classifyEmail`)가 한다: 학번@donga.ac.kr은 학생, 그 밖의 donga.ac.kr은 교직원, 다른 메일은 일반.
+    /// 소속 판정은 서버(`classifyEmail`)가 한다: 학번@dau.ac.kr은 학생, 그 밖의 dau.ac.kr은 교직원, 다른 메일은 일반.
     enum Affiliation: String, Sendable {
         case student, staff, general
 
@@ -18,7 +18,7 @@ struct EmailVerification: Equatable, Sendable {
         /// 미리보기·테스트용. 서버 `classifyEmail`과 같은 규칙.
         static func classify(_ email: String) -> Affiliation {
             let parts = email.split(separator: "@", omittingEmptySubsequences: false)
-            guard parts.count == 2, parts[1] == "donga.ac.kr" else { return .general }
+            guard parts.count == 2, parts[1] == "dau.ac.kr" else { return .general }
             return !parts[0].isEmpty && parts[0].allSatisfy(\.isASCIIDigit) ? .student : .staff
         }
     }

@@ -16,7 +16,7 @@ const {member1, member2} = h.IDS;
 const events = JSON.parse(fs.readFileSync(
   path.join(__dirname, '../../../contracts/snack/fixtures/activity.json'), 'utf8'));
 const verification = {
-  email: 'synth.staff@donga.ac.kr', domain: 'donga.ac.kr', affiliation: 'staff',
+  email: 'synth.staff@dau.ac.kr', domain: 'dau.ac.kr', affiliation: 'staff',
   verifiedAt: Timestamp.fromMillis(Date.UTC(2027, 2, 2)), schemaVersion: 1,
 };
 let env;
@@ -35,8 +35,8 @@ beforeEach(async () => {
   await env.clearFirestore();
   await h.seed(env, {
     [`memberVerifications/${member1}`]: verification,
-    [`memberVerifications/${member2}`]: {...verification, email: '2312345@donga.ac.kr', affiliation: 'student'},
-    [`emailCodes/${member1}`]: {email: 'synth.staff@donga.ac.kr', codeHash: 'x', attempts: 0},
+    [`memberVerifications/${member2}`]: {...verification, email: '2312345@dau.ac.kr', affiliation: 'student'},
+    [`emailCodes/${member1}`]: {email: 'synth.staff@dau.ac.kr', codeHash: 'x', attempts: 0},
     'activityEvents/seeded': {...events[0], at: Timestamp.now()},
   });
 });

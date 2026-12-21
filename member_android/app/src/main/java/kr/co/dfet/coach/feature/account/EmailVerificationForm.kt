@@ -33,7 +33,7 @@ import kr.co.dfet.coach.ui.theme.DfShape
 
 /** 이메일 인증 화면 위의 안내. iOS `EmailVerificationCopy`와 같다. */
 const val EMAIL_VERIFICATION_DETAIL =
-    "동아대학교 메일(donga.ac.kr)로 인증하면 학생·교직원 인증이 돼요. 학번 메일은 학생, 그 밖의 동아대 메일은 교직원이에요. 다른 메일로도 인증할 수 있어요."
+    "동아대학교 메일(dau.ac.kr)로 인증하면 학생·교직원 인증이 돼요. 학번 메일은 학생, 그 밖의 동아대 메일은 교직원이에요. 다른 메일로도 인증할 수 있어요."
 
 /**
  * 이메일 인증 입력부(이슈 #225). 가입 마지막 단계와 내 정보 > 이메일 인증이 같이 쓴다. iOS `EmailVerificationForm`과 같다.

@@ -5,22 +5,22 @@ import XCTest
 @MainActor
 final class EmailVerificationTests: XCTestCase {
     func testAffiliationRuleMatchesTheServer() {
-        XCTAssertEqual(EmailVerification.Affiliation.classify("2312345@donga.ac.kr"), .student)
-        XCTAssertEqual(EmailVerification.Affiliation.classify("hong.gildong@donga.ac.kr"), .staff)
-        XCTAssertEqual(EmailVerification.Affiliation.classify("2312345a@donga.ac.kr"), .staff)
-        XCTAssertEqual(EmailVerification.Affiliation.classify("staff@mail.donga.ac.kr"), .general)
+        XCTAssertEqual(EmailVerification.Affiliation.classify("2312345@dau.ac.kr"), .student)
+        XCTAssertEqual(EmailVerification.Affiliation.classify("hong.gildong@dau.ac.kr"), .staff)
+        XCTAssertEqual(EmailVerification.Affiliation.classify("2312345a@dau.ac.kr"), .staff)
+        XCTAssertEqual(EmailVerification.Affiliation.classify("staff@mail.dau.ac.kr"), .general)
         XCTAssertEqual(EmailVerification.Affiliation.classify("2312345@example.test"), .general)
     }
 
     func testStatusText() {
-        XCTAssertEqual(EmailVerification(email: "a@donga.ac.kr", affiliation: .staff).status, "교직원 인증됨")
-        XCTAssertEqual(EmailVerification(email: "1@donga.ac.kr", affiliation: .student).status, "학생 인증됨")
+        XCTAssertEqual(EmailVerification(email: "a@dau.ac.kr", affiliation: .staff).status, "교직원 인증됨")
+        XCTAssertEqual(EmailVerification(email: "1@dau.ac.kr", affiliation: .student).status, "학생 인증됨")
         XCTAssertEqual(EmailVerification(email: "a@example.test", affiliation: .general).status, "이메일 인증됨")
     }
 
     func testEmailAndCodeShapes() {
-        XCTAssertEqual(EmailRules.normalized("  Hong@Donga.AC.kr "), "hong@donga.ac.kr")
-        for bad in ["", "no-at", "a@b", "a b@donga.ac.kr", "<a@donga.ac.kr>"] {
+        XCTAssertEqual(EmailRules.normalized("  Hong@Dau.AC.kr "), "hong@dau.ac.kr")
+        for bad in ["", "no-at", "a@b", "a b@dau.ac.kr", "<a@dau.ac.kr>"] {
             XCTAssertNil(EmailRules.normalized(bad), bad)
         }
         XCTAssertTrue(EmailRules.isCode("012345"))
@@ -37,9 +37,9 @@ final class EmailVerificationTests: XCTestCase {
     }
 
     func testVerificationFieldsFromTheServerDocument() {
-        let fields: [String: Any] = ["email": "a@donga.ac.kr", "domain": "donga.ac.kr", "affiliation": "staff", "schemaVersion": 1]
-        XCTAssertEqual(EmailVerification(fields: fields), EmailVerification(email: "a@donga.ac.kr", affiliation: .staff))
-        XCTAssertNil(EmailVerification(fields: ["email": "a@donga.ac.kr", "affiliation": "boss"]))
+        let fields: [String: Any] = ["email": "a@dau.ac.kr", "domain": "dau.ac.kr", "affiliation": "staff", "schemaVersion": 1]
+        XCTAssertEqual(EmailVerification(fields: fields), EmailVerification(email: "a@dau.ac.kr", affiliation: .staff))
+        XCTAssertNil(EmailVerification(fields: ["email": "a@dau.ac.kr", "affiliation": "boss"]))
     }
 
     func testSendThenConfirmVerifies() async {
@@ -49,7 +49,7 @@ final class EmailVerificationTests: XCTestCase {
         XCTAssertTrue(model.canSend)
         await model.send()
         XCTAssertEqual(model.stage, .code)
-        XCTAssertEqual(model.sentTo, "2312345@donga.ac.kr")
+        XCTAssertEqual(model.sentTo, "2312345@dau.ac.kr")
         model.code = "12a34567"
         XCTAssertEqual(model.code, "123456", "숫자만 6자리까지")
         await model.confirm()
@@ -57,7 +57,7 @@ final class EmailVerificationTests: XCTestCase {
         XCTAssertNil(model.verified)
         model.code = PreviewEmailVerifier.code
         await model.confirm()
-        XCTAssertEqual(model.verified, EmailVerification(email: "2312345@donga.ac.kr", affiliation: .student))
+        XCTAssertEqual(model.verified, EmailVerification(email: "2312345@dau.ac.kr", affiliation: .student))
         XCTAssertTrue(model.justVerified)
         XCTAssertEqual(model.stage, .email)
         XCTAssertNil(model.message)
@@ -66,7 +66,7 @@ final class EmailVerificationTests: XCTestCase {
     func testServerErrorsShowTheirMessage() async {
         let verifier = PreviewEmailVerifier()
         let model = EmailVerificationModel(verifier: verifier)
-        model.email = "a@donga.ac.kr"
+        model.email = "a@dau.ac.kr"
         await verifier.failNext(.dailyLimit)
         await model.send()
         XCTAssertEqual(model.stage, .email)
@@ -74,7 +74,7 @@ final class EmailVerificationTests: XCTestCase {
     }
 
     func testLoadsTheEarlierVerification() async {
-        let earlier = EmailVerification(email: "a@donga.ac.kr", affiliation: .staff)
+        let earlier = EmailVerification(email: "a@dau.ac.kr", affiliation: .staff)
         let model = EmailVerificationModel(verifier: PreviewEmailVerifier(verification: earlier))
         await model.loadCurrent()
         XCTAssertEqual(model.verified, earlier)

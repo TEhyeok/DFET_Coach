@@ -12,7 +12,7 @@
     "domain": { "type": "string", "description": "@ 뒤" },
     "affiliation": {
       "enum": ["student", "staff", "general"],
-      "description": "@donga.ac.kr이고 아이디가 숫자만이면 student(동아대 학생 메일은 학번@donga.ac.kr), 그 밖의 @donga.ac.kr은 staff, 다른 도메인은 general. 판정은 functions/src/member/emailVerification.js의 classifyEmail 한 곳"
+      "description": "@dau.ac.kr이고 아이디가 숫자만이면 student(동아대 학생 메일은 학번@dau.ac.kr), 그 밖의 @dau.ac.kr은 staff, 다른 도메인은 general. 판정은 functions/src/member/emailVerification.js의 classifyEmail 한 곳"
     },
     "verifiedAt": { "description": "인증한 서버 시각" }
   }

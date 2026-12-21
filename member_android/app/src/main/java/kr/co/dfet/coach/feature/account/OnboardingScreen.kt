@@ -216,7 +216,7 @@ private fun NameStep(name: String, onChange: (String) -> Unit, onDone: () -> Uni
 private fun BirthYearStep(selected: Int?, onSelect: (Int?) -> Unit) {
     val years = remember { OnboardingRules.birthYears(DayKey.of(Instant.now()).take(4).toInt()) }
     Column {
-        StepTitle("태어난 해를 골라 주세요", "고르지 않아도 돼요.", optional = true)
+        StepTitle("태어난 해를 선택해 주세요", "선택하지 않아도 돼요.", optional = true)
         LazyColumn(
             Modifier.fillMaxWidth().background(DfColor.Surface, DfShape.Card).border(1.dp, DfColor.Border, DfShape.Card),
         ) {
@@ -229,7 +229,7 @@ private fun BirthYearStep(selected: Int?, onSelect: (Int?) -> Unit) {
 @Composable
 private fun AffiliationStep(selected: Affiliation?, onSelect: (Affiliation?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        StepTitle("소속을 골라 주세요", "고르지 않아도 돼요. 다시 누르면 선택이 풀려요.", optional = true)
+        StepTitle("소속을 선택해 주세요", "선택하지 않아도 돼요. 다시 누르면 선택이 풀려요.", optional = true)
         Affiliation.entries.forEach { option ->
             val on = selected == option
             Row(

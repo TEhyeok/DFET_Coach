@@ -35,24 +35,24 @@ class EmailVerificationTest {
     @Test
     fun affiliationRuleMatchesTheServer() {
         val classify = { email: String -> EmailVerification.Affiliation.classify(email) }
-        assertEquals(EmailVerification.Affiliation.STUDENT, classify("2312345@donga.ac.kr"))
-        assertEquals(EmailVerification.Affiliation.STAFF, classify("hong.gildong@donga.ac.kr"))
-        assertEquals(EmailVerification.Affiliation.STAFF, classify("2312345a@donga.ac.kr"))
-        assertEquals(EmailVerification.Affiliation.GENERAL, classify("staff@mail.donga.ac.kr"))
+        assertEquals(EmailVerification.Affiliation.STUDENT, classify("2312345@dau.ac.kr"))
+        assertEquals(EmailVerification.Affiliation.STAFF, classify("hong.gildong@dau.ac.kr"))
+        assertEquals(EmailVerification.Affiliation.STAFF, classify("2312345a@dau.ac.kr"))
+        assertEquals(EmailVerification.Affiliation.GENERAL, classify("staff@mail.dau.ac.kr"))
         assertEquals(EmailVerification.Affiliation.GENERAL, classify("2312345@example.test"))
     }
 
     @Test
     fun statusText() {
-        assertEquals("교직원 인증됨", EmailVerification("a@donga.ac.kr", EmailVerification.Affiliation.STAFF).status)
-        assertEquals("학생 인증됨", EmailVerification("1@donga.ac.kr", EmailVerification.Affiliation.STUDENT).status)
+        assertEquals("교직원 인증됨", EmailVerification("a@dau.ac.kr", EmailVerification.Affiliation.STAFF).status)
+        assertEquals("학생 인증됨", EmailVerification("1@dau.ac.kr", EmailVerification.Affiliation.STUDENT).status)
         assertEquals("이메일 인증됨", EmailVerification("a@example.test", EmailVerification.Affiliation.GENERAL).status)
     }
 
     @Test
     fun emailAndCodeShapes() {
-        assertEquals("hong@donga.ac.kr", EmailRules.normalized("  Hong@Donga.AC.kr "))
-        listOf("", "no-at", "a@b", "a b@donga.ac.kr", "<a@donga.ac.kr>").forEach { assertNull(it, EmailRules.normalized(it)) }
+        assertEquals("hong@dau.ac.kr", EmailRules.normalized("  Hong@Dau.AC.kr "))
+        listOf("", "no-at", "a@b", "a b@dau.ac.kr", "<a@dau.ac.kr>").forEach { assertNull(it, EmailRules.normalized(it)) }
         assertTrue(EmailRules.isCode("012345"))
         assertFalse(EmailRules.isCode("12345"))
         assertFalse(EmailRules.isCode("12345a"))
@@ -69,9 +69,9 @@ class EmailVerificationTest {
 
     @Test
     fun verificationFromTheServerDocument() {
-        val fields = mapOf("email" to "a@donga.ac.kr", "domain" to "donga.ac.kr", "affiliation" to "staff", "schemaVersion" to 1)
-        assertEquals(EmailVerification("a@donga.ac.kr", EmailVerification.Affiliation.STAFF), EmailVerification.fromFields(fields))
-        assertNull(EmailVerification.fromFields(mapOf("email" to "a@donga.ac.kr", "affiliation" to "boss")))
+        val fields = mapOf("email" to "a@dau.ac.kr", "domain" to "dau.ac.kr", "affiliation" to "staff", "schemaVersion" to 1)
+        assertEquals(EmailVerification("a@dau.ac.kr", EmailVerification.Affiliation.STAFF), EmailVerification.fromFields(fields))
+        assertNull(EmailVerification.fromFields(mapOf("email" to "a@dau.ac.kr", "affiliation" to "boss")))
     }
 
     @Test
@@ -82,7 +82,7 @@ class EmailVerificationTest {
         assertTrue(vm.state.value.canSend)
         vm.sendNow()
         assertEquals(EmailVerificationUi.Stage.CODE, vm.state.value.stage)
-        assertEquals("2312345@donga.ac.kr", vm.state.value.sentTo)
+        assertEquals("2312345@dau.ac.kr", vm.state.value.sentTo)
         vm.setCode("12a34567")
         assertEquals("123456", vm.state.value.code)
         vm.confirmNow()
@@ -90,7 +90,7 @@ class EmailVerificationTest {
         assertNull(vm.state.value.verified)
         vm.setCode(PreviewEmailVerifier.CODE)
         vm.confirmNow()
-        assertEquals(EmailVerification("2312345@donga.ac.kr", EmailVerification.Affiliation.STUDENT), vm.state.value.verified)
+        assertEquals(EmailVerification("2312345@dau.ac.kr", EmailVerification.Affiliation.STUDENT), vm.state.value.verified)
         assertTrue(vm.state.value.justVerified)
         assertEquals(EmailVerificationUi.Stage.EMAIL, vm.state.value.stage)
         assertNull(vm.state.value.message)
@@ -101,7 +101,7 @@ class EmailVerificationTest {
         val verifier = PreviewEmailVerifier()
         verifier.failNext = EmailVerificationException(EmailVerificationException.Reason.DAILY_LIMIT)
         val vm = EmailVerificationViewModel(verifier)
-        vm.setEmail("a@donga.ac.kr")
+        vm.setEmail("a@dau.ac.kr")
         vm.sendNow()
         assertEquals(EmailVerificationUi.Stage.EMAIL, vm.state.value.stage)
         assertEquals(EmailVerificationException(EmailVerificationException.Reason.DAILY_LIMIT).text, vm.state.value.message)
@@ -109,7 +109,7 @@ class EmailVerificationTest {
 
     @Test
     fun loadsTheEarlierVerification() = runTest {
-        val earlier = EmailVerification("a@donga.ac.kr", EmailVerification.Affiliation.STAFF)
+        val earlier = EmailVerification("a@dau.ac.kr", EmailVerification.Affiliation.STAFF)
         val vm = EmailVerificationViewModel(PreviewEmailVerifier(earlier))
         vm.loadCurrent()
         assertEquals(earlier, vm.state.value.verified)

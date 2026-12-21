@@ -5,7 +5,7 @@ package kr.co.dfet.coach.domain
  * 형식은 `contracts/snack/verification.schema.json`. iOS `EmailVerification`과 같다.
  */
 data class EmailVerification(val email: String, val affiliation: Affiliation) {
-    /** 소속 판정은 서버(`classifyEmail`)가 한다: 학번@donga.ac.kr은 학생, 그 밖의 donga.ac.kr은 교직원, 다른 메일은 일반. */
+    /** 소속 판정은 서버(`classifyEmail`)가 한다: 학번@dau.ac.kr은 학생, 그 밖의 dau.ac.kr은 교직원, 다른 메일은 일반. */
     enum class Affiliation(val key: String, val label: String) {
         STUDENT("student", "학생"),
         STAFF("staff", "교직원"),
@@ -17,7 +17,7 @@ data class EmailVerification(val email: String, val affiliation: Affiliation) {
             /** 미리보기·테스트용. 서버 `classifyEmail`과 같은 규칙. */
             fun classify(email: String): Affiliation {
                 val parts = email.split("@")
-                if (parts.size != 2 || parts[1] != "donga.ac.kr") return GENERAL
+                if (parts.size != 2 || parts[1] != "dau.ac.kr") return GENERAL
                 return if (parts[0].isNotEmpty() && parts[0].all { it in '0'..'9' }) STUDENT else STAFF
             }
         }

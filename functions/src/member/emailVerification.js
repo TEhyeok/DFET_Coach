@@ -3,9 +3,10 @@
 // 회원 이메일 인증(이슈 #225). 앱이 이메일을 보내면 6자리 번호를 메일로 보내고, 번호를 맞히면
 // 서울 DB `memberVerifications/{uid}`에 인증한 주소와 소속을 남긴다. 그 문서는 서버만 쓴다(firestore.rules).
 //
-// 소속 판정(소유자 카드, 2026-12-17): 동아대 학생 메일은 `학번@donga.ac.kr`로 만든다.
-// - @donga.ac.kr이고 아이디가 숫자만 → student
-// - 그 밖의 @donga.ac.kr → staff
+// 소속 판정(소유자 카드, 2026-12-17): 동아대 학생 메일은 `학번@dau.ac.kr`로 만든다.
+// 2026-12-21: 학교 메일 도메인을 donga.ac.kr에서 dau.ac.kr로 바꿨다(소유자 요청). 이미 인증된 문서는 그대로 둔다.
+// - @dau.ac.kr이고 아이디가 숫자만 → student
+// - 그 밖의 @dau.ac.kr → staff
 // - 다른 도메인 → general
 // 주소를 그대로 남기므로 규칙이 바뀌면 다시 나눌 수 있다. 판정은 이 파일의 classifyEmail 한 곳에만 둔다.
 //
@@ -20,7 +21,7 @@ const {fail, ok} = require('../shared/errors');
 const {MEMBER_DATABASE} = require('../shared/memberDatabase');
 const {callableV2} = require('../shared/region');
 
-const SCHOOL_DOMAIN = 'donga.ac.kr';
+const SCHOOL_DOMAIN = 'dau.ac.kr';
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_INTERVAL_MS = 60 * 1000;
 const DAILY_SEND_LIMIT = 5;

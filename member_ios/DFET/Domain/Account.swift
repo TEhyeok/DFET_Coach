@@ -87,8 +87,8 @@ enum Affiliation: String, Codable, Sendable, CaseIterable, Identifiable {
 
 /// 동의한 문서 버전. `contracts/snack/fixtures/consent.json`의 버전과 같아야 한다(테스트가 확인한다).
 enum ConsentVersion {
-    static let terms = "draft-4"
-    static let privacy = "draft-4"
+    static let terms = "draft-5"
+    static let privacy = "draft-5"
     static let optionalInfo = "draft-2"
 }
 

@@ -46,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -252,6 +253,8 @@ private fun AffiliationStep(selected: Affiliation?, onSelect: (Affiliation?) -> 
 /** 동아대 메일 인증. 인증해야 시작할 수 있다(소유자, 2026-12-21). 동아대 구성원 확인이라 로그인 이메일과는 따로 받는다. */
 @Composable
 private fun EmailStep(ui: EmailVerificationUi, verification: EmailVerificationViewModel) {
+    // 이미 인증해 둔 계정(관리자가 미리 만든 심사용 계정 포함)은 번호 없이 바로 시작할 수 있다.
+    LaunchedEffect(Unit) { verification.loadCurrent() }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         StepTitle("동아대 메일로 인증해 주세요", EMAIL_VERIFICATION_DETAIL)
         EmailVerificationForm(ui, verification)

@@ -139,7 +139,7 @@
 - 사용 대상(소유자, 2026-12-21): 동아대 메일(`@dau.ac.kr`)을 인증한 사람만 앱을 써요. 학생·교직원은 나누지 않아요. `sendEmailCode`는 다른 도메인에 번호를 보내지 않고 `emailCode.notSchool`로 거절해요. `mail.dau.ac.kr` 같은 하위 도메인과 예전 도메인 `donga.ac.kr`도 학교 메일로 보지 않아요.
 - `affiliation`: 새로 인증하면 `school`이에요. 2026-12-17~21에 만든 `student`·`staff` 문서도 앱은 학교 메일 인증으로 읽어요. `general`(다른 메일)은 이제 만들지 않고, 있어도 앱을 쓸 수 없어요.
 - 가입 마지막 단계에서 인증해야 시작할 수 있어요. 이미 가입한 회원도 인증이 없으면 홈 대신 인증 화면이 먼저 나와요(로그아웃·회원 탈퇴는 그 화면에서도 돼요). 미리보기 데이터 빌드는 막지 않아요.
-- 앱 심사용 계정: 심사자는 동아대 메일이 없어요. 심사용 계정으로 한 번 로그인해 가입 정보까지 마친 뒤, Firebase 콘솔 서울 DB(`seoul`)에 `memberVerifications/{그 계정 uid}` 문서를 `email`(그 계정 주소), `domain`, `affiliation: "school"`, `verifiedAt`(타임스탬프), `schemaVersion: 1`로 만들어 두면 들어갈 수 있어요.
+- 앱 심사용 계정: 심사자는 동아대 메일이 없어요. 심사용 계정으로 한 번 로그인해(uid가 생겨요) Firebase 콘솔 서울 DB(`seoul`)에 `memberVerifications/{그 계정 uid}` 문서를 `email`(그 계정 주소), `domain`, `affiliation: "school"`, `verifiedAt`(타임스탬프), `schemaVersion: 1`로 만들어요. 가입 마지막 단계는 열릴 때 기존 인증을 읽으므로 그다음 '시작하기'가 바로 켜져요. 소유자가 자기 @dau.ac.kr 메일로 그 계정을 인증해도 돼요(한 주소를 여러 계정이 인증할 수 있어요).
 - 메일은 SMTP로 보내요. 보내는 계정 주소는 비밀 `MAIL_SMTP_URL`(`smtps://아이디:앱비밀번호@smtp.gmail.com:465` 꼴)에 넣어요.
 
 사용 기록(이슈 #226)

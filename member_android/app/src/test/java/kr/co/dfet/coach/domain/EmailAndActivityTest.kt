@@ -78,7 +78,7 @@ class EmailVerificationTest {
     fun sendThenConfirmVerifies() = runTest {
         val vm = EmailVerificationViewModel(PreviewEmailVerifier())
         assertFalse(vm.state.value.canSend)
-        vm.setEmail(" 2312345@Donga.ac.kr")
+        vm.setEmail(" 2312345@Dau.ac.kr")
         assertTrue(vm.state.value.canSend)
         vm.sendNow()
         assertEquals(EmailVerificationUi.Stage.CODE, vm.state.value.stage)

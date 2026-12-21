@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,12 +58,18 @@ fun PhotoFit(name: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** assets의 사진을 백그라운드에서 읽는다. 없으면 null. 로딩 화면 실루엣도 이것으로 읽는다. */
+/**
+ * assets의 사진을 백그라운드에서 읽는다. 없으면 null. 로딩 화면 실루엣도 이것으로 읽는다.
+ * 이름이나 크기가 바뀌면 상태를 새로 만든다. `produceState`는 키가 바뀌어도 값을 처음 값으로 되돌리지 않아,
+ * 플레이어 '다음' 줄에 앞 동작 사진이 남았다(이슈 #260).
+ */
 @Composable
 internal fun rememberPhoto(name: String, maxSidePx: Int): ImageBitmap? {
     val context = LocalContext.current.applicationContext
-    val photo by produceState(PhotoCache.get(name, maxSidePx), name, maxSidePx) {
-        if (value == null) value = withContext(Dispatchers.IO) { PhotoCache.load(context, name, maxSidePx) }
+    val photo by key(name, maxSidePx) {
+        produceState(PhotoCache.get(name, maxSidePx)) {
+            if (value == null) value = withContext(Dispatchers.IO) { PhotoCache.load(context, name, maxSidePx) }
+        }
     }
     return photo
 }

@@ -45,7 +45,7 @@ final class EmailVerificationTests: XCTestCase {
     func testSendThenConfirmVerifies() async {
         let model = EmailVerificationModel(verifier: PreviewEmailVerifier())
         XCTAssertFalse(model.canSend)
-        model.email = " 2312345@Donga.ac.kr"
+        model.email = " 2312345@Dau.ac.kr"
         XCTAssertTrue(model.canSend)
         await model.send()
         XCTAssertEqual(model.stage, .code)

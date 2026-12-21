@@ -312,7 +312,7 @@ private fun StartCard(move: Routine.Move, onStartNow: () -> Unit) {
                 fontWeight = FontWeight.Medium,
             )
             Text(
-                move.exercise.steps.firstOrNull() ?: move.exercise.title,
+                (move.exercise.steps.firstOrNull() ?: move.exercise.title).keepWords(),
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -435,7 +435,7 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
                     Text(level, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            state.tip?.let { Text(it, color = DfColor.OnNavyMuted, fontSize = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            state.tip?.let { Text(it.keepWords(), color = DfColor.OnNavyMuted, fontSize = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         }
         state.run.position?.let { position ->
             TimerRing(

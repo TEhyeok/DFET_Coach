@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → 앱.
+/// 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → (동아대 메일 인증) → 앱.
 /// 앱을 열면 로딩 화면을 `LaunchView.minimumDuration`만큼은 보여 주고 흐리게 넘긴다(로그인 화면으로는 바로 넘긴다).
 struct RootView: View {
     let services: AppServices
@@ -35,10 +35,17 @@ struct RootView: View {
             LoginView(usesSystemAppleButton: services.mode == .live)
         case let .onboarding(user):
             OnboardingView(model: OnboardingModel(suggestedName: user.displayName),
-                           verification: EmailVerificationModel(verifier: services.emailVerifier))
+                           verification: EmailVerificationModel(verifier: services.emailVerifier),
+                           requiresSchoolEmail: services.mode == .live)
                 .id(user.uid)
-        case .ready:
-            MainTabs(services: services)
+        case let .ready(user, _):
+            // 동아대 메일을 인증한 회원만 앱을 쓴다(2026-12-21). 미리보기 데이터 빌드는 막지 않는다.
+            if services.mode == .live {
+                SchoolAccessGate(verifier: services.emailVerifier) { MainTabs(services: services) }
+                    .id(user.uid)
+            } else {
+                MainTabs(services: services)
+            }
         case .offline:
             OfflineView()
         case .misconfigured:

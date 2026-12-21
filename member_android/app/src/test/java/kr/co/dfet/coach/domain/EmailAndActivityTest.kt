@@ -33,20 +33,26 @@ class EmailVerificationTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun affiliationRuleMatchesTheServer() {
+    fun schoolRuleMatchesTheServer() {
         val classify = { email: String -> EmailVerification.Affiliation.classify(email) }
-        assertEquals(EmailVerification.Affiliation.STUDENT, classify("2312345@dau.ac.kr"))
-        assertEquals(EmailVerification.Affiliation.STAFF, classify("hong.gildong@dau.ac.kr"))
-        assertEquals(EmailVerification.Affiliation.STAFF, classify("2312345a@dau.ac.kr"))
+        assertEquals(EmailVerification.Affiliation.SCHOOL, classify("2312345@dau.ac.kr"))
+        assertEquals(EmailVerification.Affiliation.SCHOOL, classify("hong.gildong@dau.ac.kr"))
         assertEquals(EmailVerification.Affiliation.GENERAL, classify("staff@mail.dau.ac.kr"))
+        assertEquals(EmailVerification.Affiliation.GENERAL, classify("staff@donga.ac.kr"))
         assertEquals(EmailVerification.Affiliation.GENERAL, classify("2312345@example.test"))
     }
 
     @Test
-    fun statusText() {
-        assertEquals("교직원 인증됨", EmailVerification("a@dau.ac.kr", EmailVerification.Affiliation.STAFF).status)
-        assertEquals("학생 인증됨", EmailVerification("1@dau.ac.kr", EmailVerification.Affiliation.STUDENT).status)
-        assertEquals("이메일 인증됨", EmailVerification("a@example.test", EmailVerification.Affiliation.GENERAL).status)
+    fun onlySchoolVerificationsGrantAccess() {
+        // 12-17 규칙으로 만든 예전 문서(student·staff)도 학교 메일 인증이다.
+        listOf(EmailVerification.Affiliation.SCHOOL, EmailVerification.Affiliation.STUDENT, EmailVerification.Affiliation.STAFF).forEach {
+            val verification = EmailVerification("a@dau.ac.kr", it)
+            assertTrue(verification.grantsAccess)
+            assertEquals("동아대 메일 인증됨", verification.status)
+        }
+        val other = EmailVerification("a@example.test", EmailVerification.Affiliation.GENERAL)
+        assertFalse(other.grantsAccess)
+        assertEquals("이메일 인증됨", other.status)
     }
 
     @Test
@@ -61,6 +67,7 @@ class EmailVerificationTest {
     @Test
     fun serverMessageKeys() {
         assertEquals(EmailVerificationException.Reason.TOO_SOON, EmailVerificationException.fromMessageKey("emailCode.tooSoon")?.reason)
+        assertEquals(EmailVerificationException.Reason.NOT_SCHOOL, EmailVerificationException.fromMessageKey("emailCode.notSchool")?.reason)
         val wrong = EmailVerificationException.fromMessageKey("emailCode.wrong", 2)
         assertEquals(EmailVerificationException.Reason.WRONG_CODE, wrong?.reason)
         assertEquals("인증번호가 맞지 않아요. 2번 더 넣을 수 있어요.", wrong?.text)
@@ -90,10 +97,21 @@ class EmailVerificationTest {
         assertNull(vm.state.value.verified)
         vm.setCode(PreviewEmailVerifier.CODE)
         vm.confirmNow()
-        assertEquals(EmailVerification("2312345@dau.ac.kr", EmailVerification.Affiliation.STUDENT), vm.state.value.verified)
+        assertEquals(EmailVerification("2312345@dau.ac.kr", EmailVerification.Affiliation.SCHOOL), vm.state.value.verified)
         assertTrue(vm.state.value.justVerified)
         assertEquals(EmailVerificationUi.Stage.EMAIL, vm.state.value.stage)
         assertNull(vm.state.value.message)
+    }
+
+    @Test
+    fun otherDomainsAreRefusedBeforeSending() = runTest {
+        val verifier = PreviewEmailVerifier()
+        val vm = EmailVerificationViewModel(verifier)
+        vm.setEmail("someone@gmail.com")
+        vm.sendNow()
+        assertEquals(EmailVerificationUi.Stage.EMAIL, vm.state.value.stage)
+        assertEquals(EmailVerificationException(EmailVerificationException.Reason.NOT_SCHOOL).text, vm.state.value.message)
+        assertTrue(verifier.sent.isEmpty())
     }
 
     @Test
@@ -117,7 +135,7 @@ class EmailVerificationTest {
     }
 
     @Test
-    fun onboardingEndsWithTheSkippableEmailStep() {
+    fun onboardingEndsWithTheEmailStep() {
         val atConsent = OnboardingDraft.start("테스트 회원").copy(agreedTerms = true, agreedPrivacy = true).next().next().next()
         assertEquals(OnboardingDraft.Step.CONSENT, atConsent.step)
         assertFalse(atConsent.isLastStep)

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 회원 #2 기본 정보. 한 화면에 질문 하나씩 다섯 단계: 이름 → 출생 연도(선택) → 소속(선택) → 동의 → 이메일 인증(건너뛸 수 있음, 이슈 #225).
+/// 회원 #2 기본 정보. 한 화면에 질문 하나씩 다섯 단계: 이름 → 출생 연도(선택) → 소속(선택) → 동의 → 동아대 메일 인증(이슈 #225, 12-21부터 필수).
 /// Android `OnboardingDraft`와 같다.
 @MainActor
 @Observable
@@ -60,7 +60,7 @@ final class OnboardingModel {
         step = previous
     }
 
-    /// 마지막 단계(이메일 인증, 건너뛰어도 된다)에서 낼 가입 정보. 이름이나 필수 동의가 빠졌으면 nil.
+    /// 마지막 단계(동아대 메일 인증)에서 낼 가입 정보. 이름이나 필수 동의가 빠졌으면 nil.
     /// 출생 연도·소속은 선택 동의를 했을 때만 넣는다.
     var profile: MemberProfile? {
         guard let name = OnboardingRules.normalizedName(name), agreedTerms, agreedPrivacy else { return nil }

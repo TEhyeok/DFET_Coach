@@ -16,7 +16,7 @@ const {member1, member2} = h.IDS;
 const events = JSON.parse(fs.readFileSync(
   path.join(__dirname, '../../../contracts/snack/fixtures/activity.json'), 'utf8'));
 const verification = {
-  email: 'synth.staff@dau.ac.kr', domain: 'dau.ac.kr', affiliation: 'staff',
+  email: 'synth.staff@dau.ac.kr', domain: 'dau.ac.kr', affiliation: 'school',
   verifiedAt: Timestamp.fromMillis(Date.UTC(2027, 2, 2)), schemaVersion: 1,
 };
 let env;

@@ -71,6 +71,9 @@ class EmailVerificationViewModel(private val verifier: EmailVerifier) : ViewMode
     suspend fun sendNow() {
         val normalized = EmailRules.normalized(_state.value.email)
             ?: return _state.update { it.copy(message = EmailVerificationException(EmailVerificationException.Reason.INVALID_EMAIL).text) }
+        if (!EmailVerification.Affiliation.classify(normalized).isSchool) {
+            return _state.update { it.copy(message = EmailVerificationException(EmailVerificationException.Reason.NOT_SCHOOL).text) }
+        }
         if (_state.value.working) return
         _state.update { it.copy(working = true, message = null) }
         try {

@@ -3,32 +3,30 @@ import Foundation
 /// 이메일 인증 결과(이슈 #225). 서울 DB `memberVerifications/{uid}`, 서버 함수만 쓴다.
 /// 형식은 `contracts/snack/verification.schema.json`. Android `EmailVerification`과 같다.
 struct EmailVerification: Equatable, Sendable {
-    /// 소속 판정은 서버(`classifyEmail`)가 한다: 학번@dau.ac.kr은 학생, 그 밖의 dau.ac.kr은 교직원, 다른 메일은 일반.
+    /// 판정은 서버(`classifyEmail`)가 한다: 동아대 메일(@dau.ac.kr)은 school, 다른 메일은 general.
+    /// student·staff는 12-17 규칙으로 만든 예전 문서다. 앱은 학교 메일 인증으로 읽는다(학생·교직원을 나누지 않는다, 12-21).
     enum Affiliation: String, Sendable {
-        case student, staff, general
+        case school, student, staff, general
 
-        var label: String {
-            switch self {
-            case .student: "학생"
-            case .staff: "교직원"
-            case .general: "일반"
-            }
-        }
+        /// 동아대 메일로 인증했는지. 이것이 참이어야 앱을 쓸 수 있다.
+        var isSchool: Bool { self != .general }
 
         /// 미리보기·테스트용. 서버 `classifyEmail`과 같은 규칙.
         static func classify(_ email: String) -> Affiliation {
             let parts = email.split(separator: "@", omittingEmptySubsequences: false)
-            guard parts.count == 2, parts[1] == "dau.ac.kr" else { return .general }
-            return !parts[0].isEmpty && parts[0].allSatisfy(\.isASCIIDigit) ? .student : .staff
+            return parts.count == 2 && parts[1] == EmailRules.schoolDomain ? .school : .general
         }
     }
 
     let email: String
     let affiliation: Affiliation
 
-    /// 내 정보 줄 오른쪽: "교직원 인증됨", "이메일 인증됨".
+    /// 앱을 쓸 수 있는 인증(동아대 메일)인지.
+    var grantsAccess: Bool { affiliation.isSchool }
+
+    /// 내 정보 줄 오른쪽.
     var status: String {
-        affiliation == .general ? "이메일 인증됨" : "\(affiliation.label) 인증됨"
+        grantsAccess ? "동아대 메일 인증됨" : "이메일 인증됨"
     }
 
     init(email: String, affiliation: Affiliation) {
@@ -44,7 +42,7 @@ struct EmailVerification: Equatable, Sendable {
 }
 
 enum EmailVerificationError: Error, Equatable {
-    case invalidEmail, tooSoon, dailyLimit, sendFailed, missing, expired, tooManyAttempts, network
+    case invalidEmail, notSchool, tooSoon, dailyLimit, sendFailed, missing, expired, tooManyAttempts, network
     /// 틀린 번호. 남은 횟수를 알면 함께.
     case wrongCode(attemptsLeft: Int?)
 
@@ -52,6 +50,7 @@ enum EmailVerificationError: Error, Equatable {
     init?(messageKey: String, attemptsLeft: Int? = nil) {
         switch messageKey {
         case "email.invalid": self = .invalidEmail
+        case "emailCode.notSchool": self = .notSchool
         case "emailCode.tooSoon": self = .tooSoon
         case "emailCode.dailyLimit": self = .dailyLimit
         case "emailCode.sendFailed": self = .sendFailed
@@ -66,6 +65,7 @@ enum EmailVerificationError: Error, Equatable {
     var message: String {
         switch self {
         case .invalidEmail: "이메일 주소를 다시 확인해 주세요."
+        case .notSchool: "동아대학교 메일(@\(EmailRules.schoolDomain))만 인증할 수 있어요."
         case .tooSoon: "인증번호는 1분에 한 번 보낼 수 있어요. 잠시 뒤에 다시 해 주세요."
         case .dailyLimit: "오늘은 인증번호를 더 보낼 수 없어요. 내일 다시 해 주세요."
         case .sendFailed: "메일을 보내지 못했어요. 주소를 확인하고 다시 해 주세요."
@@ -82,6 +82,8 @@ enum EmailVerificationError: Error, Equatable {
 /// 이메일 주소 모양과 인증번호 모양. 서버도 같은 규칙으로 다시 본다.
 enum EmailRules {
     static let codeLength = 6
+    /// 앱을 쓸 수 있는 메일 도메인(소유자, 2026-12-21). 서버 `SCHOOL_DOMAIN`과 같다.
+    static let schoolDomain = "dau.ac.kr"
 
     /// 앞뒤 공백을 빼고 소문자로. 모양이 틀리면 nil.
     static func normalized(_ raw: String) -> String? {
@@ -124,6 +126,7 @@ actor PreviewEmailVerifier: EmailVerifier {
     func sendCode(to email: String) async throws {
         if let failure { self.failure = nil; throw failure }
         guard let email = EmailRules.normalized(email) else { throw EmailVerificationError.invalidEmail }
+        guard EmailVerification.Affiliation.classify(email).isSchool else { throw EmailVerificationError.notSchool }
         pending = email
         sent.append(email)
     }

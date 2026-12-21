@@ -5,6 +5,8 @@ struct OnboardingView: View {
     @State var model: OnboardingModel
     /// 마지막 단계의 이메일 인증(이슈 #225).
     @State var verification: EmailVerificationModel
+    /// 동아대 메일을 인증해야 시작할 수 있는지(실제 서버 빌드). 미리보기 데이터 빌드는 막지 않는다.
+    var requiresSchoolEmail = false
     @Environment(SessionModel.self) private var session
     @FocusState private var nameFocused: Bool
     @State private var forward = true
@@ -156,23 +158,21 @@ struct OnboardingView: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
-    /// 이메일 인증. Apple 로그인 직후 이메일을 꼭 받으면 앱 심사에서 거절될 수 있어 건너뛸 수 있다. 내 정보에서 나중에 해도 된다.
+    /// 동아대 메일 인증. 인증해야 시작할 수 있다(소유자, 2026-12-21). 동아대 구성원 확인이라 로그인 이메일과는 따로 받는다.
     private var emailStep: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                title("이메일을 인증해 주세요", detail: EmailVerificationCopy.detail, optional: true)
+                title("동아대 메일로 인증해 주세요", detail: EmailVerificationCopy.detail)
                 EmailVerificationForm(model: verification)
-                Text("지금 하지 않아도 돼요. 내 정보 > 이메일 인증에서 언제든 할 수 있어요.")
-                    .font(.footnote)
-                    .foregroundStyle(DFColor.textSecondary)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
     }
 
-    private var startTitle: String {
-        model.step == .email && verification.verified == nil ? "건너뛰고 시작하기" : "시작하기"
+    /// 마지막 단계는 동아대 메일을 인증해야 끝난다(앱의 인증 화면 `SchoolAccessGate`와 같다).
+    private var needsSchoolEmail: Bool {
+        requiresSchoolEmail && model.step == .email && verification.verified?.grantsAccess != true
     }
 
     private var footer: some View {
@@ -183,10 +183,10 @@ struct OnboardingView: View {
             Button {
                 if model.isLastStep { finish() } else { move(forward: true) }
             } label: {
-                if session.isWorking { ProgressView().tint(.white) } else { Text(model.isLastStep ? startTitle : "다음") }
+                if session.isWorking { ProgressView().tint(.white) } else { Text(model.isLastStep ? "시작하기" : "다음") }
             }
             .buttonStyle(PrimaryButtonStyle())
-            .disabled(!model.canContinue || session.isWorking || verification.isWorking)
+            .disabled(!model.canContinue || session.isWorking || verification.isWorking || needsSchoolEmail)
         }
         .padding(.top, 12)
     }

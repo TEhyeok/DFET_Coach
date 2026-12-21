@@ -33,6 +33,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -69,6 +70,7 @@ import kr.co.dfet.coach.feature.account.LoginScreen
 import kr.co.dfet.coach.feature.account.OfflineScreen
 import kr.co.dfet.coach.feature.account.OnboardingScreen
 import kr.co.dfet.coach.feature.account.OnboardingViewModel
+import kr.co.dfet.coach.feature.account.SchoolAccessGate
 import kr.co.dfet.coach.feature.alarm.AlarmSettingsScreen
 import kr.co.dfet.coach.feature.alarm.AlarmSettingsViewModel
 import kr.co.dfet.coach.feature.analysis.AnalysisScreen
@@ -95,7 +97,7 @@ import kr.co.dfet.coach.feature.tutorial.tutorialTarget
 import kr.co.dfet.coach.ui.theme.DfColor
 import kr.co.dfet.coach.ui.theme.SystemBarIcons
 
-/** 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → 앱. iOS `RootView`와 같다. */
+/** 로그인 상태에 따라 첫 화면을 고른다: 로그인 → 기본 정보 → (동아대 메일 인증) → 앱. iOS `RootView`와 같다. */
 @Composable
 fun DfetApp(router: AppRouter, container: AppContainer) {
     val session by container.session.ui.collectAsStateWithLifecycle()
@@ -141,11 +143,33 @@ fun DfetApp(router: AppRouter, container: AppContainer) {
                         key = "email-onboarding-${state.user.uid}",
                         factory = EmailVerificationViewModel.factory(container.emailVerifier),
                     )
-                    OnboardingScreen(onboarding, session, container.consentDocuments, verification) { profile ->
+                    OnboardingScreen(
+                        onboarding, session, container.consentDocuments, verification,
+                        requiresSchoolEmail = container.mode == AppContainer.Mode.LIVE,
+                    ) { profile ->
                         container.scope.launch { container.session.completeOnboarding(profile) }
                     }
                 }
-                is SessionState.Ready -> MainContent(router, container, session, state.user, state.profile, signOut)
+                is SessionState.Ready -> if (container.mode == AppContainer.Mode.LIVE) {
+                    // 동아대 메일을 인증한 회원만 앱을 쓴다(2026-12-21). 미리보기 데이터 빌드는 막지 않는다.
+                    val gateVerification: EmailVerificationViewModel = viewModel(
+                        key = "email-gate-${state.user.uid}",
+                        factory = EmailVerificationViewModel.factory(container.emailVerifier),
+                    )
+                    key(state.user.uid) {
+                        SchoolAccessGate(
+                            verifier = container.emailVerifier,
+                            verification = gateVerification,
+                            message = session.message,
+                            onSignOut = signOut,
+                            onDeleteAccount = { container.scope.launch { container.session.deleteAccount() } },
+                        ) {
+                            MainContent(router, container, session, state.user, state.profile, signOut)
+                        }
+                    }
+                } else {
+                    MainContent(router, container, session, state.user, state.profile, signOut)
+                }
                 is SessionState.Offline -> OfflineScreen(
                     onRetry = { container.scope.launch { container.session.retry() } },
                     onSignOut = signOut,

@@ -5,11 +5,18 @@ package kr.co.dfet.coach.domain
  * 형식은 `contracts/snack/verification.schema.json`. iOS `EmailVerification`과 같다.
  */
 data class EmailVerification(val email: String, val affiliation: Affiliation) {
-    /** 소속 판정은 서버(`classifyEmail`)가 한다: 학번@dau.ac.kr은 학생, 그 밖의 dau.ac.kr은 교직원, 다른 메일은 일반. */
-    enum class Affiliation(val key: String, val label: String) {
-        STUDENT("student", "학생"),
-        STAFF("staff", "교직원"),
-        GENERAL("general", "일반");
+    /**
+     * 판정은 서버(`classifyEmail`)가 한다: 동아대 메일(@dau.ac.kr)은 school, 다른 메일은 general.
+     * student·staff는 12-17 규칙으로 만든 예전 문서다. 앱은 학교 메일 인증으로 읽는다(학생·교직원을 나누지 않는다, 12-21).
+     */
+    enum class Affiliation(val key: String) {
+        SCHOOL("school"),
+        STUDENT("student"),
+        STAFF("staff"),
+        GENERAL("general");
+
+        /** 동아대 메일로 인증했는지. 이것이 참이어야 앱을 쓸 수 있다. */
+        val isSchool: Boolean get() = this != GENERAL
 
         companion object {
             fun fromKey(key: String?): Affiliation? = entries.firstOrNull { it.key == key }
@@ -17,14 +24,16 @@ data class EmailVerification(val email: String, val affiliation: Affiliation) {
             /** 미리보기·테스트용. 서버 `classifyEmail`과 같은 규칙. */
             fun classify(email: String): Affiliation {
                 val parts = email.split("@")
-                if (parts.size != 2 || parts[1] != "dau.ac.kr") return GENERAL
-                return if (parts[0].isNotEmpty() && parts[0].all { it in '0'..'9' }) STUDENT else STAFF
+                return if (parts.size == 2 && parts[1] == EmailRules.SCHOOL_DOMAIN) SCHOOL else GENERAL
             }
         }
     }
 
-    /** 내 정보 줄 오른쪽: "교직원 인증됨", "이메일 인증됨". */
-    val status: String get() = if (affiliation == Affiliation.GENERAL) "이메일 인증됨" else "${affiliation.label} 인증됨"
+    /** 앱을 쓸 수 있는 인증(동아대 메일)인지. */
+    val grantsAccess: Boolean get() = affiliation.isSchool
+
+    /** 내 정보 줄 오른쪽. */
+    val status: String get() = if (grantsAccess) "동아대 메일 인증됨" else "이메일 인증됨"
 
     companion object {
         fun fromFields(fields: Map<String, Any?>?): EmailVerification? {
@@ -36,11 +45,12 @@ data class EmailVerification(val email: String, val affiliation: Affiliation) {
 }
 
 class EmailVerificationException(val reason: Reason, val attemptsLeft: Int? = null) : Exception(reason.name) {
-    enum class Reason { INVALID_EMAIL, TOO_SOON, DAILY_LIMIT, SEND_FAILED, MISSING, EXPIRED, TOO_MANY_ATTEMPTS, WRONG_CODE, NETWORK }
+    enum class Reason { INVALID_EMAIL, NOT_SCHOOL, TOO_SOON, DAILY_LIMIT, SEND_FAILED, MISSING, EXPIRED, TOO_MANY_ATTEMPTS, WRONG_CODE, NETWORK }
 
     val text: String
         get() = when (reason) {
             Reason.INVALID_EMAIL -> "이메일 주소를 다시 확인해 주세요."
+            Reason.NOT_SCHOOL -> "동아대학교 메일(@${EmailRules.SCHOOL_DOMAIN})만 인증할 수 있어요."
             Reason.TOO_SOON -> "인증번호는 1분에 한 번 보낼 수 있어요. 잠시 뒤에 다시 해 주세요."
             Reason.DAILY_LIMIT -> "오늘은 인증번호를 더 보낼 수 없어요. 내일 다시 해 주세요."
             Reason.SEND_FAILED -> "메일을 보내지 못했어요. 주소를 확인하고 다시 해 주세요."
@@ -57,6 +67,7 @@ class EmailVerificationException(val reason: Reason, val attemptsLeft: Int? = nu
         fun fromMessageKey(key: String?, attemptsLeft: Int? = null): EmailVerificationException? {
             val reason = when (key) {
                 "email.invalid" -> Reason.INVALID_EMAIL
+                "emailCode.notSchool" -> Reason.NOT_SCHOOL
                 "emailCode.tooSoon" -> Reason.TOO_SOON
                 "emailCode.dailyLimit" -> Reason.DAILY_LIMIT
                 "emailCode.sendFailed" -> Reason.SEND_FAILED
@@ -74,6 +85,8 @@ class EmailVerificationException(val reason: Reason, val attemptsLeft: Int? = nu
 /** 이메일 주소 모양과 인증번호 모양. 서버도 같은 규칙으로 다시 본다. */
 object EmailRules {
     const val CODE_LENGTH = 6
+    /** 앱을 쓸 수 있는 메일 도메인(소유자, 2026-12-21). 서버 `SCHOOL_DOMAIN`과 같다. */
+    const val SCHOOL_DOMAIN = "dau.ac.kr"
     private val pattern = Regex("""^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$""")
 
     /** 앞뒤 공백을 빼고 소문자로. 모양이 틀리면 null. */
@@ -104,6 +117,9 @@ class PreviewEmailVerifier(var verification: EmailVerification? = null) : EmailV
         failNext?.let { failNext = null; throw it }
         val normalized = EmailRules.normalized(email)
             ?: throw EmailVerificationException(EmailVerificationException.Reason.INVALID_EMAIL)
+        if (!EmailVerification.Affiliation.classify(normalized).isSchool) {
+            throw EmailVerificationException(EmailVerificationException.Reason.NOT_SCHOOL)
+        }
         pending = normalized
         sent += normalized
     }

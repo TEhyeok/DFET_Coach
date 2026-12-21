@@ -90,6 +90,8 @@ fun OnboardingScreen(
     consent: Map<ConsentDocument.Kind, ConsentDocument>,
     /** 마지막 단계의 이메일 인증(이슈 #225). */
     verification: EmailVerificationViewModel,
+    /** 동아대 메일을 인증해야 시작할 수 있는지(실제 서버 빌드). 미리보기 데이터 빌드는 막지 않는다. */
+    requiresSchoolEmail: Boolean = false,
     onFinish: (MemberProfile) -> Unit,
 ) {
     val draft by viewModel.draft.collectAsStateWithLifecycle()
@@ -137,13 +139,11 @@ fun OnboardingScreen(
             Text(it, fontSize = 14.sp, color = ErrorText, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
         }
         PrimaryButton(
-            text = when {
-                !draft.isLastStep -> "다음"
-                email.verified == null -> "건너뛰고 시작하기"
-                else -> "시작하기"
-            },
+            text = if (draft.isLastStep) "시작하기" else "다음",
             onClick = next,
-            enabled = draft.canContinue && !email.working,
+            // 마지막 단계는 동아대 메일을 인증해야 끝난다(앱의 인증 화면 `SchoolAccessGate`와 같다).
+            enabled = draft.canContinue && !email.working &&
+                !(requiresSchoolEmail && draft.isLastStep && email.verified?.grantsAccess != true),
             working = ui.working,
         )
     }
@@ -249,18 +249,12 @@ private fun AffiliationStep(selected: Affiliation?, onSelect: (Affiliation?) -> 
     }
 }
 
-/** 이메일 인증. Apple 로그인 직후 이메일을 꼭 받으면 앱 심사에서 거절될 수 있어 건너뛸 수 있다. 내 정보에서 나중에 해도 된다. */
+/** 동아대 메일 인증. 인증해야 시작할 수 있다(소유자, 2026-12-21). 동아대 구성원 확인이라 로그인 이메일과는 따로 받는다. */
 @Composable
 private fun EmailStep(ui: EmailVerificationUi, verification: EmailVerificationViewModel) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        StepTitle("이메일을 인증해 주세요", EMAIL_VERIFICATION_DETAIL, optional = true)
+        StepTitle("동아대 메일로 인증해 주세요", EMAIL_VERIFICATION_DETAIL)
         EmailVerificationForm(ui, verification)
-        Text(
-            "지금 하지 않아도 돼요. 내 정보 > 이메일 인증에서 언제든 할 수 있어요.",
-            fontSize = 13.sp,
-            color = DfColor.TextSecondary,
-            modifier = Modifier.padding(top = 16.dp),
-        )
     }
 }
 

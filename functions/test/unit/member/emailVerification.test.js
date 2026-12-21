@@ -72,13 +72,22 @@ async function rejectsWith(promise, code, message) {
   });
 }
 
-test('classifyEmail: 학번 아이디는 학생, 그 밖의 동아대 메일은 교직원, 다른 도메인은 일반', () => {
-  assert.deepEqual(v.classifyEmail('2312345@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'student'});
-  assert.deepEqual(v.classifyEmail('hong.gildong@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'staff'});
-  assert.deepEqual(v.classifyEmail('2312345a@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'staff'});
+test('classifyEmail: 동아대 메일(@dau.ac.kr)은 school, 다른 도메인은 general', () => {
+  assert.deepEqual(v.classifyEmail('2312345@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'school'});
+  assert.deepEqual(v.classifyEmail('hong.gildong@dau.ac.kr'), {domain: 'dau.ac.kr', affiliation: 'school'});
   assert.deepEqual(v.classifyEmail('2312345@example.test'), {domain: 'example.test', affiliation: 'general'});
-  // 하위 도메인은 학교 메일로 보지 않는다.
+  // 하위 도메인·예전 도메인은 학교 메일로 보지 않는다.
   assert.equal(v.classifyEmail('staff@mail.dau.ac.kr').affiliation, 'general');
+  assert.equal(v.classifyEmail('staff@donga.ac.kr').affiliation, 'general');
+});
+
+test('동아대 메일이 아니면 번호를 보내지 않는다(emailCode.notSchool)', async () => {
+  const {state, db, deps} = harness();
+  for (const email of ['a@example.test', 'a@mail.dau.ac.kr', 'a@donga.ac.kr']) {
+    await rejectsWith(v.sendCore(deps, ctx, {email}), 'failed-precondition', 'emailCode.notSchool');
+  }
+  assert.equal(state.sent.length, 0);
+  assert.equal(db.docs.has(`emailCodes/${UID}`), false);
 });
 
 test('normalizeEmail: 소문자·앞뒤 공백 정리, 모양이 틀리면 invalid-argument', () => {
@@ -112,49 +121,42 @@ test('번호를 보내고 맞히면 인증 문서가 생기고 번호 문서는 
 
   state.now += 5 * 60 * 1000;
   const confirmed = await v.confirmCore(deps, ctx, {code: ' 123456 '});
-  assert.deepEqual(confirmed, {ok: true, email: 'hong.gildong@dau.ac.kr', affiliation: 'staff'});
+  assert.deepEqual(confirmed, {ok: true, email: 'hong.gildong@dau.ac.kr', affiliation: 'school'});
   const verification = db.docs.get(`memberVerifications/${UID}`);
-  assert.equal(verification.affiliation, 'staff');
+  assert.equal(verification.affiliation, 'school');
   assert.equal(verification.domain, 'dau.ac.kr');
   assert.equal(verification.schemaVersion, 1);
   assert.ok(verification.verifiedAt instanceof Timestamp);
   assert.equal(db.docs.has(`emailCodes/${UID}`), false);
 });
 
-test('학번 메일은 학생으로 인증된다', async () => {
-  const {deps, db} = harness();
-  await v.sendCore(deps, ctx, {email: '2312345@dau.ac.kr'});
-  await v.confirmCore(deps, ctx, {code: '123456'});
-  assert.equal(db.docs.get(`memberVerifications/${UID}`).affiliation, 'student');
-});
-
 test('다시 보내기는 60초 뒤, 하루 5번까지', async () => {
   const {state, deps} = harness();
-  await v.sendCore(deps, ctx, {email: 'a@example.test'});
+  await v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'});
   state.now += 59 * 1000;
-  await rejectsWith(v.sendCore(deps, ctx, {email: 'a@example.test'}), 'resource-exhausted', 'emailCode.tooSoon');
+  await rejectsWith(v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'}), 'resource-exhausted', 'emailCode.tooSoon');
   for (let i = 2; i <= v.DAILY_SEND_LIMIT; i += 1) {
     state.now += v.RESEND_INTERVAL_MS;
-    await v.sendCore(deps, ctx, {email: 'a@example.test'});
+    await v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'});
   }
   state.now += v.RESEND_INTERVAL_MS;
-  await rejectsWith(v.sendCore(deps, ctx, {email: 'a@example.test'}), 'resource-exhausted', 'emailCode.dailyLimit');
+  await rejectsWith(v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'}), 'resource-exhausted', 'emailCode.dailyLimit');
   assert.equal(state.sent.length, v.DAILY_SEND_LIMIT);
   // 서울 날짜가 바뀌면 다시 보낼 수 있다.
   state.now = Date.UTC(2027, 2, 2, 15, 0, 0);
-  await v.sendCore(deps, ctx, {email: 'a@example.test'});
+  await v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'});
 });
 
 test('새 번호를 받으면 앞 번호는 쓸 수 없다', async () => {
   const {state, deps} = harness();
-  await v.sendCore(deps, ctx, {email: 'a@example.test'});
+  await v.sendCore(deps, ctx, {email: 'a@dau.ac.kr'});
   state.now += v.RESEND_INTERVAL_MS;
   state.code = '654321';
-  await v.sendCore(deps, ctx, {email: 'b@example.test'});
+  await v.sendCore(deps, ctx, {email: 'b@dau.ac.kr'});
   await rejectsWith(v.confirmCore(deps, ctx, {code: '123456'}), 'invalid-argument', 'emailCode.wrong');
   const confirmed = await v.confirmCore(deps, ctx, {code: '654321'});
-  assert.equal(confirmed.email, 'b@example.test');
-  assert.equal(confirmed.affiliation, 'general');
+  assert.equal(confirmed.email, 'b@dau.ac.kr');
+  assert.equal(confirmed.affiliation, 'school');
 });
 
 test('틀린 번호 5번이면 새 번호를 받아야 하고, 10분이 지나면 만료된다', async () => {

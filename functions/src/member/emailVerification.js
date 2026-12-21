@@ -3,12 +3,10 @@
 // 회원 이메일 인증(이슈 #225). 앱이 이메일을 보내면 6자리 번호를 메일로 보내고, 번호를 맞히면
 // 서울 DB `memberVerifications/{uid}`에 인증한 주소와 소속을 남긴다. 그 문서는 서버만 쓴다(firestore.rules).
 //
-// 소속 판정(소유자 카드, 2026-12-17): 동아대 학생 메일은 `학번@dau.ac.kr`로 만든다.
-// 2026-12-21: 학교 메일 도메인을 donga.ac.kr에서 dau.ac.kr로 바꿨다(소유자 요청). 이미 인증된 문서는 그대로 둔다.
-// - @dau.ac.kr이고 아이디가 숫자만 → student
-// - 그 밖의 @dau.ac.kr → staff
-// - 다른 도메인 → general
-// 주소를 그대로 남기므로 규칙이 바뀌면 다시 나눌 수 있다. 판정은 이 파일의 classifyEmail 한 곳에만 둔다.
+// 사용 대상(소유자, 2026-12-21): 동아대 메일(@dau.ac.kr)을 인증한 사람만 앱을 쓴다. 학생·교직원은 나누지 않는다.
+// - @dau.ac.kr → school. 다른 도메인에는 번호를 보내지 않는다(emailCode.notSchool).
+// - 예전 문서의 student·staff(12-17 규칙)도 학교 메일 인증으로 읽는다. general은 이제 만들지 않는다.
+// 판정은 이 파일의 classifyEmail 한 곳에만 둔다.
 //
 // 번호는 해시로만 `emailCodes/{uid}`에 둔다(클라이언트 접근 없음). 10분 유효, 다시 보내기 60초 간격,
 // 하루(서울 날짜) 5번, 틀린 번호 5번이면 새 번호를 받아야 한다.
@@ -39,11 +37,8 @@ function normalizeEmail(raw) {
 }
 
 function classifyEmail(email) {
-  const at = email.lastIndexOf('@');
-  const local = email.slice(0, at);
-  const domain = email.slice(at + 1);
-  if (domain !== SCHOOL_DOMAIN) return {domain, affiliation: 'general'};
-  return {domain, affiliation: /^[0-9]+$/.test(local) ? 'student' : 'staff'};
+  const domain = email.slice(email.lastIndexOf('@') + 1);
+  return {domain, affiliation: domain === SCHOOL_DOMAIN ? 'school' : 'general'};
 }
 
 function hashCode(uid, code) {
@@ -72,6 +67,9 @@ function mailContent(code) {
 async function sendCore(deps, context, data) {
   const uid = requireAuth(context);
   const email = normalizeEmail(data && data.email);
+  if (classifyEmail(email).affiliation !== 'school') {
+    fail('failed-precondition', 'emailCode.notSchool', {fields: ['email']});
+  }
   const now = deps.nowMillis();
   const code = deps.newCode();
   const ref = deps.db.collection('emailCodes').doc(uid);
@@ -184,6 +182,7 @@ module.exports = {
   DAILY_SEND_LIMIT,
   MAX_ATTEMPTS,
   RESEND_INTERVAL_MS,
+  SCHOOL_DOMAIN,
   classifyEmail,
   confirmCore,
   confirmEmailCode,

@@ -4,18 +4,24 @@ import XCTest
 /// 이메일 인증(이슈 #225). Android `EmailVerificationTest`와 같다.
 @MainActor
 final class EmailVerificationTests: XCTestCase {
-    func testAffiliationRuleMatchesTheServer() {
-        XCTAssertEqual(EmailVerification.Affiliation.classify("2312345@dau.ac.kr"), .student)
-        XCTAssertEqual(EmailVerification.Affiliation.classify("hong.gildong@dau.ac.kr"), .staff)
-        XCTAssertEqual(EmailVerification.Affiliation.classify("2312345a@dau.ac.kr"), .staff)
+    func testSchoolRuleMatchesTheServer() {
+        XCTAssertEqual(EmailVerification.Affiliation.classify("2312345@dau.ac.kr"), .school)
+        XCTAssertEqual(EmailVerification.Affiliation.classify("hong.gildong@dau.ac.kr"), .school)
         XCTAssertEqual(EmailVerification.Affiliation.classify("staff@mail.dau.ac.kr"), .general)
+        XCTAssertEqual(EmailVerification.Affiliation.classify("staff@donga.ac.kr"), .general)
         XCTAssertEqual(EmailVerification.Affiliation.classify("2312345@example.test"), .general)
     }
 
-    func testStatusText() {
-        XCTAssertEqual(EmailVerification(email: "a@dau.ac.kr", affiliation: .staff).status, "교직원 인증됨")
-        XCTAssertEqual(EmailVerification(email: "1@dau.ac.kr", affiliation: .student).status, "학생 인증됨")
-        XCTAssertEqual(EmailVerification(email: "a@example.test", affiliation: .general).status, "이메일 인증됨")
+    func testOnlySchoolVerificationsGrantAccess() {
+        // 12-17 규칙으로 만든 예전 문서(student·staff)도 학교 메일 인증이다.
+        for affiliation in [EmailVerification.Affiliation.school, .student, .staff] {
+            let verification = EmailVerification(email: "a@dau.ac.kr", affiliation: affiliation)
+            XCTAssertTrue(verification.grantsAccess)
+            XCTAssertEqual(verification.status, "동아대 메일 인증됨")
+        }
+        let other = EmailVerification(email: "a@example.test", affiliation: .general)
+        XCTAssertFalse(other.grantsAccess)
+        XCTAssertEqual(other.status, "이메일 인증됨")
     }
 
     func testEmailAndCodeShapes() {
@@ -30,6 +36,7 @@ final class EmailVerificationTests: XCTestCase {
 
     func testServerMessageKeys() {
         XCTAssertEqual(EmailVerificationError(messageKey: "emailCode.tooSoon"), .tooSoon)
+        XCTAssertEqual(EmailVerificationError(messageKey: "emailCode.notSchool"), .notSchool)
         XCTAssertEqual(EmailVerificationError(messageKey: "emailCode.wrong", attemptsLeft: 3), .wrongCode(attemptsLeft: 3))
         XCTAssertEqual(EmailVerificationError(messageKey: "emailCode.expired"), .expired)
         XCTAssertNil(EmailVerificationError(messageKey: "internal"))
@@ -57,10 +64,21 @@ final class EmailVerificationTests: XCTestCase {
         XCTAssertNil(model.verified)
         model.code = PreviewEmailVerifier.code
         await model.confirm()
-        XCTAssertEqual(model.verified, EmailVerification(email: "2312345@dau.ac.kr", affiliation: .student))
+        XCTAssertEqual(model.verified, EmailVerification(email: "2312345@dau.ac.kr", affiliation: .school))
         XCTAssertTrue(model.justVerified)
         XCTAssertEqual(model.stage, .email)
         XCTAssertNil(model.message)
+    }
+
+    func testOtherDomainsAreRefusedBeforeSending() async {
+        let verifier = PreviewEmailVerifier()
+        let model = EmailVerificationModel(verifier: verifier)
+        model.email = "someone@gmail.com"
+        await model.send()
+        XCTAssertEqual(model.stage, .email)
+        XCTAssertEqual(model.message, EmailVerificationError.notSchool.message)
+        let sent = await verifier.sent
+        XCTAssertTrue(sent.isEmpty)
     }
 
     func testServerErrorsShowTheirMessage() async {
@@ -81,7 +99,7 @@ final class EmailVerificationTests: XCTestCase {
         XCTAssertFalse(model.justVerified)
     }
 
-    func testOnboardingEndsWithTheSkippableEmailStep() {
+    func testOnboardingEndsWithTheEmailStep() {
         let model = OnboardingModel(suggestedName: "테스트 회원", currentYear: 2027)
         model.agreedTerms = true
         model.agreedPrivacy = true

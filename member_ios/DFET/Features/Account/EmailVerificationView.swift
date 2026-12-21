@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 이메일 인증 입력부(이슈 #225). 가입 마지막 단계와 내 정보 > 이메일 인증이 같이 쓴다.
-/// 동아대 메일(dau.ac.kr)로 인증하면 학생·교직원으로, 다른 메일이면 일반으로 남는다.
+/// 동아대 메일(@dau.ac.kr)만 인증할 수 있고, 인증해야 앱을 쓸 수 있다(2026-12-21).
 struct EmailVerificationForm: View {
     @Bindable var model: EmailVerificationModel
     @FocusState private var focused: Field?
@@ -77,7 +77,7 @@ struct EmailVerificationForm: View {
     }
 }
 
-/// 인증한 주소와 소속.
+/// 인증한 주소.
 private struct VerifiedCard: View {
     let verification: EmailVerification
 
@@ -134,5 +134,5 @@ struct EmailVerificationScreen: View {
 }
 
 enum EmailVerificationCopy {
-    static let detail = "동아대학교 메일(dau.ac.kr)로 인증하면 학생·교직원 인증이 돼요. 학번 메일은 학생, 그 밖의 동아대 메일은 교직원이에요. 다른 메일로도 인증할 수 있어요."
+    static let detail = "D-FET은 동아대학교 구성원만 쓸 수 있어요. 동아대학교 메일(@dau.ac.kr)로 인증해 주세요."
 }

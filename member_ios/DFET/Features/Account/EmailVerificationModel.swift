@@ -47,6 +47,10 @@ final class EmailVerificationModel {
             message = EmailVerificationError.invalidEmail.message
             return
         }
+        guard EmailVerification.Affiliation.classify(normalized).isSchool else {
+            message = EmailVerificationError.notSchool.message
+            return
+        }
         guard !isWorking else { return }
         isWorking = true
         message = nil

@@ -75,10 +75,10 @@ struct ExerciseDetailView: View {
         .hidesTabBar()
     }
 
-    /// 영상이 있으면 영상(16:9, 소리 없이 되풀이), 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게).
+    /// 고른 단계의 영상이 있으면 영상(16:9, 소리 없이 되풀이), 없으면 회색 바탕 위에 사진 카드(4:5 전체, 잘리지 않게).
     @ViewBuilder
     private var figure: some View {
-        if let url = DFVideo.url(for: exercise) {
+        if let url = DFVideo.url(for: exercise, level: level) {
             ExerciseVideo(url: url)
                 .aspectRatio(16.0 / 9.0, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: DFRadius.hero))

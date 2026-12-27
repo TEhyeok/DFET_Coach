@@ -4,12 +4,19 @@ import UIKit
 
 /// 앱에 넣은 동작 영상. 파일은 `contracts/snack/videos/`에 있고 Android와 같은 이름을 쓴다(이슈 #218).
 enum DFVideo {
-    /// 동작 영상 파일 이름(16:9, 소리 없음).
-    static func move(_ exerciseID: String) -> String { "move-\(exerciseID).mp4" }
+    /// 동작 영상 파일 이름(16:9, 소리 없음). 단계를 주면 그 단계만의 영상 `move-<id>-l<단계>.mp4`.
+    static func move(_ exerciseID: String, level: Int? = nil) -> String {
+        level.map { "move-\(exerciseID)-l\($0).mp4" } ?? "move-\(exerciseID).mp4"
+    }
 
-    /// 그 운동의 영상: 서버 주소(`videoURL`)가 있으면 그것, 없으면 앱에 넣은 영상. 둘 다 없으면 nil(사진을 보인다).
-    static func url(for exercise: Exercise, in bundle: Bundle = .main) -> URL? {
-        exercise.videoURL ?? bundle.url(forResource: "move-\(exercise.id)", withExtension: "mp4")
+    /// 그 운동·단계의 영상. 그 단계만의 영상이 있으면 그것. 없으면 기본 영상(서버 주소 `videoURL`, 그다음 앱에 넣은 영상)을
+    /// 쓰는데, 기본 영상이 그 단계의 자세일 때만(`Exercise.defaultVideoFits`). 아니면 nil이고 사진을 보인다.
+    static func url(for exercise: Exercise, level: Int? = nil, in bundle: Bundle = .main) -> URL? {
+        if let level, let own = bundle.url(forResource: "move-\(exercise.id)-l\(level)", withExtension: "mp4") {
+            return own
+        }
+        guard exercise.defaultVideoFits(level: level) else { return nil }
+        return exercise.videoURL ?? bundle.url(forResource: "move-\(exercise.id)", withExtension: "mp4")
     }
 }
 

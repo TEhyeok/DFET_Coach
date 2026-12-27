@@ -3,12 +3,10 @@ package kr.co.dfet.coach.domain
 /** 운동 목록의 '시간' 거르기. */
 enum class DurationRange(val label: String) {
     UP_TO_1("1분"),
-    TWO("2분"),
     FROM_3("3분 이상");
 
     fun contains(minutes: Int): Boolean = when (this) {
         UP_TO_1 -> minutes <= 1
-        TWO -> minutes == 2
         FROM_3 -> minutes >= 3
     }
 }

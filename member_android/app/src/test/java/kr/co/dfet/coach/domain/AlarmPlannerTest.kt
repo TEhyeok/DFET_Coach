@@ -38,8 +38,8 @@ class SnackScheduleTest {
     fun sessionsResolveMovesAndDropUnknownExercises() {
         val lower = SnackSchedule.plans("2027-03-17", program, AlarmSettings(), catalog, sessions)
             .first { it.slot == SnackSlot.LUNCH }.routine
-        assertEquals("근력 운동", lower.title)
-        assertEquals(listOf("calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"), lower.moves.map { it.exercise.id })
+        assertEquals("다리부터 몸통까지", lower.title)
+        assertEquals(listOf("calf-raise", "side-leg-raise", "wall-push-up", "desk-plank"), lower.moves.map { it.exercise.id })
         // 근력 동작은 2세트: 20초 × 2세트 × 4동작 + 세트·동작 사이 쉬기 15초 × 7
         assertEquals(listOf(2, 2, 2, 2), lower.moves.map { it.sets })
         assertEquals("20초 × 2세트", lower.moves.first().prescription)
@@ -121,7 +121,7 @@ class AlarmPlannerTest {
     fun alarmTextHasOnlySnackNameAndTimeAndOpensPlayer() {
         val lunch = upcoming(days = 1).first()
         assertEquals("점심 스낵 운동 시간이에요", lunch.title)
-        assertEquals("근력 운동 4분. 30분 안에 시작하면 동작 카드가 열려요.", lunch.body)
+        assertEquals("다리와 가슴 힘쓰기 4분. 30분 안에 시작하면 동작 카드가 열려요.", lunch.body)
         assertEquals("dfet://player?date=2027-03-18&slot=lunch", lunch.link)
         assertEquals(DayKey.instant("2027-03-18", ClockTime(12, 30)), lunch.fireAt)
         assertEquals("2027-03-18T03:30:00Z", lunch.fireAt.toString())

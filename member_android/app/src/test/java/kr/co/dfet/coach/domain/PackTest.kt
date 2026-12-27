@@ -23,7 +23,7 @@ class PackTest {
         // 동작 목록 순서(코드 순서) 그대로.
         assertEquals(listOf("M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08"), ExercisePack.WAKE_UP.exercises(catalog).mapNotNull { it.code })
         assertEquals(listOf("U01", "U02", "U03", "C01", "C02", "C03"), ExercisePack.UPPER_CORE.exercises(catalog).mapNotNull { it.code })
-        assertEquals(listOf("A01", "A02", "A03", "A04", "A05", "B01", "B02"), ExercisePack.WALK_BREATH.exercises(catalog).mapNotNull { it.code })
+        assertEquals(listOf("A01", "A02", "A03", "A04", "A05"), ExercisePack.WALK.exercises(catalog).mapNotNull { it.code })
     }
 
     @Test

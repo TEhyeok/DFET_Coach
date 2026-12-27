@@ -32,8 +32,8 @@ final class SnackScheduleTests: XCTestCase {
         let plans = SnackSchedule.plans(dateKey: "2027-03-17", program: program, settings: AlarmSettings(),
                                         catalog: catalog, sessions: sessions)
         let lower = try XCTUnwrap(plans.first { $0.slot == .lunch }?.routine)
-        XCTAssertEqual(lower.title, "근력 운동")
-        XCTAssertEqual(lower.moves.map(\.exercise.id), ["calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"])
+        XCTAssertEqual(lower.title, "다리부터 몸통까지")
+        XCTAssertEqual(lower.moves.map(\.exercise.id), ["calf-raise", "side-leg-raise", "wall-push-up", "desk-plank"])
         // 근력 동작은 2세트: 20초 × 2세트 × 4동작 + 세트·동작 사이 쉬기 15초 × 7
         XCTAssertEqual(lower.moves.map(\.sets), [2, 2, 2, 2])
         XCTAssertEqual(lower.moves.first?.prescription, "20초 × 2세트")
@@ -122,7 +122,7 @@ final class AlarmPlannerTests: XCTestCase {
     func testAlarmTextHasOnlySnackNameAndTimeAndOpensPlayer() throws {
         let lunch = try XCTUnwrap(upcoming(days: 1).first)
         XCTAssertEqual(lunch.title, "점심 스낵 운동 시간이에요")
-        XCTAssertEqual(lunch.body, "근력 운동 4분. 30분 안에 시작하면 동작 카드가 열려요.")
+        XCTAssertEqual(lunch.body, "다리와 가슴 힘쓰기 4분. 30분 안에 시작하면 동작 카드가 열려요.")
         XCTAssertEqual(lunch.link.absoluteString, "dfet://player?date=2027-03-18&slot=lunch")
         XCTAssertEqual(lunch.fireAt, Date(timeIntervalSince1970: 1_805_340_600)) // 2027-03-18 12:30 KST
     }

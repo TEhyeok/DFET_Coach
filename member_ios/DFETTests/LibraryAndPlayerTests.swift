@@ -5,9 +5,9 @@ import XCTest
 final class ExerciseCatalogTests: XCTestCase {
     func testBundledFixtureDecodes() {
         let all = ExerciseCatalog.bundled
-        XCTAssertEqual(all.count, 44)
-        XCTAssertEqual(Set(all.map(\.id)).count, 44, "ids are unique")
-        XCTAssertEqual(Set(all.compactMap(\.code)).count, 44, "codes are unique")
+        XCTAssertEqual(all.count, 42)
+        XCTAssertEqual(Set(all.map(\.id)).count, 42, "ids are unique")
+        XCTAssertEqual(Set(all.compactMap(\.code)).count, 42, "codes are unique")
         let squat = all.first { $0.id == "chair-squat" }
         XCTAssertEqual(squat?.code, "L01")
         XCTAssertEqual(squat?.bodyPart, .lowerBody)
@@ -19,8 +19,8 @@ final class ExerciseCatalogTests: XCTestCase {
 
     func testLevelTextFollowsTheLevelNumber() throws {
         let squat = try XCTUnwrap(ExerciseCatalog.bundled.first { $0.id == "chair-squat" })
-        XCTAssertEqual(squat.levelText(1), "손으로 짚고")
-        XCTAssertEqual(squat.levelText(3), "3초 동안 천천히 앉기")
+        XCTAssertEqual(squat.levelText(1), "팔짱 끼고 살짝 닿기")
+        XCTAssertEqual(squat.levelText(3), "닿기 직전에 멈췄다 일어나기")
         XCTAssertNil(squat.levelText(4))
         XCTAssertNil(squat.levelText(nil))
     }
@@ -51,7 +51,7 @@ final class LibraryFilterTests: XCTestCase {
     }
 
     func testQueryMatchesTitle() {
-        XCTAssertEqual(ids(LibraryFilter(query: " 스쿼트 ")), ["squat"])
+        XCTAssertEqual(ids(LibraryFilter(query: " 스쿼트 ")), ["chair-squat", "squat"])
     }
 
     func testBodyPart() {
@@ -62,7 +62,6 @@ final class LibraryFilterTests: XCTestCase {
 
     func testDurationBuckets() {
         XCTAssertEqual(ids(LibraryFilter(duration: .upTo1)).count, 37)
-        XCTAssertEqual(ids(LibraryFilter(duration: .two)), ["box-breathing", "long-exhale"])
         XCTAssertEqual(ids(LibraryFilter(duration: .from3)),
                        ["march-in-place", "fast-march", "stair-climb", "step-jack", "skater-step"])
     }
@@ -83,7 +82,7 @@ final class LibraryFilterTests: XCTestCase {
 
     @MainActor
     func testLibraryModelTabSwitchClearsChips() async throws {
-        // 목록은 해 본 동작만 보여 주므로 맨몸 스쿼트와 의자에서 일어나 앉기를 한 번씩 한 기록을 둔다.
+        // 목록은 해 본 동작만 보여 주므로 맨몸 스쿼트와 의자 스쿼트를 한 번씩 한 기록을 둔다.
         let repository = PreviewSnackRepository(seedDays: { _ in false })
         for (index, id) in ["squat", "chair-squat"].enumerated() {
             try await repository.save(SnackLog(date: DayKey.string(from: Date()), slot: nil, exerciseID: id, completed: true,
@@ -93,7 +92,7 @@ final class LibraryFilterTests: XCTestCase {
         await model.load()
         model.filter.bodyPart = .lowerBody
         model.filter.query = "스쿼트"
-        XCTAssertEqual(model.visible.map(\.id), ["squat"])
+        XCTAssertEqual(model.visible.map(\.id), ["chair-squat", "squat"])
         model.select(.situation)
         XCTAssertNil(model.filter.bodyPart)
         XCTAssertEqual(model.filter.query, "스쿼트")
@@ -124,7 +123,7 @@ final class PlayerModelTests: XCTestCase {
         await model.load()
         XCTAssertEqual(model.phase, .countdown)
         XCTAssertEqual(model.title, "점심 스낵 · 4분")
-        XCTAssertEqual(model.routine?.moves.map(\.exercise.id), ["calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"])
+        XCTAssertEqual(model.routine?.moves.map(\.exercise.id), ["calf-raise", "side-leg-raise", "wall-push-up", "desk-plank"])
         XCTAssertEqual(model.countdownNumber, 2)
         await advance(model, 1)
         XCTAssertEqual(model.countdownNumber, 1)
@@ -150,12 +149,12 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(model.focusIndex, 0)
         XCTAssertEqual(model.focusSet, 2)
         guard case let .move(next) = model.upNext else { return XCTFail("다음 동작이어야 해요") }
-        XCTAssertEqual(next.exercise.id, "wall-push-up")
+        XCTAssertEqual(next.exercise.id, "side-leg-raise")
 
         // 2세트가 끝나면 쉬는 시간 뒤 다음 동작의 1세트.
         await advance(model, 20)
         XCTAssertTrue(model.isResting)
-        XCTAssertEqual(model.focusMove?.exercise.id, "wall-push-up")
+        XCTAssertEqual(model.focusMove?.exercise.id, "side-leg-raise")
         XCTAssertEqual(model.focusSet, 1)
         await advance(model, 15)
         XCTAssertFalse(model.isResting)

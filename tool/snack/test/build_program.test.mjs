@@ -66,6 +66,46 @@ test('월·수·금과 주말은 그 주 스낵이고, 화·목은 같은 시간
   }
 });
 
+// 앱 사진과 통과한 영상에서 앉아 있는 동작. 기지개 켜기는 1단계만 앉아서 한다.
+const SEATED = new Set([
+  'neck-shoulder-stretch', 'seated-back-twist', 'seated-cat-cow', 'ankle-circle', 'seated-hip-stretch', 'seated-hamstring-stretch',
+  'neck-back-stretch', 'upper-back-stretch', 'seated-lower-back-stretch', 'seated-groin-stretch', 'seated-knee-raise',
+]);
+const isSeated = (m) => SEATED.has(m.exerciseId) || (m.exerciseId === 'overhead-reach' && (m.level ?? 1) === 1);
+
+test('한 스낵 안에서 앉아서 하는 동작과 서서 하는 동작을 섞지 않는다', () => {
+  for (const s of sessions) assert.equal(new Set(s.moves.map(isSeated)).size, 1, s.id);
+});
+
+test('처음 하는 동작은 1단계이고, 주마다 처음 하는 동작이 하나 이상 있다', () => {
+  const seen = new Set();
+  for (let n = 1; n <= WEEKS; n++) {
+    let fresh = 0;
+    for (const day of weekOf(n)) {
+      for (const m of SLOTS.flatMap((slot) => byId.get(day[slot]).moves)) {
+        if (seen.has(m.exerciseId)) continue;
+        seen.add(m.exerciseId);
+        fresh += 1;
+        assert.equal(m.level ?? 1, 1, `${n}주차 ${m.exerciseId}`);
+      }
+    }
+    assert.ok(fresh >= 1, `${n}주차에 처음 하는 동작이 없어요`);
+  }
+});
+
+test('단계는 하나씩만 오른다: 1단계를 한 뒤에 2단계, 2단계를 한 뒤에 3단계가 나온다', () => {
+  const top = new Map();
+  for (let n = 1; n <= WEEKS; n++) {
+    for (const day of weekOf(n)) {
+      for (const m of SLOTS.flatMap((slot) => byId.get(day[slot]).moves)) {
+        const level = m.level ?? 1;
+        assert.ok(level <= (top.get(m.exerciseId) ?? 0) + 1, `${n}주차 ${m.exerciseId} ${level}단계`);
+        top.set(m.exerciseId, Math.max(level, top.get(m.exerciseId) ?? 0));
+      }
+    }
+  }
+});
+
 test('1주차는 화·목 점심에만 2주차 점심을 미리 한다', () => {
   const days = weekOf(1);
   assert.deepEqual(days.map((d) => d.lunch), ['w01-lunch', 'w02-lunch', 'w01-lunch', 'w02-lunch', 'w01-lunch', 'w01-lunch', 'w01-lunch']);

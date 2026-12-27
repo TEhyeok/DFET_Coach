@@ -123,7 +123,7 @@ final class PlayerModelTests: XCTestCase {
         await model.load()
         XCTAssertEqual(model.phase, .countdown)
         XCTAssertEqual(model.title, "점심 스낵 · 4분")
-        XCTAssertEqual(model.routine?.moves.map(\.exercise.id), ["calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"])
+        XCTAssertEqual(model.routine?.moves.map(\.exercise.id), ["calf-raise", "side-leg-raise", "wall-push-up", "desk-plank"])
         XCTAssertEqual(model.countdownNumber, 2)
         await advance(model, 1)
         XCTAssertEqual(model.countdownNumber, 1)
@@ -149,12 +149,12 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(model.focusIndex, 0)
         XCTAssertEqual(model.focusSet, 2)
         guard case let .move(next) = model.upNext else { return XCTFail("다음 동작이어야 해요") }
-        XCTAssertEqual(next.exercise.id, "wall-push-up")
+        XCTAssertEqual(next.exercise.id, "side-leg-raise")
 
         // 2세트가 끝나면 쉬는 시간 뒤 다음 동작의 1세트.
         await advance(model, 20)
         XCTAssertTrue(model.isResting)
-        XCTAssertEqual(model.focusMove?.exercise.id, "wall-push-up")
+        XCTAssertEqual(model.focusMove?.exercise.id, "side-leg-raise")
         XCTAssertEqual(model.focusSet, 1)
         await advance(model, 15)
         XCTAssertFalse(model.isResting)

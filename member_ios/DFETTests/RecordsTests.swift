@@ -52,7 +52,7 @@ final class RecordsCalendarTests: XCTestCase {
         ]
         let entries = RecordsCalendar.entries(logs, catalog: ExerciseCatalog.bundled, sessions: SessionCatalog.bundled)
         XCTAssertEqual(entries.map(\.id), ["2027-03-18_morning", "2027-03-18_lunch", "e1", "e2"])
-        XCTAssertEqual(entries[1].title, "근력 운동")
+        XCTAssertEqual(entries[1].title, "다리부터 몸통까지")
         XCTAssertEqual(entries[1].detail, "점심 스낵 · 4분")
         XCTAssertEqual(entries[1].exerciseID, "calf-raise")
         XCTAssertEqual(entries[2].title, "맨몸 스쿼트")
@@ -86,7 +86,7 @@ final class RecordsModelTests: XCTestCase {
         XCTAssertEqual(model.streak, 14)
         XCTAssertEqual(model.monthCount, 14)
         XCTAssertEqual(model.selectedKey, "2027-03-18")
-        XCTAssertEqual(model.entries.map(\.title), ["몸 깨우기"])
+        XCTAssertEqual(model.entries.map(\.title), ["서서 몸 깨우기"])
         XCTAssertFalse(model.canShowNextMonth)
     }
 

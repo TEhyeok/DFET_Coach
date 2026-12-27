@@ -49,7 +49,7 @@ class RecordsViewModelTest {
         assertEquals(14, state.streak)
         assertEquals(14, state.monthCount)
         assertEquals("2027-03-18", state.selectedKey)
-        assertEquals(listOf("몸 깨우기"), state.entries.map { it.title })
+        assertEquals(listOf("서서 몸 깨우기"), state.entries.map { it.title })
         assertFalse(state.canShowNextMonth)
     }
 

@@ -62,7 +62,7 @@ class PlayerViewModelTest {
         val vm = player(PlayerRequest.Target.Slot(SnackSlot.LUNCH), repo, SnackLog.Source.NOTIFICATION)
         assertEquals(PlayerPhase.COUNTDOWN, vm.now.phase)
         assertEquals("점심 스낵 · 4분", vm.now.title)
-        assertEquals(listOf("calf-raise", "wall-push-up", "seated-knee-raise", "side-leg-raise"), vm.now.routine?.moves?.map { it.exercise.id })
+        assertEquals(listOf("calf-raise", "side-leg-raise", "wall-push-up", "desk-plank"), vm.now.routine?.moves?.map { it.exercise.id })
         assertEquals(2, vm.now.countdownNumber)
         vm.advance(1.0)
         assertEquals(1, vm.now.countdownNumber)
@@ -86,12 +86,12 @@ class PlayerViewModelTest {
         assertFalse(vm.now.isResting)
         assertEquals(0, vm.now.focusIndex)
         assertEquals(2, vm.now.focusSet)
-        assertEquals("wall-push-up", (vm.now.upNext as UpNext.NextMove).move.exercise.id)
+        assertEquals("side-leg-raise", (vm.now.upNext as UpNext.NextMove).move.exercise.id)
 
         // 2세트가 끝나면 쉬는 시간 뒤 다음 동작의 1세트.
         vm.advance(20.0)
         assertTrue(vm.now.isResting)
-        assertEquals("wall-push-up", vm.now.focusMove?.exercise?.id)
+        assertEquals("side-leg-raise", vm.now.focusMove?.exercise?.id)
         assertEquals(1, vm.now.focusSet)
         vm.advance(15.0)
         assertFalse(vm.now.isResting)

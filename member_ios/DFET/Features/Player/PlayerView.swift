@@ -211,16 +211,34 @@ private struct RunScreen: View {
     let onClose: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            progressBars
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-            PlayerHeader(title: "\(model.name) · 남은 시간 \(model.remainingText)", onClose: onClose, closeLabel: "그만하기")
-                .padding(.horizontal, 12)
-            stage
-            info.padding(.top, 18)
-            nextRow.padding(.top, 20)
-            controls.padding(.top, 12)
+        GeometryReader { screen in
+            let isWide = screen.size.width > screen.size.height
+            let isShort = screen.size.height < 720
+            VStack(spacing: 0) {
+                progressBars
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
+                PlayerHeader(title: "\(model.name) · 남은 시간 \(model.remainingText)", onClose: onClose, closeLabel: "그만하기")
+                    .padding(.horizontal, 12)
+                if isWide {
+                    // 펼친 접는 휴대폰을 옆으로 든 화면: 영상과 글을 나란히 놓는다.
+                    HStack(spacing: 0) {
+                        stage.padding(.bottom, 8)
+                        VStack(spacing: 0) {
+                            info.frame(maxHeight: .infinity)
+                            nextRow
+                            controls.padding(.top, 12)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    stage
+                    info.padding(.top, 18)
+                    // 키가 작은 화면(iPhone SE 등)은 이 줄을 접어 영상 자리를 넓힌다.
+                    if !isShort { nextRow.padding(.top, 20) }
+                    controls.padding(.top, isShort ? 18 : 12)
+                }
+            }
         }
         .background(DFColor.black.ignoresSafeArea())
     }

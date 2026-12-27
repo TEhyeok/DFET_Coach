@@ -377,7 +377,7 @@ private fun Stage(state: PlayerUiState, modifier: Modifier = Modifier) {
 @Composable
 private fun Figure(move: Routine.Move?, playing: Boolean) {
     move ?: return
-    val video = rememberMoveVideo(move.exercise)
+    val video = rememberMoveVideo(move.exercise, move.level)
     if (video != null) {
         ExerciseVideo(video, Modifier.fillMaxSize(), playing)
         return

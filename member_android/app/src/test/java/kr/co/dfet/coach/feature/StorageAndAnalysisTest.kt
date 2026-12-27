@@ -87,11 +87,11 @@ class StorageAndAnalysisTest {
         vm.load()
         val state = vm.state.value
         assertTrue(state.historyLoaded)
-        // 목록 순서(몸 깨우기 동작, 의자에서 일어나 앉기, 길게 내쉬기). 건너뛴 점심 스낵의 동작은 없다.
+        // 목록 순서(몸 깨우기 동작, 의자 스쿼트, 길게 내쉬기). 건너뛴 점심 스낵의 동작은 없다.
         assertEquals(listOf("shoulder-roll", "arm-circle", "ankle-circle", "chair-squat", "long-exhale"), state.visible.map { it.id })
         assertEquals(5, state.sections.flatMap { it.exercises }.size)
         // 안 해 본 동작은 이름으로 찾아도, 즐겨찾기여도 나오지 않는다.
-        vm.setFilter(LibraryFilter(query = "스쿼트"))
+        vm.setFilter(LibraryFilter(query = "맨몸 스쿼트"))
         assertEquals(emptyList<String>(), vm.state.value.visible.map { it.id })
         vm.setFilter(LibraryFilter(favoritesOnly = true))
         assertEquals(listOf("chair-squat"), vm.state.value.visible.map { it.id })
@@ -124,7 +124,7 @@ class StorageAndAnalysisTest {
         )
         assertEquals(1, state.record("chair-squat")?.count)
         assertNull(state.record("wall-push-up"))
-        // 오늘(3주차 목요일)은 복습 날이라 2주차 스낵을 한다. 모두 1단계이고, 벽 짚고 팔굽혀펴기와 의자에서 일어나 앉기는
+        // 오늘(3주차 목요일)은 복습 날이라 2주차 스낵을 한다. 모두 1단계이고, 벽 짚고 팔굽혀펴기와 의자 스쿼트는
         // 점심 스낵에 있다. 어깨 돌리기는 3주차 아침 스낵에만 있어 오늘 단계가 없다.
         assertEquals(1, state.plannedLevels["wall-push-up"])
         assertEquals(1, state.plannedLevels["chair-squat"])
@@ -157,7 +157,7 @@ class StorageAndAnalysisTest {
         val vm = AnalysisViewModel(repository(), clock)
         vm.load()
         val state = vm.state.value
-        // 아침 스낵 두 번(3분 10초씩) + 의자에서 일어나 앉기 1분 = 7분 20초. 첫 기록 15일부터 나흘 평균 1분 50초.
+        // 아침 스낵 두 번(3분 10초씩) + 의자 스쿼트 1분 = 7분 20초. 첫 기록 15일부터 나흘 평균 1분 50초.
         assertEquals(440, state.movedSeconds)
         assertEquals(110, state.averageSeconds)
         // 최근 14일(3월 5일~18일): 15·16일에 아침 스낵 하나씩. 건너뛴 점심과 운동 목록 기록은 그래프에 없다.

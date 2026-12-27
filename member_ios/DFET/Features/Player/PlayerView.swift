@@ -252,7 +252,7 @@ private struct RunScreen: View {
     @ViewBuilder
     private var figure: some View {
         if let move = model.focusMove {
-            if let url = DFVideo.url(for: move.exercise) {
+            if let url = DFVideo.url(for: move.exercise, level: move.level) {
                 // 일시정지하면 영상도 멈춘다(이슈 #218).
                 ExerciseVideo(url: url, playing: !model.isPaused)
                     .id(move.exercise.id)

@@ -27,9 +27,39 @@ class MoveVideoTest {
     }
 
     @Test
+    fun levelVideoComesFirstAndTheDefaultOnlyForItsLevels() {
+        // 목 옆 늘리기 기본 영상은 1단계 자세(고개만). 2단계(손으로 당기기)는 단계 영상이 없으면 사진.
+        val neck = Fixtures.exercises.first { it.id == "neck-shoulder-stretch" }
+        assertEquals(listOf(1), neck.videoLevels)
+        val bundled = setOf(MoveVideo.fileName(neck.id))
+        assertEquals("asset:///move-neck-shoulder-stretch.mp4", MoveVideo.uri(neck, bundled, level = 1))
+        assertNull(MoveVideo.uri(neck, bundled, level = 2))
+        assertEquals("asset:///move-neck-shoulder-stretch.mp4", MoveVideo.uri(neck, bundled))
+        assertNull(MoveVideo.uri(neck.copy(videoUrl = "https://example.com/neck.mp4"), bundled, level = 2))
+        val withLevel2 = bundled + MoveVideo.fileName(neck.id, level = 2)
+        assertEquals("move-neck-shoulder-stretch-l2.mp4", MoveVideo.fileName(neck.id, level = 2))
+        assertEquals("asset:///move-neck-shoulder-stretch-l2.mp4", MoveVideo.uri(neck, withLevel2, level = 2))
+        // videoLevels가 없는 동작은 기본 영상이 모든 단계에 맞는다.
+        val shoulder = Fixtures.exercises.first { it.id == "shoulder-roll" }
+        assertNull(shoulder.videoLevels)
+        assertEquals("asset:///move-shoulder-roll.mp4", MoveVideo.uri(shoulder, setOf(MoveVideo.fileName(shoulder.id)), level = 3))
+    }
+
+    @Test
+    fun levelVideoFilesBelongToCatalogMovesAndLevels() {
+        val files = File("../../contracts/snack/videos").listFiles().orEmpty().map { it.name }
+        val byId = Fixtures.exercises.associateBy { it.id }
+        files.mapNotNull { Regex("""move-(.+)-l([1-3])\.mp4""").matchEntire(it) }.forEach { m ->
+            val move = byId[m.groupValues[1]]
+            assertTrue(m.value, move != null && move.levels.size >= m.groupValues[2].toInt())
+        }
+    }
+
+    @Test
     fun bundledVideosAreTheExpectedCatalogMoves() {
-        val files = File("../../contracts/snack/videos").listFiles().orEmpty().map { it.name }.filter { it.endsWith(".mp4") }.toSet()
-        assertEquals(expected.map(MoveVideo::fileName).toSet(), files)
+        val files = File("../../contracts/snack/videos").listFiles().orEmpty().map { it.name }
+            .filter { it.endsWith(".mp4") && !Regex("""-l[1-3]\.mp4$""").containsMatchIn(it) }.toSet()
+        assertEquals(expected.map { MoveVideo.fileName(it) }.toSet(), files)
         val ids = Fixtures.exercises.map { it.id }.toSet()
         assertTrue((expected - ids).toString(), ids.containsAll(expected))
     }

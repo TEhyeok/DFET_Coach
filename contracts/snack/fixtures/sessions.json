@@ -113,10 +113,10 @@
     },
     {
       "id": "w04-lunch",
-      "title": "다리, 등, 몸통 힘쓰기",
+      "title": "벽에서 온몸 힘쓰기",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "chair-squat", "seconds": 25, "sets": 2, "level": 1 },
+        { "exerciseId": "wall-sit", "seconds": 25, "sets": 2, "level": 1 },
         { "exerciseId": "w-raise", "seconds": 25, "sets": 2, "level": 1 },
         { "exerciseId": "desk-plank", "seconds": 25, "sets": 2, "level": 1 }
       ]
@@ -176,10 +176,10 @@
     },
     {
       "id": "w06-lunch",
-      "title": "책상에서 온몸 힘쓰기",
+      "title": "벽과 책상에서 힘쓰기",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 1 },
+        { "exerciseId": "wall-sit", "seconds": 30, "level": 2 },
         { "exerciseId": "desk-push-up", "seconds": 20, "sets": 2, "level": 2 },
         { "exerciseId": "side-leg-raise", "seconds": 20, "sets": 2, "level": 2 },
         { "exerciseId": "desk-plank", "seconds": 20, "sets": 2, "level": 2 }
@@ -276,10 +276,10 @@
       "title": "런지로 힘쓰기",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 2 },
+        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 1 },
         { "exerciseId": "desk-push-up", "seconds": 20, "sets": 2, "level": 3 },
         { "exerciseId": "standing-cross-crunch", "seconds": 20, "sets": 2, "level": 2 },
-        { "exerciseId": "wall-sit", "seconds": 20, "sets": 2, "level": 1 }
+        { "exerciseId": "wall-sit", "seconds": 45, "level": 3 }
       ]
     },
     {
@@ -373,10 +373,10 @@
       "title": "런지로 힘쓰기",
       "restSeconds": 15,
       "moves": [
-        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 3 },
+        { "exerciseId": "reverse-lunge", "seconds": 20, "sets": 2, "level": 2 },
         { "exerciseId": "wall-push-up", "seconds": 20, "sets": 2, "level": 2 },
         { "exerciseId": "standing-cross-crunch", "seconds": 20, "sets": 2, "level": 3 },
-        { "exerciseId": "wall-sit", "seconds": 30, "level": 2 }
+        { "exerciseId": "wall-sit", "seconds": 45, "level": 3 }
       ]
     },
     {

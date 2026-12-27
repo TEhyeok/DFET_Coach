@@ -11,10 +11,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -330,18 +332,37 @@ private fun StartCard(move: Routine.Move, onStartNow: () -> Unit) {
 
 @Composable
 private fun RunScreen(state: PlayerUiState, onQuit: () -> Unit, onTogglePause: () -> Unit, onSkip: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(DfColor.Black).statusBarsPadding()) {
-        ProgressBars(state, Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
-        PlayerHeader(
-            "${state.name} · 남은 시간 ${state.remainingText}",
-            onQuit,
-            Modifier.padding(horizontal = 12.dp),
-            closeLabel = "그만하기",
-        )
-        Stage(state, Modifier.weight(1f))
-        Info(state, Modifier.padding(top = 18.dp))
-        NextRow(state, Modifier.padding(top = 20.dp))
-        Controls(state, onQuit, onTogglePause, onSkip, Modifier.padding(top = 12.dp))
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(DfColor.Black).statusBarsPadding().navigationBarsPadding().displayCutoutPadding(),
+    ) {
+        val isWide = maxWidth > maxHeight
+        val isShort = maxHeight < 720.dp
+        Column(Modifier.fillMaxSize()) {
+            ProgressBars(state, Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
+            PlayerHeader(
+                "${state.name} · 남은 시간 ${state.remainingText}",
+                onQuit,
+                Modifier.padding(horizontal = 12.dp),
+                closeLabel = "그만하기",
+            )
+            if (isWide) {
+                // 펼친 접는 휴대폰을 옆으로 든 화면: 영상과 글을 나란히 놓는다. iOS와 같다.
+                Row(Modifier.weight(1f)) {
+                    Stage(state, Modifier.weight(1f).fillMaxHeight().padding(bottom = 8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Info(state) }
+                        NextRow(state)
+                        Controls(state, onQuit, onTogglePause, onSkip, Modifier.padding(top = 12.dp))
+                    }
+                }
+            } else {
+                Stage(state, Modifier.weight(1f))
+                Info(state, Modifier.padding(top = 18.dp))
+                // 키가 작은 화면(iPhone SE 등)은 이 줄을 접어 영상 자리를 넓힌다. iOS와 같다.
+                if (!isShort) NextRow(state, Modifier.padding(top = 20.dp))
+                Controls(state, onQuit, onTogglePause, onSkip, Modifier.padding(top = if (isShort) 18.dp else 12.dp))
+            }
+        }
     }
 }
 

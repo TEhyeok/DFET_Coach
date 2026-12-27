@@ -13,7 +13,7 @@ enum DFVideo {
     }
 }
 
-/// 동작 영상: 소리 없이 저절로 되풀이하고 재생 버튼·막대는 없다. 영상 전체가 보이게 넣고 남는 곳은 스튜디오 바탕색으로 채운다.
+/// 동작 영상: 소리 없이 저절로 되풀이하고 재생 버튼·막대는 없다. 휴대폰마다 다른 자리에 저절로 맞추고(`VideoFit`) 남는 곳은 스튜디오 바탕색으로 채운다.
 struct ExerciseVideo: UIViewRepresentable {
     let url: URL
     /// false면 멈춘다(플레이어를 일시정지했을 때).
@@ -36,9 +36,9 @@ struct ExerciseVideo: UIViewRepresentable {
 
 /// `ExerciseVideo`가 쓰는 재생 화면. 앱이 뒤로 갔다 돌아오면 이어서 재생한다.
 final class LoopingVideoView: UIView {
-    override class var layerClass: AnyClass { AVPlayerLayer.self }
-
     private let player = AVQueuePlayer()
+    private let video = AVPlayerLayer()
+    private var videoSize = VideoFit.standard
     private var looper: AVPlayerLooper?
     private var url: URL?
     private var playing = false
@@ -55,17 +55,28 @@ final class LoopingVideoView: UIView {
 
     private func setUp() {
         backgroundColor = UIColor(DFColor.studio)
+        clipsToBounds = true
         isAccessibilityElement = false
         player.isMuted = true
         // 동작 상세에서 영상이 도는 동안에도 화면은 평소처럼 꺼진다(플레이어 화면은 따로 켜 둔다).
         player.preventsDisplaySleepDuringVideoPlayback = false
-        if let layer = layer as? AVPlayerLayer {
-            layer.player = player
-            layer.videoGravity = .resizeAspect
-        }
+        video.player = player
+        layer.addSublayer(video)
         NotificationCenter.default.addObserver(
             self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil
         )
+    }
+
+    /// 자리의 크기가 바뀔 때마다(휴대폰 종류, 접고 펼치기) 영상을 다시 맞춘다.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let size = VideoFit.size(of: videoSize, in: bounds.size)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        video.frame = CGRect(
+            x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height
+        )
+        CATransaction.commit()
     }
 
     func show(_ url: URL, playing: Bool) {
@@ -74,9 +85,20 @@ final class LoopingVideoView: UIView {
             looper?.disableLooping()
             player.removeAllItems()
             looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
+            Task { [weak self] in
+                guard let size = await Self.pixelSize(of: url), size.height > 0, let self, self.url == url else { return }
+                self.videoSize = size
+                self.setNeedsLayout()
+            }
         }
         self.playing = playing
         if playing { player.play() } else { player.pause() }
+    }
+
+    /// 영상 파일의 가로·세로(픽셀). 읽지 못하면 nil.
+    private nonisolated static func pixelSize(of url: URL) async -> CGSize? {
+        let track = try? await AVURLAsset(url: url).loadTracks(withMediaType: .video).first
+        return try? await track?.load(.naturalSize)
     }
 
     func stop() {

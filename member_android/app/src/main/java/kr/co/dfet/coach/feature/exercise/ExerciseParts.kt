@@ -5,10 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -22,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +39,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -60,8 +65,8 @@ fun rememberMoveVideo(exercise: Exercise): String? {
 }
 
 /**
- * 동작 영상(이슈 #218): 소리 없이 저절로 되풀이하고 재생 버튼·막대는 없다. 영상 전체가 보이게 넣고 남는 곳은
- * 스튜디오 바탕색으로 채운다. [playing]이 false면 멈추고(플레이어 일시정지), 앱이 뒤로 가면 멈췄다가 돌아오면 이어 간다.
+ * 동작 영상(이슈 #218): 소리 없이 저절로 되풀이하고 재생 버튼·막대는 없다. 휴대폰마다 다른 자리에 저절로 맞추고([VideoFit])
+ * 남는 곳은 스튜디오 바탕색으로 채운다. [playing]이 false면 멈추고(플레이어 일시정지), 앱이 뒤로 가면 멈췄다가 돌아오면 이어 간다.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -81,19 +86,34 @@ fun ExerciseVideo(uri: String, modifier: Modifier = Modifier, playing: Boolean =
         onStopOrDispose { started = false }
     }
     LaunchedEffect(player, playing, started) { player.playWhenReady = playing && started }
-    DisposableEffect(player) { onDispose { player.release() } }
-    AndroidView(
-        factory = {
-            PlayerView(it).apply {
-                useController = false
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                setShutterBackgroundColor(DfColor.Studio.toArgb())
-                setBackgroundColor(DfColor.Studio.toArgb())
+    var videoSize by remember(player) { mutableStateOf(VideoFit.Standard) }
+    DisposableEffect(player) {
+        player.addListener(object : Player.Listener {
+            override fun onVideoSizeChanged(size: VideoSize) {
+                // 영상을 비울 때 오는 0×0은 쓰지 않는다.
+                if (size.height > 0) videoSize = Size(size.width.toFloat(), size.height.toFloat())
             }
-        },
-        update = { it.player = player },
-        modifier = modifier.background(DfColor.Studio).clearAndSetSemantics {},
-    )
+        })
+        onDispose { player.release() }
+    }
+    BoxWithConstraints(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.clipToBounds().background(DfColor.Studio).clearAndSetSemantics {},
+    ) {
+        val size = VideoFit.size(videoSize, Size(maxWidth.value, maxHeight.value))
+        AndroidView(
+            factory = {
+                PlayerView(it).apply {
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setShutterBackgroundColor(DfColor.Studio.toArgb())
+                    setBackgroundColor(DfColor.Studio.toArgb())
+                }
+            },
+            update = { it.player = player },
+            modifier = Modifier.requiredSize(size.width.dp, size.height.dp),
+        )
+    }
 }
 
 /** 동작 순서(1, 2, 3)와 주의사항. 난이도 단계는 동작 상세의 단계 탭에서 보여 준다. */

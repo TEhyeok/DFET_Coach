@@ -435,7 +435,7 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
                     Text(level, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            state.tip?.let { Text(it.keepWords(), color = DfColor.OnNavyMuted, fontSize = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            state.tip?.let { StepTip(state.focusMove?.exercise?.steps.orEmpty(), it) }
         }
         state.run.position?.let { position ->
             TimerRing(
@@ -445,6 +445,20 @@ private fun Info(state: PlayerUiState, modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/** 동작 안내 한 줄. 한 세트 안에서 글이 차례로 바뀌어도 위 영상 칸의 크기가 그대로이게, 이 동작의 가장 긴 글만큼 자리를 늘 잡아 둔다. iOS와 같다. */
+@Composable
+private fun StepTip(steps: List<String>, tip: String) {
+    Box {
+        steps.forEach { StepTipLine(it, Modifier.alpha(0f).clearAndSetSemantics {}) }
+        StepTipLine(tip)
+    }
+}
+
+@Composable
+private fun StepTipLine(text: String, modifier: Modifier = Modifier) {
+    Text(text.keepWords(), modifier, color = DfColor.OnNavyMuted, fontSize = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
 /** "동작 1/3 · 세트 1/2 · 1단계". 쉬는 중이면 "휴식 · 다음 세트 2/2" 또는 "휴식 · 다음 동작 2/3". iOS와 같다. */

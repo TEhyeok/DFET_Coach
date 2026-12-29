@@ -309,11 +309,7 @@ private struct RunScreen: View {
                     }
                 }
                 if let tip = model.tip {
-                    Text(tip)
-                        .font(.system(size: 15))
-                        .foregroundStyle(DFColor.onNavyMuted)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
+                    StepTip(steps: model.focusMove?.exercise.steps ?? [], tip: tip)
                 }
             }
             Spacer(minLength: 0)
@@ -436,6 +432,27 @@ private struct RunScreen: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
+    }
+}
+
+/// 동작 안내 한 줄. 한 세트 안에서 글이 차례로 바뀌어도 위 영상 칸의 크기가 그대로이게, 이 동작의 가장 긴 글만큼 자리를 늘 잡아 둔다.
+struct StepTip: View {
+    let steps: [String]
+    let tip: String
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(steps, id: \.self) { line($0).hidden() }
+            line(tip)
+        }
+    }
+
+    private func line(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 15))
+            .foregroundStyle(DFColor.onNavyMuted)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
